@@ -14,12 +14,14 @@ import {
   FEED_PROGRESS_WINDOW_HOURS,
   perspectivesEnabled,
   SEARCH_WINDOW_DAYS,
+  TOUR_FALLBACK_WINDOW_HOURS,
   TOUR_MIN_EVENTS,
   TOUR_WINDOW_HOURS,
   type CardPayload,
   type Category,
   type Explore,
   type SearchResult,
+  type Tour,
 } from "@fr/shared";
 
 // Newest first, with a small boost for Events that many outlets cover.
@@ -204,28 +206,41 @@ export async function summary(db: Db, storyId: string, asOfEventId: string) {
   return { storyId: row.storyId, asOfEventId: row.asOfEventId, summary: row.summary, createdAt: row.createdAt.toISOString() };
 }
 
-// The onboarding tour's card: the newest published Event of a recent active Story with several Events,
-// and only one that already has its story-so-far, so every step of the tour has something to show.
-// Cards with a photo come first, then longer Stories, then the newest.
-export async function tourCard(db: Db) {
-  const [row] = await db.execute<{ id: string }>(sql`
-    select latest.id
-    from ${stories} s
-    join lateral (
-      select e.id, e.image_url, e.first_seen_at from ${events} e
-      where e.story_id = s.id and e.status = 'published'
-      order by e.first_seen_at desc, e.id desc limit 1
-    ) latest on true
-    where s.status = 'active'
-      and s.event_count >= ${TOUR_MIN_EVENTS}
-      and s.last_event_at > now() - ${TOUR_WINDOW_HOURS}::int * interval '1 hour'
-      and exists (select 1 from ${storySummaries} ss where ss.as_of_event_id = latest.id)
-    order by (latest.image_url is not null) desc, s.event_count desc, latest.first_seen_at desc, latest.id
-    limit 1
-  `);
-  if (!row) return null;
-  const result = await eventCard(db, row.id);
-  return result && "card" in result ? result.card : null;
+// The onboarding tour: the newest published Event of a recent active Story with several Events, with the
+// Story's timeline and its story-so-far as of that Event, so every step has something to show and the app
+// needs no other request. Only Events that already have their summary qualify. Passes run from the strictest
+// to the loosest (see TOUR_* in config); within one, cards with a photo come first, then longer Stories,
+// then the newest.
+const TOUR_PASSES = [
+  { minEvents: TOUR_MIN_EVENTS, windowHours: TOUR_WINDOW_HOURS },
+  { minEvents: 2, windowHours: TOUR_WINDOW_HOURS },
+  { minEvents: 2, windowHours: TOUR_FALLBACK_WINDOW_HOURS },
+];
+
+export async function tour(db: Db): Promise<Tour | null> {
+  for (const pass of TOUR_PASSES) {
+    const [row] = await db.execute<{ id: string; story_id: string }>(sql`
+      select latest.id, s.id as story_id
+      from ${stories} s
+      join lateral (
+        select e.id, e.image_url, e.first_seen_at from ${events} e
+        where e.story_id = s.id and e.status = 'published'
+        order by e.first_seen_at desc, e.id desc limit 1
+      ) latest on true
+      where s.status = 'active'
+        and s.event_count >= ${pass.minEvents}
+        and s.last_event_at > now() - ${pass.windowHours}::int * interval '1 hour'
+        and exists (select 1 from ${storySummaries} ss where ss.as_of_event_id = latest.id)
+      order by (latest.image_url is not null) desc, s.event_count desc, latest.first_seen_at desc, latest.id
+      limit 1
+    `);
+    if (!row) continue;
+    const [result, items, storySoFar] = await Promise.all([eventCard(db, row.id), timeline(db, row.story_id), summary(db, row.story_id, row.id)]);
+    const card = result && "card" in result ? result.card : undefined;
+    if (!card || !storySoFar) continue;
+    return { card, timeline: { items }, summary: storySoFar };
+  }
+  return null;
 }
 
 // Timestamps come back from raw queries as epoch milliseconds, so no driver-specific parsing is needed.

@@ -45,6 +45,11 @@ export const summarySchema = z.object({
 });
 export type Summary = z.infer<typeof summarySchema>;
 
+// The onboarding tour: one card of a developing Story, with its timeline and its story-so-far as of that card,
+// so the app can show every step without another request.
+export const tourSchema = z.object({ card: cardPayloadSchema, timeline: timelineSchema, summary: summarySchema });
+export type Tour = z.infer<typeof tourSchema>;
+
 export const categoriesSchema = z.object({ items: z.array(z.object({ id: categorySchema, label: z.string() })) });
 export type Categories = z.infer<typeof categoriesSchema>;
 

@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { eq, sql, stories, storySummaries, type Database } from "@fr/db";
 import { openTestDb } from "@fr/db/testing";
-import { cardPayloadSchema, PUBLIC_CACHE_SECONDS, TOUR_MIN_EVENTS, TOUR_WINDOW_HOURS } from "@fr/shared";
+import { PUBLIC_CACHE_SECONDS, TOUR_FALLBACK_WINDOW_HOURS, TOUR_MIN_EVENTS, TOUR_WINDOW_HOURS, tourSchema } from "@fr/shared";
 import { buildServer } from "../src/server.js";
 import { addEvent, addStory } from "./seed.js";
 
@@ -27,6 +27,7 @@ afterAll(async () => {
 });
 
 const get = () => app.inject({ method: "GET", url: "/v1/tour" });
+const tourId = async () => tourSchema.parse((await get()).json()).card.id;
 
 type Options = { count?: number; lastEventAt?: Date; summary?: boolean; image?: boolean; status?: "active" | "dormant" };
 
@@ -54,19 +55,22 @@ describe("GET /v1/tour", () => {
     expect((await get()).statusCode).toBe(404);
   });
 
-  it("returns the newest card of a qualifying Story, cacheable", async () => {
+  it("returns the newest card of a qualifying Story with its timeline and summary, cacheable", async () => {
     const { story, latest } = await storyWith();
     const response = await get();
     expect(response.statusCode).toBe(200);
     expect(response.headers["cache-control"]).toBe(`public, s-maxage=${PUBLIC_CACHE_SECONDS}`);
-    const card = cardPayloadSchema.parse(response.json());
-    expect(card.id).toBe(latest.id);
-    expect(card.story).toEqual({ id: story.id, eventCount: TOUR_MIN_EVENTS });
+    const tour = tourSchema.parse(response.json());
+    expect(tour.card.id).toBe(latest.id);
+    expect(tour.card.story).toEqual({ id: story.id, eventCount: TOUR_MIN_EVENTS });
+    expect(tour.timeline.items).toHaveLength(TOUR_MIN_EVENTS);
+    expect(tour.timeline.items.at(-1)!.id).toBe(latest.id);
+    expect(tour.summary).toMatchObject({ storyId: story.id, asOfEventId: latest.id, summary: "So far..." });
   });
 
   it("skips Stories that are too short, quiet, dormant or missing their latest summary", async () => {
-    await storyWith({ count: TOUR_MIN_EVENTS - 1 });
-    await storyWith({ lastEventAt: hoursAgo(TOUR_WINDOW_HOURS + 1) });
+    await storyWith({ count: 1 });
+    await storyWith({ lastEventAt: hoursAgo(TOUR_FALLBACK_WINDOW_HOURS + 1) });
     await storyWith({ status: "dormant" });
     await storyWith({ summary: false });
     expect((await get()).statusCode).toBe(404);
@@ -76,6 +80,15 @@ describe("GET /v1/tour", () => {
     await storyWith({ count: 6, image: false });
     await storyWith({ count: 3 });
     const longer = await storyWith({ count: 4 });
-    expect(cardPayloadSchema.parse((await get()).json()).id).toBe(longer.latest.id);
+    expect(await tourId()).toBe(longer.latest.id);
+  });
+
+  it("falls back to a two-Event Story, then to an older one, but prefers the strictest match", async () => {
+    const older = await storyWith({ count: 5, lastEventAt: hoursAgo(TOUR_WINDOW_HOURS + 1) });
+    expect(await tourId()).toBe(older.latest.id);
+    const pair = await storyWith({ count: 2 });
+    expect(await tourId()).toBe(pair.latest.id);
+    const full = await storyWith({ count: TOUR_MIN_EVENTS, image: false });
+    expect(await tourId()).toBe(full.latest.id);
   });
 });
