@@ -1,15 +1,49 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { router, useIsFocused } from "expo-router";
+import { tourAtLaunch, useFeed } from "../../src/api/client";
 import { CategoryStrip, type FeedCategory } from "../../src/components/CategoryStrip";
 import { Feed } from "../../src/components/Feed";
+import { useAnyOverlayOpen } from "../../src/overlays";
+import { takeTourDue } from "../../src/tour";
 import { metrics } from "../../src/theme/tokens";
 import { usePalette } from "../../src/theme/useTheme";
+
+// The first card gets a moment on its own before the tour fades in.
+const TOUR_DELAY_MS = 600;
 
 export default function Home() {
   const palette = usePalette();
   const insets = useSafeAreaInsets();
   const [category, setCategory] = useState<FeedCategory | null>(null);
+
+  // A new reader gets the quick tour once, a moment after the first card shows, and only once its card,
+  // timeline, summary and photo are already on the phone, so it never opens to a loading screen. Without
+  // them (offline, or no developing story) it stays due for the next launch.
+  const feed = useFeed(null);
+  const firstCardShown = !!feed.data?.pages[0]?.items.length;
+  const focused = useIsFocused();
+  const overlayOpen = useAnyOverlayOpen();
+  const [tourWanted, setTourWanted] = useState(false);
+  useEffect(() => {
+    if (!firstCardShown) return;
+    let live = true;
+    void takeTourDue().then(async (due) => {
+      if (due && (await tourAtLaunch()) && live) setTourWanted(true);
+    });
+    return () => {
+      live = false;
+    };
+  }, [firstCardShown]);
+  useEffect(() => {
+    if (!tourWanted || !focused || overlayOpen) return;
+    const timer = setTimeout(() => {
+      setTourWanted(false);
+      router.push("/tour");
+    }, TOUR_DELAY_MS);
+    return () => clearTimeout(timer);
+  }, [tourWanted, focused, overlayOpen]);
 
   return (
     <View style={{ flex: 1, paddingTop: insets.top, paddingBottom: metrics.navGap, backgroundColor: palette.canvas }}>

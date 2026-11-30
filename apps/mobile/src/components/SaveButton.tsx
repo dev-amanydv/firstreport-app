@@ -5,6 +5,7 @@ import * as Haptics from "expo-haptics";
 import type { CardPayload } from "@fr/shared";
 import { toggleSaved, useIsSaved } from "../saved";
 import { showToast } from "../toast";
+import { useTour } from "../tour";
 import type { Palette } from "../theme/tokens";
 import { BookmarkIcon } from "./icons";
 
@@ -17,9 +18,11 @@ export function SaveButton({ palette, card }: { palette: Palette; card: CardPayl
   const saved = useIsSaved(card.id);
   const scale = useSharedValue(1);
   const style = useAnimatedStyle(() => ({ transform: [{ scale: scale.value }] }));
+  const tour = useTour();
 
   const onPress = () => {
     const nowSaved = toggleSaved(card);
+    tour?.onEvent("saveToggled");
     if (nowSaved) {
       scale.value = withSequence(withTiming(1.25, { duration: 90 }), withSpring(1, { damping: 9, stiffness: 260 }));
       void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
@@ -32,6 +35,7 @@ export function SaveButton({ palette, card }: { palette: Palette; card: CardPayl
 
   return (
     <Pressable
+      ref={tour?.targets.save}
       onPress={onPress}
       hitSlop={SLOP}
       accessibilityRole="button"

@@ -7,6 +7,7 @@ import type { CardPayload } from "@fr/shared";
 import { markHintShown, shouldHint } from "../hints";
 import { imageHeight } from "../lib/layout";
 import { relativeTime } from "../lib/time";
+import { useTour } from "../tour";
 import { fonts, metrics, TAP_SLOP, type Palette } from "../theme/tokens";
 import { ActionBar } from "./ActionBar";
 import { CardImage } from "./CardImage";
@@ -65,7 +66,12 @@ export const Card = memo(function Card({ card, palette, width, height, progress,
 
   const texts = { neutral: card.neutral, left: card.left ?? card.neutral, right: card.right ?? card.neutral };
   const source = card.sources[0];
-  const closeSheet = () => setSheet(null);
+  // In the tour, closing a sheet moves it on, and History's rows stay put rather than open another card.
+  const tour = useTour();
+  const closeSheet = () => {
+    if (sheet) tour?.onEvent(sheet === "history" ? "historyClosed" : "summaryClosed");
+    setSheet(null);
+  };
   const doneSharing = useCallback(() => setSharing(null), []);
 
   return (
@@ -154,7 +160,7 @@ export const Card = memo(function Card({ card, palette, width, height, progress,
             onClose={closeSheet}
             onOpen={(id) => {
               closeSheet();
-              router.push({ pathname: "/event/[id]", params: { id } });
+              if (!tour) router.push({ pathname: "/event/[id]", params: { id } });
             }}
           />
           <SummarySheet

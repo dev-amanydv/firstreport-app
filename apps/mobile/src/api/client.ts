@@ -1,5 +1,18 @@
-import { appConfigSchema, cardPayloadSchema, exploreSchema, feedSchema, SEARCH_QUERY_MIN, searchResultSchema, summarySchema, timelineSchema, type Category } from "@fr/shared";
-import { keepPreviousData, useInfiniteQuery, useQuery } from "@tanstack/react-query";
+import {
+  appConfigSchema,
+  cardPayloadSchema,
+  exploreSchema,
+  feedSchema,
+  SEARCH_QUERY_MIN,
+  searchResultSchema,
+  summarySchema,
+  timelineSchema,
+  tourSchema,
+  type Category,
+  type Tour,
+} from "@fr/shared";
+import { keepPreviousData, useInfiniteQuery, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
+import { Image } from "expo-image";
 import type { z } from "zod";
 
 const BASE_URL = (process.env.EXPO_PUBLIC_API_BASE_URL ?? "http://localhost:3000").replace(/\/+$/, "");
@@ -92,6 +105,51 @@ export function useSummary(storyId: string, asOf: string, enabled: boolean) {
 // null when the Event is gone (hidden or never published). A merged Event redirects to its survivor.
 export function useEvent(id: string) {
   return useQuery({ queryKey: ["event", id], queryFn: () => getOrNull(`/v1/events/${id}`, cardPayloadSchema) });
+}
+
+// The onboarding tour: one card of a developing Story with its timeline and story-so-far. Fetching it also fills
+// the timeline and summary caches, so the real sheets open without a request, and downloads the photo.
+// null when no Story qualifies.
+const TOUR_STALE_MS = 10 * 60_000;
+// The photo is worth a short wait, not a long one: the card has a placeholder.
+const TOUR_IMAGE_WAIT_MS = 1500;
+
+function tourQuery(client: QueryClient) {
+  return {
+    queryKey: ["tour"],
+    staleTime: TOUR_STALE_MS,
+    queryFn: async (): Promise<Tour | null> => {
+      const tour = await getOrNull("/v1/tour", tourSchema);
+      if (!tour) return null;
+      const { card, timeline, summary } = tour;
+      if (card.story) {
+        client.setQueryData(["timeline", card.story.id], timeline);
+        client.setQueryData(["summary", card.story.id, card.id], summary);
+      }
+      if (card.imageUrl) {
+        const wait = new Promise((resolve) => setTimeout(resolve, TOUR_IMAGE_WAIT_MS));
+        await Promise.race([Image.prefetch(card.imageUrl, "memory-disk").catch(() => false), wait]);
+      }
+      return tour;
+    },
+  };
+}
+
+// Started at app launch; resolves to null when there is no tour or no network, never throws.
+export function prefetchTour(client: QueryClient): Promise<Tour | null> {
+  return client.fetchQuery(tourQuery(client)).catch(() => null);
+}
+
+// The launch's prefetch, which Home waits on before it opens the tour for a new reader.
+let launchTour: Promise<Tour | null> = Promise.resolve(null);
+export function startTourPrefetch(client: QueryClient) {
+  launchTour = prefetchTour(client);
+}
+export const tourAtLaunch = () => launchTour;
+
+export function useTourData() {
+  const client = useQueryClient();
+  return useQuery({ ...tourQuery(client), retry: 1 });
 }
 
 export function useExplore() {

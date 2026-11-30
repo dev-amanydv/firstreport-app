@@ -1,6 +1,8 @@
-import { Fragment, useEffect, type ReactNode } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Fragment, useEffect, type ReactNode, type RefObject } from "react";
+import { Pressable, StyleSheet, Text, View, type HostInstance } from "react-native";
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
+import type { TourTarget } from "../lib/tour";
+import { useTour } from "../tour";
 import { fonts, metrics, type Palette } from "../theme/tokens";
 import { ClockIcon, ExternalIcon, ShareIcon, SummaryIcon } from "./icons";
 
@@ -20,10 +22,12 @@ const PILL_HEIGHT = 52;
 const ACTION_WIDTH = 60;
 const ICON_SIZE = 24;
 
-type ActionSpec = { key: string; label: string; icon: ReactNode; badge?: number; onPress: () => void };
+type ActionSpec = { key: string; label: string; icon: ReactNode; badge?: number; onPress: () => void; tourTarget?: TourTarget };
 
 export function ActionBar({ palette, visible, eventCount, onHistory, onSummary, onSource, onShare }: Props) {
-  const shown = useSharedValue(0);
+  // Starts where it should be, so a card that mounts with the bar shown does not slide it in.
+  const shown = useSharedValue(visible ? 1 : 0);
+  const tour = useTour();
   useEffect(() => {
     shown.value = withTiming(visible ? 1 : 0, REVEAL);
   }, [visible, shown]);
@@ -42,8 +46,9 @@ export function ActionBar({ palette, visible, eventCount, onHistory, onSummary, 
       icon: <ClockIcon color={palette.ink} size={ICON_SIZE} />,
       badge: eventCount,
       onPress: onHistory,
+      tourTarget: "history",
     });
-    actions.push({ key: "summary", label: "Story so far", icon: <SummaryIcon color={palette.ink} size={ICON_SIZE} />, onPress: onSummary });
+    actions.push({ key: "summary", label: "Story so far", icon: <SummaryIcon color={palette.ink} size={ICON_SIZE} />, onPress: onSummary, tourTarget: "summary" });
   }
   if (onSource) {
     actions.push({ key: "source", label: "Open source article", icon: <ExternalIcon color={palette.ink} size={ICON_SIZE} />, onPress: onSource });
@@ -63,7 +68,7 @@ export function ActionBar({ palette, visible, eventCount, onHistory, onSummary, 
         {actions.map((action, i) => (
           <Fragment key={action.key}>
             {i > 0 ? <View style={[styles.pipe, { backgroundColor: palette.actionDivider }]} /> : null}
-            <Action palette={palette} {...action} />
+            <Action palette={palette} {...action} targetRef={action.tourTarget ? tour?.targets[action.tourTarget] : undefined} />
           </Fragment>
         ))}
       </View>
@@ -71,9 +76,10 @@ export function ActionBar({ palette, visible, eventCount, onHistory, onSummary, 
   );
 }
 
-function Action({ palette, label, icon, badge, onPress }: ActionSpec & { palette: Palette }) {
+function Action({ palette, label, icon, badge, onPress, targetRef }: ActionSpec & { palette: Palette; targetRef?: RefObject<HostInstance | null> }) {
   return (
     <Pressable
+      ref={targetRef}
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={label}

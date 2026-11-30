@@ -13,7 +13,7 @@ The full product and engineering brief is in [`CLAUDE.md`](CLAUDE.md).
 | M3 Cards                                         | ✅ prompt v2 (perspectives); v3 facts-only while they are paused                       |
 | M4 Stories, summaries, nightly job, budget brake | ✅ (R2 backup and alert webhook moved to M7)                                         |
 | M5 API + admin                                   | ✅ built; gate pending (7 days unattended under $1.50/day)                           |
-| M6 Mobile app                                    | in progress: home screen, History, Story so far, optional Google sign-in (M6b), Account page, Appearance and saved stories built |
+| M6 Mobile app                                    | in progress: home screen, History, Story so far, optional Google sign-in (M6b), Account page, Appearance, saved stories and the quick tour built |
 | M7 Hardening, M8 Closed beta                     | not started                                                                          |
 
 ## Repo layout
@@ -313,7 +313,7 @@ Public, read-only, `Cache-Control: public, s-maxage=60`:
 | `GET /v1/categories`, `GET /v1/config`    | Category labels; `{ showAiLabel, minAppVersion }`                                                                                                                                    |
 | `GET /privacy`, `GET /terms`               | Privacy policy (with `#delete-account`) and terms of use, static HTML; contact `info@firstreport.news` |
 | `GET /v1/explore`                           | Explore tab: `developing` (active Stories with 3+ Events updated in the last 72 h), `mostCovered` (today's Events by number of outlets, 2+), `topics` (entities in 2+ of today's Events) |
-| `GET /v1/tour`                              | Onboarding tour card: newest Event of an active Story with 3+ Events in the last 72 h that has a story-so-far as of it; 404 if none (unused by the app for now) |
+| `GET /v1/tour`                              | Quick tour: `{ card, timeline, summary }` for the newest Event of an active Story that has a story-so-far as of it (3+ Events in 72 h, else 2+ in 72 h, else 2+ in 7 days); 404 if none |
 | `GET /v1/search?q=&limit=20`                | Full-text search (`events.search_doc`, GIN-indexed) over published cards from the last 30 days, best match first; 400 if `q` is under 2 characters |
 
 Per user, `Cache-Control: private, no-store` (a separate Fastify plugin, so the public cache header never reaches them):
@@ -343,6 +343,10 @@ To turn it on:
 3. Rebuild the development build (step 7b) and restart Metro with `--clear`.
 
 The terms and privacy links in the popup's fine print (and the Privacy policy and Terms rows on the Account page, which read "Soon" until then) are plain text until `LEGAL` in `apps/mobile/src/auth/copy.ts` gets URLs (M7). The popup's and Account page's words are in `COPY` in the same file.
+
+## Quick tour
+
+New readers get a three-step tour once, a moment after the first card shows: a spotlight on a real developing card points out Timeline, Story so far and the bookmark (`apps/mobile/app/tour.tsx`, `src/components/TourOverlay.tsx`, steps and words in `src/lib/tour.ts`). The reader can use the real control or press Next, and Skip is always in the header. The app fetches `/v1/tour` at launch, which also fills the timeline and summary caches and downloads the photo, and only opens the tour when all of that is already on the phone; otherwise it waits for the next launch. Account → About → Replay the tour runs it again. Bump `TOUR_VERSION` to show a changed tour to everyone once more.
 
 ## Saved stories
 

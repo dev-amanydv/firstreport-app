@@ -8,11 +8,13 @@ import { Stack } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import * as SystemUI from "expo-system-ui";
+import { startTourPrefetch } from "../src/api/client";
 import { loadSession } from "../src/auth/session";
 import { loadCardsSeen } from "../src/authPrompt";
 import { loadHintCount } from "../src/hints";
 import { ToastHost } from "../src/components/ToastHost";
 import { loadSaved } from "../src/saved";
+import { loadTourDue } from "../src/tour";
 import { dark, fonts } from "../src/theme/tokens";
 import { loadAppearance, usePalette } from "../src/theme/useTheme";
 
@@ -22,11 +24,15 @@ void loadHintCount();
 void loadCardsSeen();
 void loadSession();
 void loadSaved();
+void loadTourDue();
 const appearanceReady = loadAppearance();
 
 const queryClient = new QueryClient({
   defaultOptions: { queries: { staleTime: 60_000, retry: 2 } },
 });
+
+// The tour's card, timeline, summary and photo are fetched in the background, so it can open with no wait.
+startTourPrefetch(queryClient);
 
 // TanStack Query's "window focus" is the app coming to the foreground.
 AppState.addEventListener("change", (state) => focusManager.setFocused(state === "active"));
@@ -65,6 +71,7 @@ export default function RootLayout() {
           <StatusBar style={palette === dark ? "light" : "dark"} />
           <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: palette.canvas } }}>
             <Stack.Screen name="event/[id]" options={{ presentation: "modal", animation: "slide_from_bottom" }} />
+            <Stack.Screen name="tour" options={{ presentation: "fullScreenModal", animation: "fade", gestureEnabled: false }} />
           </Stack>
           <ToastHost />
         </QueryClientProvider>
