@@ -32,17 +32,17 @@ const CONTENT_PADDING = 16;
 
 // Memoised: on a page swipe only the two cards whose `active` flips re-render.
 export const Card = memo(function Card({ card, palette, width, height, progress, active, showAiLabel }: Props) {
-  const [actionsVisible, setActionsVisible] = useState(false);
+  const [actionsVisible, setActionsVisible] = useState(true);
   const [pane, setPane] = useState<Pane>("neutral");
   const [hint, setHint] = useState(false);
   const [sheet, setSheet] = useState<"history" | "summary" | null>(null);
   // The pane being shared while its picture is captured; null when not sharing.
   const [sharing, setSharing] = useState<Pane | null>(null);
 
-  // The action bar and its sheets belong to the card being read; they close as soon as you move on.
+  // The action bar shows on every card; a tap hides it. Moving on resets it to shown and closes the sheets.
   useEffect(() => {
     if (active) return;
-    setActionsVisible(false);
+    setActionsVisible(true);
     setSheet(null);
   }, [active]);
 
@@ -102,7 +102,7 @@ export const Card = memo(function Card({ card, palette, width, height, progress,
         </View>
       </GestureDetector>
 
-      {/* The bookmark sits outside the tap areas, so saving never also opens the action bar. */}
+      {/* The bookmark sits outside the tap areas, so saving never also toggles the action bar. */}
       <View style={styles.byline}>
         <GestureDetector gesture={bylineTap}>
           <View style={styles.bylineText} collapsable={false}>
@@ -125,7 +125,7 @@ export const Card = memo(function Card({ card, palette, width, height, progress,
         />
       </View>
 
-      {/* The outlets close the card, bottom right; the action bar covers them while it is open. */}
+      {/* The outlets close the card, bottom right; the action bar covers them until a tap hides it. */}
       <GestureDetector gesture={footerTap}>
         <View style={styles.footer} collapsable={false}>
           <SourceLogos palette={palette} sources={card.sources} />

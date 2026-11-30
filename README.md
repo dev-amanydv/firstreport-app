@@ -346,7 +346,7 @@ The terms and privacy links in the popup's fine print (and the Privacy policy an
 
 ## Saved stories
 
-Every card has a bookmark at the end of its byline (age · outlet logos · bookmark), outside the tap areas that open the action bar. Saves are kept on the phone for everyone (`apps/mobile/src/saved.ts`, AsyncStorage), so saving works signed out and offline. Once signed in, the phone uploads what it has (`POST /v1/saved`) and from then on keeps in step with the account (`saved_events` table): changes not yet sent wait in `toAdd`/`toRemove` and go on the next tap, app start, sign-in or visit to the Saved screen. Signing out or deleting the account clears the phone's copy. At most `SAVED_MAX` (500); past it the oldest go. The list is under Account → Saved stories; press and hold a row to remove it.
+Every card has a bookmark at the end of its byline (age · outlet logos · bookmark), outside the tap areas that toggle the action bar. Saves are kept on the phone for everyone (`apps/mobile/src/saved.ts`, AsyncStorage), so saving works signed out and offline. Once signed in, the phone uploads what it has (`POST /v1/saved`) and from then on keeps in step with the account (`saved_events` table): changes not yet sent wait in `toAdd`/`toRemove` and go on the next tap, app start, sign-in or visit to the Saved screen. Signing out or deleting the account clears the phone's copy. At most `SAVED_MAX` (500); past it the oldest go. The list is under Account → Saved stories; press and hold a row to remove it.
 
 ## Mobile app
 
