@@ -20,9 +20,13 @@ function words(text: string) {
 // "arrested" matches "arrest", "Maharashtra's" matches "Maharashtra": long words compare on their first 5 letters.
 const stem = (word: string) => (word.length > 5 ? word.slice(0, 5) : word);
 
+// "25%", "25 per cent" and "25 percent" are the same answer.
+const spellPercent = (text: string) => text.replace(/%/g, " percent").replace(/\bper\s+cent\b/gi, "percent");
+
 // The correct option must come from its card: every number in it, and most of its words.
-export function answerInCard(answer: string, card: QuizSource) {
-  const text = `${card.headline} ${card.neutral}`;
+export function answerInCard(rawAnswer: string, card: QuizSource) {
+  const answer = spellPercent(rawAnswer);
+  const text = spellPercent(`${card.headline} ${card.neutral}`);
   const known = new Set(numbersIn(text));
   if (numbersIn(answer).some((number) => !known.has(number))) return false;
 

@@ -23,6 +23,9 @@ describe("answerInCard", () => {
     expect(answerInCard("12", cards[0]!)).toBe(true);
     expect(answerInCard("Maharashtra's police", cards[0]!)).toBe(true);
     expect(answerInCard("An arrest", cards[0]!)).toBe(true);
+    const tariff = { id: "x", headline: "US proposes 25% tariffs", neutral: "Duties of 25 per cent on Indian goods." };
+    expect(answerInCard("25 percent", tariff)).toBe(true);
+    expect(answerInCard("25%", tariff)).toBe(true);
   });
 
   it("rejects answers the card does not state", () => {
