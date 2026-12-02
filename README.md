@@ -22,7 +22,8 @@ The full product and engineering brief is in [`CLAUDE.md`](CLAUDE.md).
 apps/worker          ingestion + AI pipeline, run by pg-boss
   src/tick.ts          one 5-minute tick (steps 1–12)
   src/nightly.ts       02:30 IST job: twin merge, body purge, dormant Stories, alerts
-  src/start.ts         long-running worker: schedules tick + nightly with pg-boss
+  src/quiz.ts          07:00 IST job: the daily 5-question quiz from the most-covered cards
+  src/start.ts         long-running worker: schedules tick, nightly and quiz with pg-boss
   src/ingest/          feed fetch (conditional GET), page extraction, URL normalisation, filters
   src/pipeline/        embed, near-duplicate, assign Events, cards, Stories, summaries, material change, budget
   src/prompts/         Gemini prompts and JSON schemas (card.ts is versioned)
@@ -38,6 +39,7 @@ apps/api             Fastify: public /v1 API + server-rendered admin
 apps/mobile          Expo (SDK 58) + expo-router app; the UI follows packages/designs
   app/(tabs)/          Explore (search, trending topics, developing stories, most covered) · Home · Account
   app/story/[id].tsx   a storyline opened from Explore: latest story-so-far + timeline
+  app/quiz.tsx         the daily quiz: one question at a time, then the score and a shareable result
   src/components/      card, perspective swipe, action bar, category strip, feed pager, bottom bar; explore/ for the Explore tab
   src/lib/             pure helpers (relative time, image height, progress, share text), unit-tested
   src/theme/tokens.ts  colours, fonts and sizes taken from the design artboard
@@ -284,10 +286,11 @@ The containers read the same root `.env`, but compose points `DATABASE_URL` at t
 | :-------------------------------------------------- | :------------------------------------------------------------------------------------------------ |
 | `pnpm worker:tick --dry-run`                      | Fetch and parse feeds, write nothing, skip the Gemini steps                                       |
 | `pnpm worker:tick`                                | Run one full tick now                                                                             |
-| `pnpm worker:start`                               | Long-running worker: tick every 5 min, nightly at 02:30 IST                                       |
+| `pnpm worker:start`                               | Long-running worker: tick every 5 min, nightly at 02:30 IST, quiz at 07:00 IST                    |
 | `pnpm api:start`                                  | API on port 3000: `/v1/*` and the admin at `/admin` (needs `ADMIN_USER`/`ADMIN_PASSWORD`) |
 | `pnpm mobile`                                     | Expo dev server for the app (see "Mobile app" below)                                              |
 | `pnpm worker:nightly`                             | Run the nightly job now (waits for a running tick)                                                |
+| `pnpm worker:quiz`                                | Write today's quiz now if there is none (needs 5+ cards from the last 24 h)                       |
 | `pnpm label:pairs`                                | Label article pairs (same event?) → `data/labels.csv`                                          |
 | `pnpm label:pairs --events`                       | Label Event pairs (same storyline?) → `data/story-labels.csv`                                  |
 | `pnpm label:report [--events]`                    | Precision/recall per threshold, with suggested `EVENT_*` / `STORY_*` values                   |
@@ -314,6 +317,7 @@ Public, read-only, `Cache-Control: public, s-maxage=60`:
 | `GET /privacy`, `GET /terms`               | Privacy policy (with `#delete-account`) and terms of use, static HTML; contact `info@firstreport.news` |
 | `GET /v1/explore`                           | Explore tab: `developing` (active Stories with 3+ Events updated in the last 72 h), `mostCovered` (today's Events by number of outlets, 2+), `topics` (entities in 2+ of today's Events) |
 | `GET /v1/tour`                              | Quick tour: `{ card, timeline, summary }` for the newest Event of an active Story that has a story-so-far as of it (3+ Events in 72 h, else 2+ in 72 h, else 2+ in 7 days); 404 if none |
+| `GET /v1/quiz/today`                        | Today's quiz (or yesterday's until 07:00 IST): `{ date, questions: [{ eventId, question, options, answerIndex }] }`; 404 if none |
 | `GET /v1/search?q=&limit=20`                | Full-text search (`events.search_doc`, GIN-indexed) over published cards from the last 30 days, best match first; 400 if `q` is under 2 characters |
 
 Per user, `Cache-Control: private, no-store` (a separate Fastify plugin, so the public cache header never reaches them):

@@ -81,7 +81,8 @@ receive your Google password. Google's handling of your data is covered by
 
 <h2>3. What stays on your phone</h2>
 <p>The app keeps a few things only on your device: your appearance setting (light, dark or system), your recent
-searches, a count of cards you have seen (used to decide when to offer sign-in), the stories you save and, if you
+searches, a count of cards you have seen (used to decide when to offer sign-in), your reading streak and your
+answers to the daily quiz, the stories you save and, if you
 sign in, your session key in the phone's secure storage. These are not sent to us, except that saved stories are
 copied to your account if you sign in. Signing out removes the saved stories from the phone (they stay on your
 account). Uninstalling the app removes all of these.</p>
