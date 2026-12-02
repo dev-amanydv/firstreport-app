@@ -20,3 +20,11 @@ export function progress(index: number, windowTotal: number) {
   if (windowTotal <= 0) return 1;
   return Math.min(1, (index + 1) / windowTotal);
 }
+
+// Where the "all caught up" page goes: after the last card of the past day, once that card has loaded
+// (or after the last card there is). null while it has not loaded, or when the past day has no cards.
+export function finishPosition(loaded: number, windowTotal: number, more: boolean) {
+  if (windowTotal <= 0 || loaded === 0) return null;
+  if (loaded >= windowTotal) return windowTotal;
+  return more ? null : loaded;
+}

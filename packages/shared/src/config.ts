@@ -263,3 +263,5 @@ export const QUIZ_ANSWER_MIN_OVERLAP = 0.6;
 // Daily reading streak, kept on the phone: a day counts after this many distinct cards, or a finished quiz.
 // One missed day a week is covered by a free freeze.
 export const STREAK_MIN_CARDS = 5;
+// TIMEZONE's offset from UTC; India has no daylight saving. The app counts streak days with it.
+export const TIMEZONE_UTC_OFFSET_MINUTES = 330;

@@ -16,7 +16,9 @@ import {
   CompassIcon,
   ContrastIcon,
   DocumentIcon,
+  FlameIcon,
   PersonIcon,
+  QuizIcon,
   ShieldIcon,
   SignOutIcon,
 } from "../../src/components/icons";
@@ -25,7 +27,9 @@ import { Sheet } from "../../src/components/Sheet";
 import { Bone, Shimmer } from "../../src/components/Skeleton";
 import type { AppearanceChoice } from "../../src/lib/appearance";
 import { initials } from "../../src/lib/sources";
+import { visibleStreak } from "../../src/lib/streak";
 import { useSaved } from "../../src/saved";
+import { useStreak } from "../../src/streak";
 import { fonts, metrics, type Palette } from "../../src/theme/tokens";
 import { setAppearance, useAppearance, usePalette } from "../../src/theme/useTheme";
 
@@ -41,6 +45,8 @@ export default function Account() {
   const appearance = useAppearance();
   const [picker, setPicker] = useState(false);
   const saved = useSaved();
+  const streak = useStreak();
+  const streakDays = visibleStreak(streak, new Date());
   const signedIn = session.status === "signedIn";
 
   return (
@@ -66,6 +72,13 @@ export default function Account() {
             value={saved.length ? String(saved.length) : undefined}
             onPress={() => router.push("/saved")}
           />
+          <Row
+            palette={palette}
+            icon={FlameIcon}
+            label="Reading streak"
+            value={streak.best ? `${streakDays === 1 ? "1 day" : `${streakDays} days`} · best ${streak.best}` : "Not started"}
+          />
+          <Row palette={palette} icon={QuizIcon} label="Daily quiz" onPress={() => router.push("/quiz")} />
           <Row palette={palette} icon={BellIcon} label="Followed stories" soon />
         </Section>
 

@@ -3,9 +3,10 @@ import { Keyboard, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { router } from "expo-router";
 import { SEARCH_QUERY_MIN, type Explore as ExploreData } from "@fr/shared";
-import { useExplore, useSearch } from "../../src/api/client";
+import { useExplore, useQuiz, useSearch } from "../../src/api/client";
 import { EventRow } from "../../src/components/explore/EventRow";
 import { ExploreSkeleton, ResultsSkeleton } from "../../src/components/explore/ExploreSkeleton";
+import { QuizEntry } from "../../src/components/explore/QuizEntry";
 import { SearchBar } from "../../src/components/explore/SearchBar";
 import { StoryRail } from "../../src/components/explore/StoryRail";
 import { TopicChips } from "../../src/components/explore/TopicChips";
@@ -69,10 +70,11 @@ export default function Explore() {
 
 function Sections({ palette, onTopic }: { palette: Palette; onTopic: (name: string) => void }) {
   const explore = useExplore();
+  const quiz = useQuiz();
   const [refreshing, setRefreshing] = useState(false);
   const refresh = async () => {
     setRefreshing(true);
-    await explore.refetch().catch(() => {});
+    await Promise.all([explore.refetch(), quiz.refetch()]).catch(() => {});
     setRefreshing(false);
   };
 
@@ -124,6 +126,7 @@ function Sections({ palette, onTopic }: { palette: Palette; onTopic: (name: stri
       contentContainerStyle={styles.scroll}
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void refresh()} tintColor={palette.muted} colors={[palette.neutral]} />}
     >
+      <QuizEntry palette={palette} />
       {content}
     </ScrollView>
   );

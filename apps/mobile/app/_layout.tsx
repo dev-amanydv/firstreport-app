@@ -13,7 +13,9 @@ import { loadSession } from "../src/auth/session";
 import { loadCardsSeen } from "../src/authPrompt";
 import { loadHintCount } from "../src/hints";
 import { ToastHost } from "../src/components/ToastHost";
+import { loadQuizAnswers } from "../src/quiz";
 import { loadSaved } from "../src/saved";
+import { loadStreak } from "../src/streak";
 import { loadTourDue } from "../src/tour";
 import { dark, fonts } from "../src/theme/tokens";
 import { loadAppearance, usePalette } from "../src/theme/useTheme";
@@ -24,6 +26,8 @@ void loadHintCount();
 void loadCardsSeen();
 void loadSession();
 void loadSaved();
+void loadStreak();
+void loadQuizAnswers();
 void loadTourDue();
 const appearanceReady = loadAppearance();
 

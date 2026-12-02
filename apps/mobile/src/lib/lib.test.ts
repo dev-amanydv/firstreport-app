@@ -4,7 +4,7 @@ import { parseAppearance } from "./appearance";
 import { NO_CARDS_SEEN, parseSeen, recordSeen, shouldPrompt } from "./authPrompt";
 import { contrast } from "./contrast";
 import { addRecent, parseRecent, RECENT_SEARCHES_MAX, storyTitle } from "./explore";
-import { IMAGE_MAX, IMAGE_MIN, imageHeight, isRendered, progress } from "./layout";
+import { finishPosition, IMAGE_MAX, IMAGE_MIN, imageHeight, isRendered, progress } from "./layout";
 import { shareText } from "./share";
 import { initials, logoStack, logoStackLabel, logoUrl } from "./sources";
 import { relativeTime, storyDate } from "./time";
@@ -179,5 +179,16 @@ describe("recent searches", () => {
     expect(parseRecent("not json")).toEqual([]);
     expect(parseRecent('{"a":1}')).toEqual([]);
     expect(parseRecent('["a", 2, "b"]')).toEqual(["a", "b"]);
+  });
+});
+
+describe("finishPosition", () => {
+  it("goes after the past day's last card once it has loaded", () => {
+    expect(finishPosition(20, 12, true)).toBe(12);
+    expect(finishPosition(20, 30, true)).toBeNull();
+    expect(finishPosition(40, 30, true)).toBe(30);
+    expect(finishPosition(8, 30, false)).toBe(8);
+    expect(finishPosition(20, 0, true)).toBeNull();
+    expect(finishPosition(0, 5, false)).toBeNull();
   });
 });

@@ -202,3 +202,23 @@ export function SearchIcon({ color, size = 20 }: IconProps) {
     </Svg>
   );
 }
+
+// Reading streak.
+export function FlameIcon({ color, size = 22, filled = false }: IconProps & { filled?: boolean }) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" {...stroke(color)} fill={filled ? color : "none"}>
+      <Path d="M12 21c-3.6 0-6.5-2.6-6.5-6.2 0-3.4 2.4-5.4 3.6-8.3.4 1.7 1.3 2.9 2.4 3.6.3-2.9 1.6-5.4 3.7-7.1-.2 3.1 1 5 2.2 6.6 1 1.4 1.6 3 1.6 5.2 0 3.6-3.4 6.2-7 6.2z" />
+    </Svg>
+  );
+}
+
+// Daily quiz: a question mark in a speech bubble.
+export function QuizIcon({ color, size = 22 }: IconProps) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" {...stroke(color)}>
+      <Path d="M4 5.5A1.5 1.5 0 0 1 5.5 4h13A1.5 1.5 0 0 1 20 5.5v10a1.5 1.5 0 0 1-1.5 1.5H10l-4.5 3.5V17h0A1.5 1.5 0 0 1 4 15.5z" />
+      <Path d="M10 8.6a2.1 2.1 0 1 1 2.9 2c-.6.3-.9.7-.9 1.3v.3" />
+      <Line x1="12" x2="12.01" y1="14.6" y2="14.6" />
+    </Svg>
+  );
+}

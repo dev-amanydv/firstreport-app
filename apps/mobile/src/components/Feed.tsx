@@ -8,10 +8,12 @@ import { CATEGORY_SHORT_LABELS } from "@fr/shared";
 import { useAppConfig, useFeed } from "../api/client";
 import { useSession } from "../auth/session";
 import { markCardSeen } from "../authPrompt";
-import { imageHeight, isRendered, progress, RENDER_AHEAD } from "../lib/layout";
+import { finishPosition, imageHeight, isRendered, progress, RENDER_AHEAD } from "../lib/layout";
 import { useAnyOverlayOpen } from "../overlays";
+import { recordCardRead } from "../streak";
 import { fonts, metrics, type Palette } from "../theme/tokens";
 import { Card } from "./Card";
+import { FinishCard } from "./FinishCard";
 import { Bone, Shimmer } from "./Skeleton";
 import type { FeedCategory } from "./CategoryStrip";
 import { SignInPopup } from "./SignInPopup";
@@ -60,7 +62,19 @@ export function Feed({ palette, category }: Props) {
 
   const items = useMemo(() => feed.data?.pages.flatMap((page) => page.items) ?? [], [feed.data]);
   const windowTotal = feed.data?.pages[0]?.windowTotal ?? 0;
-  const currentId = items[index]?.id;
+  // Pager pages are the cards with one "all caught up" page after the past day's last card. It only ever
+  // appears at or after the end of what is loaded, so it never shifts the card being read.
+  const finishAt = finishPosition(items.length, windowTotal, feed.hasNextPage);
+  const pageCount = items.length + (finishAt === null ? 0 : 1);
+  const cardAt = (page: number) => (finishAt !== null && page > finishAt ? page - 1 : page);
+  const onFinish = finishAt !== null && index === finishAt;
+  const cardIndex = onFinish ? finishAt - 1 : cardAt(index);
+  const currentId = onFinish ? undefined : items[cardIndex]?.id;
+
+  // Every card the reader rests on counts towards today's streak, signed in or not.
+  useEffect(() => {
+    if (currentId) void recordCardRead(currentId);
+  }, [currentId]);
 
   // Signed-out readers are invited to sign in after their 3rd, 5th and 7th card, then every 7th.
   const session = useSession();
@@ -92,21 +106,21 @@ export function Feed({ palette, category }: Props) {
   }, [promptDue, signedOut, focused, overlayOpen, currentId]);
 
   const heroCards = useMemo(
-    () => items.slice(Math.max(0, index - 2), index + 1).map(({ id, imageUrl, category }) => ({ id, imageUrl, category })),
-    [items, index],
+    () => items.slice(Math.max(0, cardIndex - 2), cardIndex + 1).map(({ id, imageUrl, category }) => ({ id, imageUrl, category })),
+    [items, cardIndex],
   );
 
   // The next cards' photos are downloaded before they are swiped in.
   useEffect(() => {
-    const upcoming = items.slice(index + 1, index + 1 + RENDER_AHEAD).flatMap((card) => (card.imageUrl ? [card.imageUrl] : []));
+    const upcoming = items.slice(cardIndex + 1, cardIndex + 1 + RENDER_AHEAD).flatMap((card) => (card.imageUrl ? [card.imageUrl] : []));
     if (upcoming.length) void Image.prefetch(upcoming, "memory-disk");
-  }, [index, items]);
+  }, [cardIndex, items]);
 
   // Nothing here may hold up the pager while it settles: the re-render is a transition,
   // and the next page is requested after the frame.
   const onPageSelected = (position: number) => {
     startTransition(() => setIndex(position));
-    if (position >= items.length - PREFETCH_FROM_END && feed.hasNextPage && !feed.isFetchingNextPage) {
+    if (position >= pageCount - PREFETCH_FROM_END && feed.hasNextPage && !feed.isFetchingNextPage) {
       requestAnimationFrame(() => void feed.fetchNextPage());
     }
   };
@@ -131,21 +145,33 @@ export function Feed({ palette, category }: Props) {
         onPageSelected={(event) => onPageSelected(event.nativeEvent.position)}
       >
         {/* Every item keeps its page; only the ones next to the current card are mounted. */}
-        {items.map((card, i) => (
-          <View key={card.id} style={styles.page}>
-            {isRendered(i, index) ? (
-              <Card
-                card={card}
-                palette={palette}
-                width={size.width - metrics.cardInset * 2}
-                height={size.height}
-                progress={{ value: progress(i, windowTotal), label: `Story ${i + 1} of ${Math.max(windowTotal, i + 1)}` }}
-                active={i === index}
-                showAiLabel={config.data?.showAiLabel ?? false}
-              />
-            ) : null}
-          </View>
-        ))}
+        {Array.from({ length: pageCount }, (_, page) => {
+          if (page === finishAt)
+            return (
+              <View key="finish" style={styles.page}>
+                {isRendered(page, index) ? (
+                  <FinishCard palette={palette} category={category} total={Math.min(windowTotal, items.length)} more={feed.hasNextPage || finishAt < items.length} />
+                ) : null}
+              </View>
+            );
+          const i = cardAt(page);
+          const card = items[i]!;
+          return (
+            <View key={card.id} style={styles.page}>
+              {isRendered(page, index) ? (
+                <Card
+                  card={card}
+                  palette={palette}
+                  width={size.width - metrics.cardInset * 2}
+                  height={size.height}
+                  progress={{ value: progress(i, windowTotal), label: `Story ${i + 1} of ${Math.max(windowTotal, i + 1)}` }}
+                  active={page === index}
+                  showAiLabel={config.data?.showAiLabel ?? false}
+                />
+              ) : null}
+            </View>
+          );
+        })}
       </PagerView>
     );
 

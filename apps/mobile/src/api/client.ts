@@ -3,6 +3,7 @@ import {
   cardPayloadSchema,
   exploreSchema,
   feedSchema,
+  quizSchema,
   SEARCH_QUERY_MIN,
   searchResultSchema,
   summarySchema,
@@ -165,4 +166,9 @@ export function useSearch(q: string) {
     enabled: query.length >= SEARCH_QUERY_MIN,
     placeholderData: keepPreviousData,
   });
+}
+
+// Today's quiz (or yesterday's until 07:00 IST). null when there is none.
+export function useQuiz() {
+  return useQuery({ queryKey: ["quiz"], queryFn: () => getOrNull("/v1/quiz/today", quizSchema), staleTime: 10 * 60_000 });
 }
