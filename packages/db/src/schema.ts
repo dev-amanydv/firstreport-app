@@ -2,6 +2,7 @@ import { sql } from "drizzle-orm";
 import {
   boolean,
   customType,
+  date,
   index,
   integer,
   jsonb,
@@ -46,6 +47,7 @@ export const llmPurpose = pgEnum("llm_purpose", [
   "summary",
   "material_change",
   "triage",
+  "quiz",
 ]);
 export const adminActionType = pgEnum("admin_action_type", [
   "hide",
@@ -225,3 +227,13 @@ export const savedEvents = pgTable(
   },
   (t) => [primaryKey({ columns: [t.userId, t.eventId] }), index("saved_events_user_saved_at_idx").on(t.userId, t.savedAt)],
 );
+
+// The daily quiz, one row per IST day. `questions` is the payload served by /v1/quiz/today.
+export type QuizQuestionRow = { eventId: string; question: string; options: string[]; answerIndex: number };
+export const quizzes = pgTable("quizzes", {
+  id: id(),
+  quizDate: date("quiz_date", { mode: "string" }).notNull().unique(),
+  questions: jsonb("questions").$type<QuizQuestionRow[]>().notNull(),
+  genVersion: integer("gen_version").notNull(),
+  createdAt: createdAt(),
+});

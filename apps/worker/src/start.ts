@@ -3,6 +3,8 @@ import { createDb, databaseUrl } from "@fr/db";
 import {
   NIGHTLY_CRON,
   NIGHTLY_EXPIRE_SECONDS,
+  QUIZ_CRON,
+  QUIZ_EXPIRE_SECONDS,
   REGEN_EXPIRE_SECONDS,
   REGEN_QUEUE,
   TICK_CRON,
@@ -12,11 +14,13 @@ import {
 import { geminiFromEnv } from "./gemini/client.js";
 import { withTickLock } from "./lock.js";
 import { runNightly } from "./nightly.js";
+import { runDailyQuiz } from "./quiz.js";
 import { regenCard, type RegenJob } from "./pipeline/regenCard.js";
 import { runTick } from "./tick.js";
 
 const TICK_QUEUE = "tick";
 const NIGHTLY_QUEUE = "nightly";
+const QUIZ_QUEUE = "quiz";
 
 const database = createDb(databaseUrl());
 const gemini = geminiFromEnv(database.db);
@@ -36,6 +40,13 @@ await boss.work(NIGHTLY_QUEUE, async () => {
   await runNightly(database);
 });
 
+await boss.createQueue(QUIZ_QUEUE, { policy: "singleton", expireInSeconds: QUIZ_EXPIRE_SECONDS, retryLimit: 0 });
+await boss.schedule(QUIZ_QUEUE, QUIZ_CRON, null, { tz: TIMEZONE });
+await boss.work(QUIZ_QUEUE, async () => {
+  if (!gemini) return console.warn("GEMINI_API_KEY is not set: daily quiz skipped");
+  await runDailyQuiz(database, gemini);
+});
+
 // Admin regenerate / flip to contested, sent by the API. Runs between ticks so it never races one.
 await boss.createQueue(REGEN_QUEUE, { expireInSeconds: REGEN_EXPIRE_SECONDS, retryLimit: 0 });
 await boss.work<RegenJob>(REGEN_QUEUE, async ([job]) => {
@@ -49,7 +60,7 @@ await boss.work<RegenJob>(REGEN_QUEUE, async ([job]) => {
   }
 });
 
-console.log(`worker started, tick schedule: ${TICK_CRON}, nightly: ${NIGHTLY_CRON} ${TIMEZONE}`);
+console.log(`worker started, tick schedule: ${TICK_CRON}, nightly: ${NIGHTLY_CRON}, quiz: ${QUIZ_CRON} ${TIMEZONE}`);
 
 async function shutdown() {
   await boss.stop();

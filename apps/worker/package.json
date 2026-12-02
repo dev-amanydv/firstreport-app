@@ -11,7 +11,8 @@
     "label:report": "tsx src/cli/labelReport.ts",
     "events:reset": "tsx --env-file-if-exists=../../.env src/cli/resetEvents.ts",
     "cards:report": "tsx --env-file-if-exists=../../.env src/cli/cardReport.ts",
-    "nightly": "tsx --env-file-if-exists=../../.env src/cli/nightly.ts"
+    "nightly": "tsx --env-file-if-exists=../../.env src/cli/nightly.ts",
+    "quiz": "tsx --env-file-if-exists=../../.env src/cli/quiz.ts"
   },
   "devDependencies": {
     "@types/jsdom": "^30.0.0",

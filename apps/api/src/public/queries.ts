@@ -1,4 +1,4 @@
-import { and, articles, asc, desc, eq, events, sql, sources, stories, storySummaries, type Db } from "@fr/db";
+import { and, articles, asc, desc, eq, events, gte, quizzes, sql, sources, stories, storySummaries, todayDate, type Db } from "@fr/db";
 import {
   CARD_MAX_SOURCES,
   EXPLORE_DEVELOPING_LIMIT,
@@ -20,6 +20,7 @@ import {
   type CardPayload,
   type Category,
   type Explore,
+  type Quiz,
   type SearchResult,
   type Tour,
 } from "@fr/shared";
@@ -334,4 +335,16 @@ export async function search(db: Db, query: string, limit: number): Promise<Sear
       category: row.category ?? "other",
     })),
   };
+}
+
+// Today's quiz, or yesterday's until today's is written (QUIZ_CRON), so there is one to play after midnight.
+export async function latestQuiz(db: Db, now = new Date()): Promise<Quiz | null> {
+  const yesterday = todayDate(new Date(now.getTime() - 86_400_000));
+  const [row] = await db
+    .select({ date: quizzes.quizDate, questions: quizzes.questions })
+    .from(quizzes)
+    .where(gte(quizzes.quizDate, yesterday))
+    .orderBy(desc(quizzes.quizDate))
+    .limit(1);
+  return row ?? null;
 }

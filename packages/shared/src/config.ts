@@ -243,3 +243,23 @@ export const SESSION_TOKEN_BYTES = 32;
 // Saved stories: kept on the phone for everyone, and on the account once signed in. At most this many;
 // saving past it drops the oldest.
 export const SAVED_MAX = 500;
+
+// Daily quiz: QUIZ_QUESTIONS multiple-choice questions, the same for every reader, written once a day at
+// QUIZ_CRON (in TIMEZONE) from the most-covered published cards of the last QUIZ_WINDOW_HOURS, at most one per
+// Story. One Gemini call (plus one retry). The answers stay on the phone; there are no server-side scores.
+export const QUIZ_QUESTIONS = 5;
+export const QUIZ_OPTIONS = 4;
+export const QUIZ_EVENT_POOL = 15;
+export const QUIZ_WINDOW_HOURS = 24;
+export const QUIZ_CRON = "0 7 * * *"; // 07:00 in TIMEZONE
+export const QUIZ_EXPIRE_SECONDS = 15 * 60;
+export const QUIZ_MODEL = TEXT_MODEL;
+export const QUIZ_PROMPT_VERSION = 1;
+export const QUIZ_QUESTION_MAX_WORDS = 25;
+export const QUIZ_OPTION_MAX_WORDS = 8;
+// Share of the correct answer's words that must appear in its card, so the answer comes from the card.
+export const QUIZ_ANSWER_MIN_OVERLAP = 0.6;
+
+// Daily reading streak, kept on the phone: a day counts after this many distinct cards, or a finished quiz.
+// One missed day a week is covered by a free freeze.
+export const STREAK_MIN_CARDS = 5;

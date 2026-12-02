@@ -117,3 +117,20 @@ export const saveRequestSchema = z.object({
     .min(1)
     .max(SAVED_MAX),
 });
+
+// Daily quiz. The same for every reader, answers included: scores stay on the phone, so there is nothing to cheat.
+export const quizQuestionSchema = z.object({
+  // The card the question comes from, so the app can open it after the answer.
+  eventId: z.uuid(),
+  question: z.string(),
+  options: z.array(z.string()),
+  answerIndex: z.number().int().min(0),
+});
+export type QuizQuestion = z.infer<typeof quizQuestionSchema>;
+
+export const quizSchema = z.object({
+  // The IST day it was written for, "YYYY-MM-DD".
+  date: z.iso.date(),
+  questions: z.array(quizQuestionSchema),
+});
+export type Quiz = z.infer<typeof quizSchema>;
