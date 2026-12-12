@@ -193,6 +193,22 @@ export function BackIcon({ color, size = 24 }: IconProps) {
   );
 }
 
+// A small burst: "picked for you", shown with a Soon label until personalised news exists.
+export function SparkIcon({ color, size = 20 }: IconProps) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" {...stroke(color)}>
+      <Line x1="12" x2="12" y1="3" y2="7.5" />
+      <Line x1="12" x2="12" y1="16.5" y2="21" />
+      <Line x1="3" x2="7.5" y1="12" y2="12" />
+      <Line x1="16.5" x2="21" y1="12" y2="12" />
+      <Line x1="5.6" x2="8.8" y1="5.6" y2="8.8" />
+      <Line x1="15.2" x2="18.4" y1="15.2" y2="18.4" />
+      <Line x1="5.6" x2="8.8" y1="18.4" y2="15.2" />
+      <Line x1="15.2" x2="18.4" y1="8.8" y2="5.6" />
+    </Svg>
+  );
+}
+
 export function SearchIcon({ color, size = 20 }: IconProps) {
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24" {...stroke(color)}>

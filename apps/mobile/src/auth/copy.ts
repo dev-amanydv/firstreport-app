@@ -1,12 +1,27 @@
 // Words for the sign-in box, the Account screen and Saved stories. Saved stories exist (on the phone for
 // everyone, on the account once signed in); personalised news is not built, so it is only promised early.
 export const COPY = {
-  headline: "Make FirstReport yours",
-  body: "Sign in once to keep your saved stories on every phone, and be first to get news picked for you.",
+  // The sign-in sheet leads with what the reader would keep: their own saved stories, counted.
+  headline: (saved: number) =>
+    saved === 0 ? "Take your stories with you" : saved === 1 ? "Keep your saved story" : `Keep your ${saved} saved stories`,
+  lead: (saved: number) =>
+    saved === 0
+      ? "A free account, with Google. Reading stays free either way."
+      : `Sign in to keep ${saved === 1 ? "it safe and open it" : "them safe and open them"} on any phone. Reading stays free either way.`,
+  // With nothing saved yet: the one real benefit, and the one that is only promised.
+  benefits: [
+    { title: "Saved stories on every phone", body: "Tap the bookmark on any card to keep it.", soon: false },
+    { title: "News picked for you", body: "First in line when it's ready.", soon: true },
+  ],
+  more: (count: number) => `+${count} more`,
+  savedOn: (day: string) => `Saved ${day === "Today" || day === "Yesterday" ? day.toLowerCase() : day}`,
   button: "Continue with Google",
   notNow: "Not now",
-  welcome: (firstName: string | null) => (firstName ? `You're in, ${firstName}.` : "You're in."),
-  welcomeBody: "Your saved stories now stay with your account.",
+  welcome: (firstName: string | null) => (firstName ? `You're in, ${firstName}` : "You're in"),
+  welcomeBody: (saved: number) =>
+    saved === 0
+      ? "Stories you save now stay with your account."
+      : `Your ${saved === 1 ? "saved story is" : `${saved} saved stories are`} now on your account.`,
   account: {
     signedOutTitle: "Not signed in",
     signedOutBody: "Log in to keep saved stories on every phone and be first to get news picked for you.",

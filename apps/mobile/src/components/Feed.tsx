@@ -105,11 +105,6 @@ export function Feed({ palette, category }: Props) {
     return () => clearTimeout(timer);
   }, [promptDue, signedOut, focused, overlayOpen, currentId]);
 
-  const heroCards = useMemo(
-    () => items.slice(Math.max(0, cardIndex - 2), cardIndex + 1).map(({ id, imageUrl, category }) => ({ id, imageUrl, category })),
-    [items, cardIndex],
-  );
-
   // The next cards' photos are downloaded before they are swiped in.
   useEffect(() => {
     const upcoming = items.slice(cardIndex + 1, cardIndex + 1 + RENDER_AHEAD).flatMap((card) => (card.imageUrl ? [card.imageUrl] : []));
@@ -191,7 +186,7 @@ export function Feed({ palette, category }: Props) {
       <View style={styles.pager} onLayout={onLayout}>
         {content}
       </View>
-      <SignInPopup palette={palette} visible={promptOpen} cards={heroCards} onClose={() => setPromptOpen(false)} />
+      <SignInPopup palette={palette} visible={promptOpen} onClose={() => setPromptOpen(false)} />
     </View>
   );
 }

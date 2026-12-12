@@ -336,7 +336,7 @@ The admin at `/admin` uses HTTP basic auth (`ADMIN_USER`/`ADMIN_PASSWORD`; it is
 
 ## Sign-in (optional)
 
-Reading never needs an account. Signed-out readers see a centred sign-in popup after their 3rd, 5th and 7th card, then every 7th (`AUTH_PROMPT_AT`, `AUTH_PROMPT_EVERY` in `config.ts`). Each card counts once, across app opens, and the popup only opens once the reader rests on a card and no other sheet is open. The Account tab always offers Log in and Sign up (both run Google sign-in), and once signed in shows the profile, Sign out and Delete account.
+Reading never needs an account. Signed-out readers see a sign-in sheet (it shows their saved stories, the one thing an account keeps today) after their 3rd, 5th and 7th card, then every 7th (`AUTH_PROMPT_AT`, `AUTH_PROMPT_EVERY` in `config.ts`). Each card counts once, across app opens, and the popup only opens once the reader rests on a card and no other sheet is open. The Account tab always offers Log in and Sign up (both run Google sign-in), and once signed in shows the profile, Sign out and Delete account.
 
 Only Google is offered, through `@react-native-google-signin/google-signin` (wrapped in `apps/mobile/src/auth/google.ts`). The phone gets a Google ID token, `POST /v1/auth/google` checks it with `google-auth-library` and returns an opaque session token (only its sha256 is stored, in `sessions`). The app keeps the token in `expo-secure-store`.
 

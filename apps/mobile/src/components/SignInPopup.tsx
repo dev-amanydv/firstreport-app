@@ -1,271 +1,156 @@
-import { useEffect, useRef, useState } from "react";
-import { Modal, Pressable, StyleSheet, Text, View, useWindowDimensions } from "react-native";
-import Animated, {
-  Easing,
-  useAnimatedStyle,
-  useReducedMotion,
-  useSharedValue,
-  withDelay,
-  withSpring,
-  withTiming,
-} from "react-native-reanimated";
-import Svg, { Defs, RadialGradient, Rect, Stop } from "react-native-svg";
-import { scheduleOnRN } from "react-native-worklets";
-import { Image } from "expo-image";
+import { useEffect, useRef } from "react";
+import { StyleSheet, Text, View } from "react-native";
+import Animated, { FadeIn } from "react-native-reanimated";
 import * as WebBrowser from "expo-web-browser";
-import { CATEGORY_SHORT_LABELS, type Category } from "@fr/shared";
+import type { SavedItem } from "@fr/shared";
 import { COPY, LEGAL } from "../auth/copy";
 import { firstName, useSignIn } from "../auth/useSignIn";
+import { timelineStamp } from "../lib/time";
+import { useSaved } from "../saved";
 import { dark as darkPalette, fonts, type Palette, sans } from "../theme/tokens";
 import { GoogleButton } from "./GoogleButton";
-import { CheckIcon, CloseIcon } from "./icons";
-
-export type HeroCard = { id: string; imageUrl: string | null; category: Category };
+import { BookmarkIcon, CheckIcon, SparkIcon } from "./icons";
+import { Sheet } from "./Sheet";
 
 type Props = {
   palette: Palette;
   visible: boolean;
-  // The cards the reader has just been reading, newest last; up to three are fanned in the hero.
-  cards: HeroCard[];
   onClose: () => void;
 };
 
-const OPEN = { damping: 20, stiffness: 240, mass: 0.9 };
-const CLOSE = { duration: 180, easing: Easing.in(Easing.quad) };
-const FAN = { damping: 14, stiffness: 160, mass: 0.8 };
-const FADE = { duration: 220, easing: Easing.out(Easing.cubic) };
 // After a successful sign-in the welcome stays up this long, then the sheet closes itself.
 const WELCOME_MS = 1600;
-const RADIUS = 28;
-const MAX_WIDTH = 360;
-const SIDE_GAP = 20;
+// The reader's newest saves shown as proof of what an account keeps.
+const SHOWN_SAVES = 3;
 
-// Where each hero card ends up when fanned: left, back to front.
-const FAN_POSES = [
-  { x: -62, y: 12, rotate: -9 },
-  { x: 62, y: 12, rotate: 9 },
-  { x: 0, y: 0, rotate: 0 },
-];
-const STAGGER_MS = 60;
-const FAN_DELAY_MS = 140;
-
-// The sign-in invitation: a centred card over the dimmed feed, with the reader's own last cards fanned
-// above one Google button. It grows in on a soft spring; the close button, "Not now", the scrim and the
-// back button all close it.
-export function SignInPopup({ palette, visible, cards, onClose }: Props) {
-  const { width } = useWindowDimensions();
-  const reduceMotion = useReducedMotion();
+// The sign-in invitation: a bottom sheet over the dimmed feed. With saved stories it shows the newest
+// three, since keeping them is what an account does today; with none, two plain benefit lines. "Not now",
+// a drag down, the scrim and the back button close it, except while Google is answering.
+export function SignInPopup({ palette, visible, onClose }: Props) {
   const isDark = palette === darkPalette;
-  const [mounted, setMounted] = useState(visible);
-  const shown = useSharedValue(0);
-  const welcome = useSharedValue(0);
   const signIn = useSignIn();
+  const saved = useSaved();
   const busy = signIn.state.status === "busy";
   const done = signIn.state.status === "done";
 
   useEffect(() => {
-    if (visible) {
-      setMounted(true);
-      signIn.reset();
-      welcome.value = 0;
-      shown.value = reduceMotion ? withTiming(1, FADE) : withSpring(1, OPEN);
-    } else {
-      shown.value = withTiming(0, CLOSE, (finished) => {
-        if (finished) scheduleOnRN(setMounted, false);
-      });
-    }
+    if (visible) signIn.reset();
     // signIn.reset is a fresh function each render; only a change of `visible` matters here.
-  }, [visible, reduceMotion]);
+  }, [visible]);
 
   // Signed in: show the welcome, then close. The ref keeps a re-render from restarting the timer.
   const closeRef = useRef(onClose);
   closeRef.current = onClose;
   useEffect(() => {
     if (!done) return;
-    welcome.value = withTiming(1, FADE);
     const timer = setTimeout(() => closeRef.current(), WELCOME_MS);
     return () => clearTimeout(timer);
-  }, [done, welcome]);
+  }, [done]);
 
   const dismiss = () => {
     if (!busy && !done) onClose();
   };
 
-  const scrimStyle = useAnimatedStyle(() => ({ opacity: shown.value }));
-  // Grows from 0.94 on the way in and shrinks to 0.96 on the way out; reduce-motion only fades.
-  const panelStyle = useAnimatedStyle(() => ({
-    opacity: Math.min(shown.value * 1.4, 1),
-    transform: [{ scale: reduceMotion ? 1 : (visible ? 0.94 : 0.96) + shown.value * (visible ? 0.06 : 0.04) }],
-  }));
-  const formStyle = useAnimatedStyle(() => ({ opacity: 1 - welcome.value }));
-  const welcomeStyle = useAnimatedStyle(() => ({
-    opacity: welcome.value,
-    transform: [{ scale: 0.92 + welcome.value * 0.08 }],
-  }));
-
-  if (!mounted) return null;
-  const hero = cards.slice(-3);
+  const count = saved.length;
   const error = signIn.state.status === "error" ? signIn.state.message : null;
   const user = signIn.state.status === "done" ? signIn.state.user : null;
 
+  if (done) {
+    return (
+      <Sheet
+        palette={palette}
+        visible={visible}
+        title={COPY.welcome(user ? firstName(user) : null)}
+        centerTitle
+        onClose={dismiss}
+        top={
+          <Animated.View entering={FadeIn.duration(200)} style={[styles.check, { backgroundColor: palette.ink }]}>
+            <CheckIcon color={palette.canvas} />
+          </Animated.View>
+        }
+      >
+        <Text style={[styles.lead, styles.center, styles.welcomeBody, { color: palette.body }]} accessibilityLiveRegion="assertive">
+          {COPY.welcomeBody(count)}
+        </Text>
+      </Sheet>
+    );
+  }
+
   return (
-    <Modal visible transparent animationType="none" statusBarTranslucent navigationBarTranslucent onRequestClose={dismiss}>
-      <View style={styles.root}>
-        <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: palette.scrim }, scrimStyle]}>
-          <Pressable
-            style={StyleSheet.absoluteFill}
-            onPress={dismiss}
-            accessibilityRole="button"
-            accessibilityLabel={COPY.notNow}
-          />
-        </Animated.View>
-        <Animated.View
-          accessibilityViewIsModal
-          accessibilityLabel="Sign in"
-          style={[styles.panel, { width: Math.min(width - SIDE_GAP * 2, MAX_WIDTH), backgroundColor: palette.card }, panelStyle]}
-        >
-          <View style={styles.hero} accessible={false} importantForAccessibility="no-hide-descendants">
-            <Glow color={palette.neutral} />
-            {hero.map((card, i) => (
-              <FannedCard
-                key={card.id}
-                card={card}
-                pose={FAN_POSES[i + (3 - hero.length)]!}
-                open={visible}
-                delay={i * STAGGER_MS}
-                instant={reduceMotion}
-                palette={palette}
-              />
-            ))}
-          </View>
+    <Sheet palette={palette} visible={visible} title={COPY.headline(count)} onClose={dismiss}>
+      <Text style={[styles.lead, { color: palette.body }]}>{COPY.lead(count)}</Text>
 
-          <View>
-            <Animated.View style={formStyle} pointerEvents={done ? "none" : "auto"}>
-              <Text style={[styles.headline, { color: palette.ink }]} accessibilityRole="header">
-                {COPY.headline}
-              </Text>
-              <Text style={[styles.body, { color: palette.muted }]}>{COPY.body}</Text>
+      {count > 0 ? <SavedPreview palette={palette} items={saved} /> : <Benefits palette={palette} />}
 
-              <View style={styles.actions}>
-                <GoogleButton dark={isDark} busy={busy} onPress={() => void signIn.start()} />
-                <Text
-                  style={[styles.error, { color: palette.left, opacity: error ? 1 : 0 }]}
-                  accessibilityLiveRegion="polite"
-                  accessibilityElementsHidden={!error}
-                >
-                  {error ?? " "}
-                </Text>
-                <Pressable
-                  onPress={dismiss}
-                  disabled={busy}
-                  accessibilityRole="button"
-                  hitSlop={8}
-                  style={({ pressed }) => [styles.notNow, { opacity: busy ? 0 : pressed ? 0.5 : 1 }]}
-                >
-                  <Text style={[styles.notNowText, { color: palette.ink }]}>{COPY.notNow}</Text>
-                </Pressable>
-              </View>
+      {error ? (
+        <View style={[styles.error, { backgroundColor: palette.segment }]} accessibilityLiveRegion="polite">
+          <Text style={[styles.errorMark, { color: palette.accent }]}>!</Text>
+          <Text style={[styles.errorText, { color: palette.ink }]}>{error}</Text>
+        </View>
+      ) : null}
 
-              <FinePrint palette={palette} />
-            </Animated.View>
-
-            {done ? (
-              <Animated.View style={[StyleSheet.absoluteFill, styles.welcome, welcomeStyle]} accessibilityLiveRegion="assertive">
-                <View style={[styles.check, { backgroundColor: palette.neutral }]}>
-                  <CheckIcon color={palette.onNeutral} />
-                </View>
-                <Text style={[styles.headline, styles.center, { color: palette.ink }]}>
-                  {COPY.welcome(user ? firstName(user) : null)}
-                </Text>
-                <Text style={[styles.body, styles.center, { color: palette.muted }]}>{COPY.welcomeBody}</Text>
-              </Animated.View>
-            ) : null}
-          </View>
-          <Pressable
-            onPress={dismiss}
-            disabled={busy || done}
-            accessibilityRole="button"
-            accessibilityLabel="Close"
-            style={({ pressed }) => [styles.close, { opacity: busy || done ? 0 : pressed ? 0.5 : 1 }]}
-          >
-            <CloseIcon color={palette.muted} size={20} />
-          </Pressable>
-        </Animated.View>
+      <View style={error ? styles.buttonAfterError : styles.button}>
+        <GoogleButton dark={isDark} busy={busy} onPress={() => void signIn.start()} />
       </View>
-    </Modal>
+      <Text
+        onPress={dismiss}
+        disabled={busy}
+        accessibilityRole="button"
+        suppressHighlighting={false}
+        style={[styles.notNow, { color: palette.ink, opacity: busy ? 0.35 : 1 }]}
+      >
+        {COPY.notNow}
+      </Text>
+      <FinePrint palette={palette} />
+    </Sheet>
   );
 }
 
-// A soft light behind the cards, in the Neutral accent.
-function Glow({ color }: { color: string }) {
+function SavedPreview({ palette, items }: { palette: Palette; items: SavedItem[] }) {
+  const shown = items.slice(0, SHOWN_SAVES);
+  const more = items.length - shown.length;
   return (
-    <Svg style={StyleSheet.absoluteFill} width="100%" height="100%">
-      <Defs>
-        <RadialGradient id="glow" cx="50%" cy="58%" rx="46%" ry="62%">
-          <Stop offset="0" stopColor={color} stopOpacity={0.22} />
-          <Stop offset="1" stopColor={color} stopOpacity={0} />
-        </RadialGradient>
-      </Defs>
-      <Rect width="100%" height="100%" fill="url(#glow)" />
-    </Svg>
+    <View style={[styles.kept, { backgroundColor: palette.segment }]}>
+      {shown.map((item, i) => (
+        <View key={item.id} style={[styles.keptRow, i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: palette.hairline }]}>
+          <View style={styles.keptIcon}>
+            <BookmarkIcon color={palette.ink} size={14} filled />
+          </View>
+          <View style={styles.keptText}>
+            <Text style={[styles.keptHeadline, { color: palette.ink }]} numberOfLines={1}>
+              {item.headline}
+            </Text>
+            <Text style={[styles.keptMeta, { color: palette.muted }]}>{COPY.savedOn(timelineStamp(item.savedAt).day)}</Text>
+          </View>
+        </View>
+      ))}
+      {more > 0 ? (
+        <Text style={[styles.more, { color: palette.muted, borderTopColor: palette.hairline }]}>{COPY.more(more)}</Text>
+      ) : null}
+    </View>
   );
 }
 
-type FannedCardProps = {
-  card: HeroCard;
-  pose: { x: number; y: number; rotate: number };
-  open: boolean;
-  delay: number;
-  instant: boolean;
-  palette: Palette;
-};
-
-// One of the reader's recent cards: starts stacked in the middle and swings out to its pose,
-// a beat after the one before it.
-function FannedCard({ card, pose, open, delay, instant, palette }: FannedCardProps) {
-  const [failed, setFailed] = useState(false);
-  const t = useSharedValue(instant ? 1 : 0);
-
-  useEffect(() => {
-    if (!open) return;
-    if (instant) {
-      t.value = 1;
-      return;
-    }
-    t.value = 0;
-    t.value = withDelay(FAN_DELAY_MS + delay, withSpring(1, FAN));
-  }, [open, instant, delay, t]);
-
-  const style = useAnimatedStyle(() => ({
-    transform: [
-      { translateX: pose.x * t.value },
-      { translateY: pose.y * t.value },
-      { rotate: `${pose.rotate * t.value}deg` },
-      { scale: 0.9 + 0.1 * Math.min(t.value, 1) },
-    ],
-  }));
-
-  const showImage = card.imageUrl !== null && !failed;
+function Benefits({ palette }: { palette: Palette }) {
   return (
-    <Animated.View style={[styles.cardShadow, style]}>
-      <View style={[styles.cardFrame, { backgroundColor: palette.imageFallback, borderColor: palette.card }]}>
-        {showImage ? (
-          <Image
-            source={{ uri: card.imageUrl! }}
-            style={StyleSheet.absoluteFill}
-            contentFit="cover"
-            cachePolicy="memory-disk"
-            transition={120}
-            onError={() => setFailed(true)}
-            accessibilityIgnoresInvertColors
-          />
-        ) : (
-          <Text style={[styles.cardPlaceholder, { color: palette.placeholderInk }]} numberOfLines={1}>
-            {card.category === "other" ? "FR" : CATEGORY_SHORT_LABELS[card.category]}
-          </Text>
-        )}
-      </View>
-    </Animated.View>
+    <View style={styles.benefits}>
+      {COPY.benefits.map((benefit) => (
+        <View key={benefit.title} style={styles.benefit}>
+          <View style={[styles.benefitIcon, { backgroundColor: palette.segment }]}>
+            {benefit.soon ? <SparkIcon color={palette.ink} size={16} /> : <BookmarkIcon color={palette.ink} size={15} filled={false} />}
+          </View>
+          <View style={styles.keptText}>
+            <View style={styles.benefitTitleRow}>
+              <Text style={[styles.benefitTitle, { color: palette.ink }]}>{benefit.title}</Text>
+              {benefit.soon ? (
+                <Text style={[styles.soon, { color: palette.muted, borderColor: palette.hairline }]}>{COPY.account.soon}</Text>
+              ) : null}
+            </View>
+            <Text style={[styles.benefitBody, { color: palette.muted }]}>{benefit.body}</Text>
+          </View>
+        </View>
+      ))}
+    </View>
   );
 }
 
@@ -280,57 +165,39 @@ function FinePrint({ palette }: { palette: Palette }) {
     );
   return (
     <Text style={[styles.finePrint, { color: palette.muted }]}>
-      By continuing you agree to the {link("Terms", LEGAL.termsUrl)} and {link("Privacy Policy", LEGAL.privacyUrl)}.
+      By continuing, you agree to our {link("Terms", LEGAL.termsUrl)} and {link("Privacy Policy", LEGAL.privacyUrl)}.
     </Text>
   );
 }
 
-const CARD_W = 92;
-const CARD_H = 122;
-
 const styles = StyleSheet.create({
-  root: { flex: 1, alignItems: "center", justifyContent: "center" },
-  panel: {
-    borderRadius: RADIUS,
-    paddingHorizontal: 24,
-    paddingBottom: 18,
-    boxShadow: "0 24px 64px rgba(0,0,0,0.28)",
-  },
-  close: { position: "absolute", top: 6, right: 6, width: 44, height: 44, alignItems: "center", justifyContent: "center" },
-  hero: {
-    height: 168,
-    alignItems: "center",
-    justifyContent: "center",
-    marginHorizontal: -24,
-    borderTopLeftRadius: RADIUS,
-    borderTopRightRadius: RADIUS,
-    overflow: "hidden",
-  },
-  cardShadow: {
-    position: "absolute",
-    width: CARD_W,
-    height: CARD_H,
-    borderRadius: 16,
-    boxShadow: "0 10px 24px rgba(0,0,0,0.22)",
-  },
-  cardFrame: {
-    flex: 1,
-    borderRadius: 16,
-    borderWidth: 3,
-    overflow: "hidden",
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  cardPlaceholder: { fontFamily: fonts.headline, fontSize: 18, paddingHorizontal: 6 },
-  headline: { fontFamily: fonts.headline, fontSize: 26, lineHeight: 30, letterSpacing: -0.39, marginTop: 4 },
-  body: { ...sans.regular, fontSize: 15, lineHeight: 22, marginTop: 8 },
-  actions: { marginTop: 20 },
-  error: { ...sans.medium, fontSize: 13, lineHeight: 18, textAlign: "center", marginTop: 10 },
-  notNow: { minHeight: 48, alignItems: "center", justifyContent: "center", marginTop: 2 },
-  notNowText: { ...sans.semibold, fontSize: 15 },
-  finePrint: { ...sans.regular, fontSize: 12, lineHeight: 17, textAlign: "center", marginTop: 6 },
-  link: { textDecorationLine: "underline" },
-  welcome: { alignItems: "center", justifyContent: "center", paddingHorizontal: 8 },
-  check: { width: 56, height: 56, borderRadius: 28, alignItems: "center", justifyContent: "center", marginBottom: 4 },
+  lead: { ...sans.regular, fontSize: 15.5, lineHeight: 22, marginTop: -4 },
   center: { textAlign: "center" },
+  welcomeBody: { marginTop: 0, marginBottom: 20 },
+  check: { alignSelf: "center", width: 52, height: 52, borderRadius: 26, alignItems: "center", justifyContent: "center", marginTop: 6 },
+
+  kept: { marginTop: 18, borderRadius: 14, paddingHorizontal: 14, paddingVertical: 2 },
+  keptRow: { flexDirection: "row", gap: 10, paddingVertical: 11 },
+  keptIcon: { paddingTop: 3 },
+  keptText: { flex: 1 },
+  keptHeadline: { fontFamily: fonts.reading, fontSize: 15.5, lineHeight: 20 },
+  keptMeta: { ...sans.regular, fontSize: 12, lineHeight: 16, marginTop: 2 },
+  more: { ...sans.regular, fontSize: 13, lineHeight: 18, paddingVertical: 10, paddingLeft: 24, borderTopWidth: StyleSheet.hairlineWidth },
+
+  benefits: { marginTop: 14 },
+  benefit: { flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 8 },
+  benefitIcon: { width: 34, height: 34, borderRadius: 10, alignItems: "center", justifyContent: "center" },
+  benefitTitleRow: { flexDirection: "row", alignItems: "center", gap: 6 },
+  benefitTitle: { ...sans.semibold, fontSize: 15, lineHeight: 20 },
+  benefitBody: { ...sans.regular, fontSize: 13, lineHeight: 18, marginTop: 1 },
+  soon: { ...sans.semibold, fontSize: 10.5, letterSpacing: 0.5, textTransform: "uppercase", borderWidth: 1, borderRadius: 4, paddingHorizontal: 5, overflow: "hidden" },
+
+  error: { flexDirection: "row", gap: 8, alignItems: "flex-start", borderRadius: 10, paddingHorizontal: 12, paddingVertical: 10, marginTop: 16 },
+  errorMark: { ...sans.semibold, fontSize: 14, lineHeight: 19 },
+  errorText: { ...sans.regular, flex: 1, fontSize: 13.5, lineHeight: 19 },
+  button: { marginTop: 22 },
+  buttonAfterError: { marginTop: 12 },
+  notNow: { ...sans.semibold, fontSize: 15, lineHeight: 46, textAlign: "center", marginTop: 4 },
+  finePrint: { ...sans.regular, fontSize: 11.5, lineHeight: 16, textAlign: "center", marginTop: 2, marginBottom: 4 },
+  link: { textDecorationLine: "underline" },
 });

@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { COPY } from "../auth/copy";
 import { dark, light } from "../theme/tokens";
 import { parseAppearance } from "./appearance";
 import { NO_CARDS_SEEN, parseSeen, recordSeen, shouldPrompt } from "./authPrompt";
@@ -216,5 +217,23 @@ describe("finishPosition", () => {
     expect(finishPosition(8, 30, false)).toBe(8);
     expect(finishPosition(20, 0, true)).toBeNull();
     expect(finishPosition(0, 5, false)).toBeNull();
+  });
+});
+
+describe("sign-in copy", () => {
+  it("counts the reader's saved stories", () => {
+    expect(COPY.headline(0)).toBe("Take your stories with you");
+    expect(COPY.headline(1)).toBe("Keep your saved story");
+    expect(COPY.headline(5)).toBe("Keep your 5 saved stories");
+    expect(COPY.lead(1)).toContain("keep it safe and open it");
+    expect(COPY.lead(2)).toContain("keep them safe and open them");
+    expect(COPY.welcomeBody(1)).toBe("Your saved story is now on your account.");
+    expect(COPY.welcomeBody(3)).toBe("Your 3 saved stories are now on your account.");
+  });
+
+  it("says when a story was saved", () => {
+    expect(COPY.savedOn("Today")).toBe("Saved today");
+    expect(COPY.savedOn("Yesterday")).toBe("Saved yesterday");
+    expect(COPY.savedOn("20 Oct")).toBe("Saved 20 Oct");
   });
 });
