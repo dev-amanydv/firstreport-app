@@ -115,7 +115,7 @@ describe("GET /v1/events/:id", () => {
     const response = await get(`/v1/events/${event.id}`);
     expect(response.statusCode).toBe(200);
     const card = cardPayloadSchema.parse(response.json());
-    expect(card).toMatchObject({ id: event.id, contested: false, left: null, right: null, story: { id: story.id, eventCount: 1 } });
+    expect(card).toMatchObject({ id: event.id, contested: false, left: null, right: null, story: { id: story.id, eventCount: 1, label: story.label } });
   });
 
   it("credits the image to the outlet of the article it came from", async () => {

@@ -62,7 +62,7 @@ describe("GET /v1/tour", () => {
     expect(response.headers["cache-control"]).toBe(`public, s-maxage=${PUBLIC_CACHE_SECONDS}`);
     const tour = tourSchema.parse(response.json());
     expect(tour.card.id).toBe(latest.id);
-    expect(tour.card.story).toEqual({ id: story.id, eventCount: TOUR_MIN_EVENTS });
+    expect(tour.card.story).toEqual({ id: story.id, eventCount: TOUR_MIN_EVENTS, label: story.label });
     expect(tour.timeline.items).toHaveLength(TOUR_MIN_EVENTS);
     expect(tour.timeline.items.at(-1)!.id).toBe(latest.id);
     expect(tour.summary).toMatchObject({ storyId: story.id, asOfEventId: latest.id, summary: "So far..." });

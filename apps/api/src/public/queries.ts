@@ -40,6 +40,7 @@ const cardColumns = {
   rightText: events.rightText,
   storyId: events.storyId,
   storyEventCount: stories.eventCount,
+  storyLabel: stories.label,
 };
 
 type CardRow = {
@@ -54,6 +55,7 @@ type CardRow = {
   rightText: string | null;
   storyId: string | null;
   storyEventCount: number | null;
+  storyLabel: string | null;
 };
 
 // One article per outlet, newest first, at most CARD_MAX_SOURCES per Event.
@@ -109,7 +111,7 @@ function toCard(row: CardRow, cardSources: { name: string; url: string }[], imag
     imageCredit: row.imageUrl ? imageCredit : null,
     neutral: row.neutral ?? "",
     sources: cardSources,
-    story: row.storyId ? { id: row.storyId, eventCount: row.storyEventCount ?? 1 } : null,
+    story: row.storyId ? { id: row.storyId, eventCount: row.storyEventCount ?? 1, label: row.storyLabel ?? "" } : null,
   };
   // While perspectives are disabled the keys are left out entirely, even for cards stored with them.
   if (!perspectivesEnabled()) return card;

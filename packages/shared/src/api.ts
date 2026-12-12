@@ -20,7 +20,8 @@ export const cardPayloadSchema = z.object({
   left: z.string().nullable().optional(),
   right: z.string().nullable().optional(),
   sources: z.array(z.object({ name: z.string(), url: z.string() })),
-  story: z.object({ id: z.uuid(), eventCount: z.number().int() }).nullable(),
+  // label: the Story's hashtag-style label ("ConstitutionDay"); optional so cards saved on a phone before it existed still parse.
+  story: z.object({ id: z.uuid(), eventCount: z.number().int(), label: z.string().optional() }).nullable(),
 });
 export type CardPayload = z.infer<typeof cardPayloadSchema>;
 
