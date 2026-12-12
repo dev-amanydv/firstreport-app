@@ -20,10 +20,15 @@ export const light = {
   // Segmented control: its track and the selected segment.
   segment: "rgba(23,20,15,0.05)",
   segmentOn: "#FFFFFF",
+  // The toast: a solid, inverted bar (ink on paper in light, a raised surface in dark).
+  toastBg: "#17140F",
+  toastText: "#FAF8F4",
+  toastMuted: "rgba(250,248,244,0.62)",
+  toastEdge: "rgba(250,248,244,0)",
   // Still used by the share picture.
   actionPill: "#F0EDE7",
   actionDivider: "rgba(23,20,15,0.14)",
-  // The frosted toast: milky fill, top sheen and rim strengths (0–1), outer edge, and the chip behind its icon/button.
+  // Frosted glass (the tour's coach panel and Skip): milky fill, top sheen and rim strengths (0–1), outer edge, and the chip behind its icon/button.
   glassFill: "rgba(252,250,246,0.86)",
   glassSheen: 0.9,
   glassRim: 0.95,
@@ -62,6 +67,10 @@ export const dark: Palette = {
   onAccent: "#100F0E",
   segment: "rgba(242,238,232,0.07)",
   segmentOn: "#3A3733",
+  toastBg: "#2B2926",
+  toastText: "#F2EEE8",
+  toastMuted: "rgba(242,238,232,0.6)",
+  toastEdge: "rgba(242,238,232,0.12)",
   actionPill: "#24221F",
   actionDivider: "rgba(242,238,232,0.16)",
   glassFill: "rgba(42,40,37,0.84)",
