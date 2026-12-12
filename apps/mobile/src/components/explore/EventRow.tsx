@@ -1,7 +1,7 @@
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import type { Category } from "@fr/shared";
 import { relativeTime } from "../../lib/time";
-import { fonts, type Palette } from "../../theme/tokens";
+import { fonts, type Palette, sans } from "../../theme/tokens";
 import { Thumb } from "./Thumb";
 
 type Props = {
@@ -45,6 +45,6 @@ const styles = StyleSheet.create({
   row: { flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 12 },
   rank: { fontFamily: fonts.headline, fontSize: 22, width: 24, textAlign: "center" },
   text: { flex: 1, gap: 4 },
-  headline: { fontFamily: fonts.semibold, fontSize: 15, lineHeight: 21 },
-  meta: { fontFamily: fonts.medium, fontSize: 12 },
+  headline: { ...sans.semibold, fontSize: 15, lineHeight: 21 },
+  meta: { ...sans.medium, fontSize: 12 },
 });

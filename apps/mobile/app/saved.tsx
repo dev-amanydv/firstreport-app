@@ -8,7 +8,7 @@ import { useSignIn } from "../src/auth/useSignIn";
 import { EventRow } from "../src/components/explore/EventRow";
 import { BackIcon, BookmarkIcon } from "../src/components/icons";
 import { removeSaved, syncSaved, useSaved, useSavedLoaded } from "../src/saved";
-import { fonts, metrics, type Palette } from "../src/theme/tokens";
+import { fonts, metrics, type Palette, sans } from "../src/theme/tokens";
 import { usePalette } from "../src/theme/useTheme";
 
 // Saved stories, newest save first. Opening one shows its card; press and hold to remove it.
@@ -123,14 +123,14 @@ const styles = StyleSheet.create({
   back: { width: 48, height: 48, alignItems: "center", justifyContent: "center", marginLeft: 8 },
   content: { paddingHorizontal: metrics.cardInset * 2 },
   title: { fontFamily: fonts.headline, fontSize: 30, lineHeight: 34, letterSpacing: -0.45, marginTop: 4, paddingHorizontal: 4 },
-  meta: { fontFamily: fonts.medium, fontSize: 13, marginTop: 6, marginBottom: 16, paddingHorizontal: 4 },
+  meta: { ...sans.medium, fontSize: 13, marginTop: 6, marginBottom: 16, paddingHorizontal: 4 },
   metaGap: { height: 16 },
   panel: { borderRadius: metrics.cardRadius, paddingHorizontal: 16 },
   divider: { height: StyleSheet.hairlineWidth * 2 },
   note: { flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 14, marginBottom: 12 },
-  noteText: { flex: 1, fontFamily: fonts.regular, fontSize: 14, lineHeight: 20 },
-  noteAction: { fontFamily: fonts.semibold, fontSize: 15, textDecorationLine: "underline" },
+  noteText: { flex: 1, ...sans.regular, fontSize: 14, lineHeight: 20 },
+  noteAction: { ...sans.semibold, fontSize: 15, textDecorationLine: "underline" },
   empty: { alignItems: "center", paddingVertical: 36, paddingHorizontal: 28, gap: 8 },
-  emptyTitle: { fontFamily: fonts.semibold, fontSize: 17, marginTop: 6 },
-  emptyBody: { fontFamily: fonts.regular, fontSize: 15, lineHeight: 22, textAlign: "center" },
+  emptyTitle: { ...sans.semibold, fontSize: 17, marginTop: 6 },
+  emptyBody: { ...sans.regular, fontSize: 15, lineHeight: 22, textAlign: "center" },
 });

@@ -16,7 +16,7 @@ import * as WebBrowser from "expo-web-browser";
 import { CATEGORY_SHORT_LABELS, type Category } from "@fr/shared";
 import { COPY, LEGAL } from "../auth/copy";
 import { firstName, useSignIn } from "../auth/useSignIn";
-import { dark as darkPalette, fonts, type Palette } from "../theme/tokens";
+import { dark as darkPalette, fonts, type Palette, sans } from "../theme/tokens";
 import { GoogleButton } from "./GoogleButton";
 import { CheckIcon, CloseIcon } from "./icons";
 
@@ -323,12 +323,12 @@ const styles = StyleSheet.create({
   },
   cardPlaceholder: { fontFamily: fonts.headline, fontSize: 18, paddingHorizontal: 6 },
   headline: { fontFamily: fonts.headline, fontSize: 26, lineHeight: 30, letterSpacing: -0.39, marginTop: 4 },
-  body: { fontFamily: fonts.regular, fontSize: 15, lineHeight: 22, marginTop: 8 },
+  body: { ...sans.regular, fontSize: 15, lineHeight: 22, marginTop: 8 },
   actions: { marginTop: 20 },
-  error: { fontFamily: fonts.medium, fontSize: 13, lineHeight: 18, textAlign: "center", marginTop: 10 },
+  error: { ...sans.medium, fontSize: 13, lineHeight: 18, textAlign: "center", marginTop: 10 },
   notNow: { minHeight: 48, alignItems: "center", justifyContent: "center", marginTop: 2 },
-  notNowText: { fontFamily: fonts.semibold, fontSize: 15 },
-  finePrint: { fontFamily: fonts.regular, fontSize: 12, lineHeight: 17, textAlign: "center", marginTop: 6 },
+  notNowText: { ...sans.semibold, fontSize: 15 },
+  finePrint: { ...sans.regular, fontSize: 12, lineHeight: 17, textAlign: "center", marginTop: 6 },
   link: { textDecorationLine: "underline" },
   welcome: { alignItems: "center", justifyContent: "center", paddingHorizontal: 8 },
   check: { width: 56, height: 56, borderRadius: 28, alignItems: "center", justifyContent: "center", marginBottom: 4 },

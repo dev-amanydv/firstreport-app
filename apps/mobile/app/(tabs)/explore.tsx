@@ -13,7 +13,7 @@ import { TopicChips } from "../../src/components/explore/TopicChips";
 import { ClockIcon } from "../../src/components/icons";
 import { SheetMessage } from "../../src/components/Sheet";
 import { clearRecentSearches, loadRecentSearches, rememberSearch, useRecentSearches } from "../../src/recentSearches";
-import { fonts, metrics, type Palette } from "../../src/theme/tokens";
+import { fonts, metrics, type Palette, sans } from "../../src/theme/tokens";
 import { usePalette } from "../../src/theme/useTheme";
 
 const DEBOUNCE_MS = 300;
@@ -237,12 +237,12 @@ const styles = StyleSheet.create({
   scroll: { paddingBottom: 32 },
   section: { marginTop: 24 },
   sectionHead: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 10, paddingHorizontal: 20 },
-  sectionLabel: { fontFamily: fonts.semibold, fontSize: 11, letterSpacing: 1.2 },
-  sectionAction: { fontFamily: fonts.semibold, fontSize: 13 },
+  sectionLabel: { ...sans.semibold, fontSize: 11, letterSpacing: 1.2 },
+  sectionAction: { ...sans.semibold, fontSize: 13 },
   inset: { paddingHorizontal: metrics.cardInset * 2 },
   panel: { borderRadius: metrics.cardRadius, paddingHorizontal: 16 },
   results: { marginTop: 16, marginHorizontal: metrics.cardInset * 2 },
   divider: { height: StyleSheet.hairlineWidth * 2 },
   recent: { minHeight: 48, flexDirection: "row", alignItems: "center", gap: 12 },
-  recentText: { flex: 1, fontFamily: fonts.medium, fontSize: 15 },
+  recentText: { flex: 1, ...sans.medium, fontSize: 15 },
 });

@@ -16,7 +16,7 @@ import Svg, { Path } from "react-native-svg";
 import { scheduleOnRN } from "react-native-worklets";
 import { panelTop, TOUR_COPY, type Box, type TourStep } from "../lib/tour";
 import type { TourHooks } from "../tour";
-import { fonts, type Palette } from "../theme/tokens";
+import { fonts, type Palette, sans } from "../theme/tokens";
 import { Glass, glassShadow } from "./Glass";
 
 type Props = {
@@ -281,9 +281,9 @@ function CoachPanel({ palette, step, steps, onNext }: { palette: Palette; step: 
           onPress={onNext}
           accessibilityRole="button"
           hitSlop={10}
-          style={({ pressed }) => [styles.button, { backgroundColor: last ? palette.neutral : palette.ink }, pressed && { opacity: 0.75 }]}
+          style={({ pressed }) => [styles.button, { backgroundColor: palette.ink }, pressed && { opacity: 0.75 }]}
         >
-          <Text style={[styles.buttonText, { color: last ? palette.onNeutral : palette.card }]}>{last ? "Start reading" : "Next"}</Text>
+          <Text style={[styles.buttonText, { color: palette.card }]}>{last ? "Start reading" : "Next"}</Text>
         </Pressable>
       </View>
     </View>
@@ -338,12 +338,12 @@ const styles = StyleSheet.create({
   panelBox: { position: "absolute", top: 0, left: SIDE, right: SIDE },
   panel: { borderRadius: PANEL_RADIUS, paddingHorizontal: 20, paddingTop: 18, paddingBottom: 16, gap: 16 },
   title: { fontFamily: fonts.headline, fontSize: 21, lineHeight: 26, letterSpacing: -0.3, includeFontPadding: false },
-  text: { fontFamily: fonts.regular, fontSize: 15, lineHeight: 21, marginTop: 6 },
+  text: { ...sans.regular, fontSize: 15, lineHeight: 21, marginTop: 6 },
   footer: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", minHeight: 40 },
   dots: { flexDirection: "row", alignItems: "center", gap: 5 },
   dot: { height: 6, borderRadius: 3 },
   button: { height: 40, paddingHorizontal: 20, borderRadius: 20, justifyContent: "center" },
-  buttonText: { fontFamily: fonts.semibold, fontSize: 14, includeFontPadding: false },
+  buttonText: { ...sans.semibold, fontSize: 14, includeFontPadding: false },
   pill: { height: PILL_HEIGHT, paddingHorizontal: 16, borderRadius: PILL_HEIGHT / 2, justifyContent: "center" },
-  pillText: { fontFamily: fonts.semibold, fontSize: 14, includeFontPadding: false },
+  pillText: { ...sans.semibold, fontSize: 14, includeFontPadding: false },
 });

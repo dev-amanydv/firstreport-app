@@ -20,14 +20,14 @@ export function ClockIcon({ color, size = 22 }: IconProps) {
   );
 }
 
-// Story so far: a page of text, read as "the summary".
+// Story so far: lines of text, read as "the summary".
 export function SummaryIcon({ color, size = 22 }: IconProps) {
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24" {...stroke(color)}>
-      <Rect x="4" y="3" width="16" height="18" rx="3.5" />
-      <Line x1="8" x2="16" y1="8" y2="8" />
-      <Line x1="8" x2="16" y1="12" y2="12" />
-      <Line x1="8" x2="12.5" y1="16" y2="16" />
+      <Line x1="5" x2="19" y1="6" y2="6" />
+      <Line x1="5" x2="19" y1="10.5" y2="10.5" />
+      <Line x1="5" x2="14" y1="15" y2="15" />
+      <Line x1="5" x2="11" y1="19.5" y2="19.5" />
     </Svg>
   );
 }
@@ -42,14 +42,13 @@ export function ExternalIcon({ color, size = 22 }: IconProps) {
   );
 }
 
+// The platform-neutral share glyph: an arrow up out of a box.
 export function ShareIcon({ color, size = 22 }: IconProps) {
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24" {...stroke(color)}>
-      <Circle cx="18" cy="5" r="3" />
-      <Circle cx="6" cy="12" r="3" />
-      <Circle cx="18" cy="19" r="3" />
-      <Line x1="8.6" x2="15.4" y1="13.5" y2="17.5" />
-      <Line x1="15.4" x2="8.6" y1="6.5" y2="10.5" />
+      <Path d="M12 3.5v11" />
+      <Path d="M8 7.5l4-4 4 4" />
+      <Path d="M7.5 10.5H6a1 1 0 0 0-1 1V20a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-8.5a1 1 0 0 0-1-1h-1.5" />
     </Svg>
   );
 }
@@ -72,12 +71,12 @@ export function CompassIcon({ color, size = 24 }: IconProps) {
   );
 }
 
-// Filled when active; the door is cut out in the canvas colour, as on the artboard.
-export function HomeIcon({ color, size = 24, filled, cutout }: IconProps & { filled: boolean; cutout: string }) {
+// Today (the home feed): a page of news, filled when active with its lines cut out in the page colour.
+export function TodayIcon({ color, size = 24, filled, cutout }: IconProps & { filled: boolean; cutout: string }) {
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24" {...stroke(color)} fill={filled ? color : "none"}>
-      <Path d="M3 10a2 2 0 0 1 .7-1.5l7-6a2 2 0 0 1 2.6 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
-      <Path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8" stroke={filled ? cutout : color} />
+      <Rect x="4" y="3.5" width="16" height="17" rx="2" />
+      <Path d="M8 8h8M8 12h8M8 16h5" stroke={filled ? cutout : color} />
     </Svg>
   );
 }

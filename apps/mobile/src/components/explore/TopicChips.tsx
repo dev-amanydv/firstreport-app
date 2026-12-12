@@ -1,6 +1,6 @@
 import { Pressable, ScrollView, StyleSheet, Text } from "react-native";
 import type { Explore } from "@fr/shared";
-import { fonts, type Palette } from "../../theme/tokens";
+import { type Palette, sans } from "../../theme/tokens";
 
 type Props = { palette: Palette; topics: Explore["topics"]; onPick: (name: string) => void };
 
@@ -29,6 +29,6 @@ export function TopicChips({ palette, topics, onPick }: Props) {
 const styles = StyleSheet.create({
   row: { gap: 8, paddingHorizontal: 16 },
   chip: { height: 36, borderRadius: 18, borderWidth: 1, flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 14, maxWidth: 240 },
-  name: { fontFamily: fonts.medium, fontSize: 14, flexShrink: 1 },
-  count: { fontFamily: fonts.medium, fontSize: 12 },
+  name: { ...sans.medium, fontSize: 14, flexShrink: 1 },
+  count: { ...sans.medium, fontSize: 12 },
 });

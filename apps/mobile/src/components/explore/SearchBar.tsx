@@ -1,7 +1,7 @@
 import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import { SEARCH_QUERY_MAX } from "@fr/shared";
 import { CloseIcon, SearchIcon } from "../icons";
-import { fonts, type Palette } from "../../theme/tokens";
+import { type Palette, sans } from "../../theme/tokens";
 
 type Props = {
   palette: Palette;
@@ -49,6 +49,6 @@ export function SearchBar({ palette, value, active, onChange, onFocus, onSubmit,
 const styles = StyleSheet.create({
   row: { flexDirection: "row", alignItems: "center", gap: 12 },
   field: { flex: 1, height: 44, borderRadius: 22, flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 14 },
-  input: { flex: 1, height: 44, fontFamily: fonts.regular, fontSize: 16, paddingVertical: 0, includeFontPadding: false },
-  cancel: { fontFamily: fonts.semibold, fontSize: 15 },
+  input: { flex: 1, height: 44, ...sans.regular, fontSize: 16, paddingVertical: 0, includeFontPadding: false },
+  cancel: { ...sans.semibold, fontSize: 15 },
 });

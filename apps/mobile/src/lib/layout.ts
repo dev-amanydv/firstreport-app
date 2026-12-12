@@ -1,7 +1,8 @@
-// The artboard's card is 708 tall with a 236 image. Shorter phones lose photo, never text.
-export const IMAGE_MAX = 236;
+// The text below the photo (kicker, 3-line headline, byline, ~8 lines of text, action row) needs about
+// TEXT_BLOCK; the photo gets the rest, between the bounds. Shorter phones lose photo, never text.
+export const IMAGE_MAX = 240;
 export const IMAGE_MIN = 148;
-const TEXT_BLOCK = 472;
+const TEXT_BLOCK = 452;
 
 export function imageHeight(cardHeight: number) {
   return Math.round(Math.min(IMAGE_MAX, Math.max(IMAGE_MIN, cardHeight - TEXT_BLOCK)));

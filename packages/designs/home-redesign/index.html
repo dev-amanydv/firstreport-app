@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FirstReport · Home redesign v1</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,400;6..72,500;6..72,600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", Roboto, "Helvetica Neue", sans-serif;
+    --serif: "Newsreader", Georgia, serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: var(--sans); background: #E9E6E1; color: #1A1714; -webkit-font-smoothing: antialiased; }
+  .doc { max-width: 1240px; margin: 0 auto; padding: 56px 32px 120px; }
+  .doc h1 { font-family: var(--serif); font-weight: 600; font-size: 44px; letter-spacing: -0.02em; line-height: 1.05; }
+  .doc h2 { font-family: var(--serif); font-weight: 600; font-size: 30px; letter-spacing: -0.015em; margin: 72px 0 8px; }
+  .doc h3 { font-size: 15px; font-weight: 600; margin-bottom: 4px; }
+  .doc .lede { font-size: 17px; line-height: 1.55; color: #4A443D; max-width: 720px; margin-top: 14px; }
+  .doc .step { font-size: 12px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: #9A5B3E; margin-top: 72px; }
+  .doc .step + h2 { margin-top: 6px; }
+  .doc p.note { font-size: 14px; line-height: 1.55; color: #5B544C; max-width: 760px; }
+
+  /* ---------- audit ---------- */
+  .audit { display: grid; grid-template-columns: 390px 1fr; gap: 48px; margin-top: 28px; align-items: start; }
+  .shot { position: relative; width: 390px; border-radius: 44px; overflow: hidden; box-shadow: 0 30px 60px -20px rgba(0,0,0,.35); position: sticky; top: 24px; }
+  .shot img { width: 100%; display: block; }
+  .pin { position: absolute; width: 24px; height: 24px; margin: -12px 0 0 -12px; border-radius: 50%; background: #FF5A36; color: #fff;
+         font: 600 12px/24px var(--sans); text-align: center; box-shadow: 0 0 0 3px rgba(255,90,54,.3); }
+  .findings { list-style: none; counter-reset: f; }
+  .findings li { counter-increment: f; display: grid; grid-template-columns: 32px 1fr; gap: 4px 12px; padding: 18px 0; border-top: 1px solid rgba(0,0,0,.09); }
+  .findings li::before { content: counter(f); grid-row: span 3; width: 24px; height: 24px; border-radius: 50%; background: #1A1714; color: #fff; font: 600 12px/24px var(--sans); text-align: center; }
+  .findings p { font-size: 14.5px; line-height: 1.5; color: #4A443D; }
+  .findings .fix { color: #1A1714; }
+  .findings .fix b { font-weight: 600; }
+  .tag { display: inline-block; font-size: 11px; font-weight: 600; letter-spacing: .04em; padding: 2px 7px; border-radius: 4px; margin-left: 6px; vertical-align: 2px; }
+  .tag.ai { background: #F6D9CF; color: #8A2E14; }
+  .tag.ux { background: #DCE3EC; color: #24405F; }
+
+  .principles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1px; background: rgba(0,0,0,.09); border: 1px solid rgba(0,0,0,.09); margin-top: 24px; }
+  .principles div { background: #F3F0EB; padding: 20px; }
+  .principles p { font-size: 14px; line-height: 1.5; color: #4A443D; }
+
+  /* ---------- phones ---------- */
+  .row { display: flex; flex-wrap: wrap; gap: 40px; margin-top: 32px; }
+  .frame { display: flex; flex-direction: column; gap: 14px; }
+  .caption { font-size: 13px; color: #5B544C; max-width: 390px; line-height: 1.45; }
+  .caption b { color: #1A1714; font-weight: 600; }
+
+  .phone { width: 390px; height: 844px; border-radius: 48px; overflow: hidden; position: relative; display: flex; flex-direction: column;
+           background: var(--bg); color: var(--ink); box-shadow: 0 0 0 10px #111, 0 40px 80px -24px rgba(0,0,0,.45); margin: 10px; }
+  .dark  { --bg:#100F0E; --surface:#1B1A18; --raised:#24221F; --ink:#F2EEE8; --body:#CFC9BF; --muted:#8C857B; --line:rgba(242,238,232,.10); --fill:rgba(242,238,232,.06); --accent:#FF6B47; --logo-ring:#100F0E; }
+  .light { --bg:#FAF8F4; --surface:#FFFFFF; --raised:#FFFFFF; --ink:#17140F; --body:#3D3832; --muted:#7A7268; --line:rgba(23,20,15,.10); --fill:rgba(23,20,15,.045); --accent:#D2401E; --logo-ring:#FAF8F4; }
+
+  .status { height: 54px; flex: none; display: flex; align-items: center; justify-content: space-between; padding: 6px 32px 0 40px; font: 600 16px var(--sans); }
+  .status .island { width: 120px; height: 34px; border-radius: 20px; background: #000; position: absolute; left: 135px; top: 12px; }
+  .status svg { display: block; }
+
+  .tabs { flex: none; display: flex; gap: 22px; padding: 0 20px; height: 44px; align-items: stretch; position: relative; white-space: nowrap; overflow: hidden; }
+  .tabs span { display: flex; align-items: center; font-size: 15px; color: var(--muted); position: relative; letter-spacing: -0.01em; }
+  .tabs span.on { color: var(--ink); font-weight: 600; }
+  .tabs span.on::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: var(--ink); border-radius: 2px 2px 0 0; }
+  .tabs::before { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 1px; background: var(--line); }
+  .tabs .fade { position: absolute; right: 0; top: 0; bottom: 0; width: 56px; background: linear-gradient(to right, transparent, var(--bg)); }
+
+  .progress { flex: none; height: 2px; background: transparent; position: relative; }
+  .progress i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--accent); }
+
+  .card { flex: 1; display: flex; flex-direction: column; min-height: 0; position: relative; }
+  .photo { height: 196px; flex: none; position: relative; background-size: cover; background-position: center; }
+  .photo::after { content: ""; position: absolute; inset: auto 0 0 0; height: 56px; background: linear-gradient(to top, rgba(0,0,0,.42), transparent); }
+  .photo small { position: absolute; right: 12px; bottom: 9px; z-index: 1; font-size: 10.5px; letter-spacing: .02em; color: rgba(255,255,255,.82); }
+  .light .photo { filter: none; }
+  .dark .photo { filter: brightness(.92); }
+
+  .content { padding: 16px 20px 0; flex: 1; overflow: hidden; display: flex; flex-direction: column; min-height: 0; }
+  .kicker { font-size: 11.5px; font-weight: 600; letter-spacing: .07em; text-transform: uppercase; color: var(--muted); display: flex; align-items: center; gap: 7px; }
+  .kicker .live { color: var(--accent); display: flex; align-items: center; gap: 6px; }
+  .kicker .live::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent); }
+  h4.hl { font-family: var(--serif); font-optical-sizing: auto; font-weight: 600; font-size: 27px; line-height: 1.12; letter-spacing: -0.018em; margin-top: 8px; text-wrap: balance; }
+  .meta { display: flex; align-items: center; gap: 8px; margin-top: 12px; font-size: 13px; color: var(--muted); }
+  .logos { display: flex; }
+  .logos b { width: 20px; height: 20px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 2px var(--logo-ring); display: grid; place-items: center; font: 700 9px var(--serif); color: #111; margin-left: -5px; }
+  .logos b:first-child { margin-left: 0; }
+  .meta .src { color: var(--ink); font-weight: 500; }
+  .meta .dot { opacity: .6; }
+  .meta .save { margin-left: auto; color: var(--ink); display: grid; place-items: center; width: 36px; height: 20px; margin-right: -8px; }
+  .body { font-size: 17px; line-height: 1.5; color: var(--body); margin-top: 14px; letter-spacing: -0.005em; }
+
+  .actions { margin-top: auto; flex: none; display: flex; align-items: center; height: 60px; padding: 0 12px; border-top: 1px solid var(--line); }
+  .act { display: flex; align-items: center; gap: 7px; height: 40px; padding: 0 10px; font-size: 14px; font-weight: 500; color: var(--ink); border-radius: 10px; }
+  .act .n { font-variant-numeric: tabular-nums; color: var(--muted); font-weight: 500; }
+  .act.icon { padding: 0; width: 44px; justify-content: center; }
+  .actions .sp { flex: 1; }
+
+  .nav { flex: none; height: 82px; display: flex; border-top: 1px solid var(--line); padding-bottom: 26px; background: var(--bg); }
+  .nav div { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-size: 10.5px; font-weight: 500; color: var(--muted); letter-spacing: .01em; }
+  .nav div.on { color: var(--ink); }
+  .home-ind { position: absolute; bottom: 8px; left: 50%; width: 134px; height: 5px; margin-left: -67px; border-radius: 3px; background: var(--ink); opacity: .9; }
+
+  /* sheets */
+  .dim { position: absolute; inset: 0; background: rgba(0,0,0,.5); }
+  .sheet { position: absolute; left: 0; right: 0; bottom: 0; background: var(--raised); border-radius: 22px 22px 0 0; padding: 8px 0 40px; }
+  .light .sheet { box-shadow: 0 -10px 40px rgba(0,0,0,.12); }
+  .grab { width: 36px; height: 5px; border-radius: 3px; background: var(--line); margin: 0 auto 14px; background: color-mix(in srgb, var(--ink) 22%, transparent); }
+  .seg { margin: 0 20px; display: flex; background: var(--fill); border-radius: 10px; padding: 3px; }
+  .seg span { flex: 1; text-align: center; font-size: 13.5px; font-weight: 500; color: var(--muted); height: 30px; line-height: 30px; border-radius: 8px; }
+  .seg span.on { background: var(--bg); color: var(--ink); font-weight: 600; box-shadow: 0 1px 3px rgba(0,0,0,.12); }
+  .dark .seg span.on { background: #3A3733; }
+  .sheet-h { padding: 20px 20px 4px; }
+  .sheet-h h5 { font-family: var(--serif); font-weight: 600; font-size: 22px; letter-spacing: -0.01em; }
+  .sheet-h p { font-size: 13px; color: var(--muted); margin-top: 3px; }
+
+  .tl { list-style: none; padding: 10px 20px 0; }
+  .tl li { display: grid; grid-template-columns: 52px 18px 1fr; gap: 0 10px; position: relative; padding: 12px 0; }
+  .tl time { font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; text-align: right; padding-top: 2px; line-height: 1.25; }
+  .tl time em { display: block; font-style: normal; font-size: 11px; opacity: .8; }
+  .tl .rail { position: relative; }
+  .tl .rail::before { content: ""; position: absolute; left: 8px; top: -12px; bottom: -12px; width: 1.5px; background: var(--line); }
+  .tl li:first-child .rail::before { top: 9px; }
+  .tl li:last-child .rail::before { bottom: calc(100% - 9px); }
+  .tl .rail::after { content: ""; position: absolute; left: 4px; top: 5px; width: 9px; height: 9px; border-radius: 50%; background: var(--raised); box-shadow: inset 0 0 0 1.5px var(--muted); }
+  .tl li.cur .rail::after { background: var(--accent); box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 20%, transparent); }
+  .tl .t { font-size: 15.5px; line-height: 1.35; color: var(--ink); font-weight: 500; }
+  .tl li:not(.cur) .t { color: var(--body); font-weight: 400; }
+  .tl .here { font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--accent); margin-bottom: 3px; }
+  .summary { padding: 14px 20px 0; font-family: var(--serif); font-optical-sizing: auto; font-size: 18px; line-height: 1.55; color: var(--body); }
+  .summary p + p { margin-top: 12px; }
+  .summary .d { font-family: var(--sans); font-size: 11.5px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--ink); display: block; margin-bottom: 3px; }
+  .src-line { margin: 18px 20px 0; padding-top: 14px; border-top: 1px solid var(--line); font-size: 12.5px; color: var(--muted); }
+
+  /* tokens */
+  .tok { display: grid; grid-template-columns: 1fr 1fr; gap: 32px; margin-top: 24px; }
+  .pal { border-radius: 14px; overflow: hidden; border: 1px solid rgba(0,0,0,.1); }
+  .sw { display: grid; grid-template-columns: 44px 120px 1fr 90px; align-items: center; gap: 14px; padding: 10px 14px; font-size: 13px; border-top: 1px solid rgba(0,0,0,.06); background: #F6F4F0; }
+  .sw:first-child { border-top: 0; }
+  .sw i { width: 44px; height: 30px; border-radius: 6px; box-shadow: inset 0 0 0 1px rgba(0,0,0,.12); }
+  .sw code { font: 12px ui-monospace, Menlo, monospace; color: #5B544C; }
+  .sw span:last-child { color: #7A7268; font-size: 12px; }
+  .type { background: #F6F4F0; border-radius: 14px; border: 1px solid rgba(0,0,0,.1); padding: 6px 18px; }
+  .type div { display: grid; grid-template-columns: 1fr 150px; align-items: baseline; padding: 12px 0; border-top: 1px solid rgba(0,0,0,.06); }
+  .type div:first-child { border-top: 0; }
+  .type code { font: 12px ui-monospace, Menlo, monospace; color: #7A7268; text-align: right; }
+  .changes { margin-top: 20px; border-collapse: collapse; width: 100%; font-size: 14px; }
+  .changes th, .changes td { text-align: left; padding: 11px 12px; border-top: 1px solid rgba(0,0,0,.09); vertical-align: top; line-height: 1.45; }
+  .changes th { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: #7A7268; font-weight: 600; }
+  .changes td:first-child { font-weight: 600; white-space: nowrap; }
+  .changes td:nth-child(2) { color: #7A7268; }
+</style>
+</head>
+<body>
+<div class="doc">
+
+  <h1>Home screen redesign</h1>
+  <p class="lede">An audit of the current home feed, the principles behind the fix, and a proposed design in dark and light. It is a mockup only: no app code has changed. Card text and photos come from your screenshots.</p>
+
+  <!-- STEP 1 -->
+  <div class="step">Step 1 · Audit</div>
+  <h2>What reads as AI-made, and what hurts usability</h2>
+  <p class="note">Tags: <span class="tag ai" style="margin:0">template look</span> = a default pattern that makes the app look generated; <span class="tag ux" style="margin:0">UX</span> = a usability or clarity problem.</p>
+
+  <div class="audit">
+    <div class="shot">
+      <img src="before.webp" alt="Current home screen, dark mode">
+      <span class="pin" style="left:14px;top:600px">1</span><span class="pin" style="left:46px;top:84px">11</span>
+      <span class="pin" style="left:14px;top:112px">2</span>
+      <span class="pin" style="left:76px;top:273px">3</span>
+      <span class="pin" style="left:300px;top:295px">4</span>
+      <span class="pin" style="left:62px;top:419px">5</span>
+      <span class="pin" style="left:354px;top:398px">6</span>
+      <span class="pin" style="left:330px;top:540px">7</span>
+      <span class="pin" style="left:195px;top:655px">8</span>
+      <span class="pin" style="left:300px;top:718px">9</span>
+      <span class="pin" style="left:120px;top:707px">10</span>
+      <span class="pin" style="left:270px;top:786px">11</span>
+    </div>
+
+    <ol class="findings">
+      <li><h3>No brand, no colour of its own <span class="tag ai">template look</span></h3>
+        <p>Every surface is a neutral grey (#0B0B0B, #171717, #262626): the stock dark palette of a component library. The only colour on screen is a green number badge. Nothing tells you this is FirstReport, and nothing is warm.</p>
+        <p class="fix"><b>Fix:</b> warm newsprint neutrals (paper and ink, not grey), plus one signal colour used only to mean "developing / new".</p></li>
+      <li><h3>A floating rounded card on a slightly darker canvas <span class="tag ai">template look</span></h3>
+        <p>The 8px gutter, 20px corners and a card one shade lighter than the background are the shadcn/dashboard card. On a full-screen pager the card is the screen, so the frame wastes width and adds a third background tone.</p>
+        <p class="fix"><b>Fix:</b> go edge to edge. The image runs full width; content sits on the page itself.</p></li>
+      <li><h3>Photo credit in a heavy black pill <span class="tag ux">UX</span></h3>
+        <p>The chip is the loudest thing on the photo and covers part of it. Newspapers set credits as small captions.</p>
+        <p class="fix"><b>Fix:</b> 10.5px caption at the corner over a soft bottom shade.</p></li>
+      <li><h3>A 2px white line under the image that means nothing to readers <span class="tag ux">UX</span></h3>
+        <p>It reads as a divider, not as "you're 4 of 32 through today". It also sits on the card, so it scrolls away with each card.</p>
+        <p class="fix"><b>Fix:</b> one progress hairline fixed under the category tabs, in the signal colour, spanning the screen.</p></li>
+      <li><h3>Byline shows only "26 Nov": the outlets are hidden <span class="tag ux">UX</span></h3>
+        <p>For an aggregator, who reported it is the trust signal. The outlet logos are behind the action bar until you tap. "26 Nov" is also vague for news that is minutes old.</p>
+        <p class="fix"><b>Fix:</b> logos + "Indian Express +2 · 2h ago" always visible under the headline.</p></li>
+      <li><h3>A solid white bookmark competes with the headline <span class="tag ux">UX</span></h3>
+        <p>The filled glyph is the heaviest mark below the photo, heavier than the headline's weight.</p>
+        <p class="fix"><b>Fix:</b> outline at 1.75px stroke in the meta row; fill only when saved.</p></li>
+      <li><h3>Body text as bright as the headline, with loose leading <span class="tag ux">UX</span></h3>
+        <p>Headline and body are both near-white, so only size separates them. Leading near 1.7 makes 60 words feel like a blog post.</p>
+        <p class="fix"><b>Fix:</b> body one step dimmer than ink, 17/25.5 (1.5). Hierarchy comes from tone as well as size.</p></li>
+      <li><h3>A dead band between text and actions <span class="tag ux">UX</span></h3>
+        <p>About 120px of nothing on most cards, because the action pill floats at a fixed spot.</p>
+        <p class="fix"><b>Fix:</b> a slightly larger image and a fixed, flat action row that closes the card.</p></li>
+      <li><h3>A floating "dock" pill with pipe dividers <span class="tag ai">template look</span></h3>
+        <p>A centred capsule of four equal icons with separators is the most common AI toolbar. It gives History and Story so far (your differentiators) the same weight as Share.</p>
+        <p class="fix"><b>Fix:</b> a flat row: labelled <i>Timeline 3</i> and <i>Story so far</i> on the left, icon-only Source and Share on the right.</p></li>
+      <li><h3>A green "3" badge on the clock <span class="tag ux">UX</span></h3>
+        <p>That badge shape means "3 unread notifications" on every phone. Here it means "3 events in this story".</p>
+        <p class="fix"><b>Fix:</b> say it in words: "Timeline 3".</p></li>
+      <li><h3>Icon-only tab bar, and no active-tab marker in the categories <span class="tag ux">UX</span></h3>
+        <p>Apple's HIG labels tab bar items; a bare compass is hard to name. In the category strip only weight marks the active tab.</p>
+        <p class="fix"><b>Fix:</b> labels (Explore · Today · You) and an underline under the active category.</p></li>
+      <li><h3>In the sheets: identical timestamps and a wall of text <span class="tag ux">UX</span></h3>
+        <p>All three timeline rows say "26 Nov, 11:00 am" (looks like a data bug worth checking: <code>first_seen_at</code> or rounding). Story so far is one 150-word paragraph.</p>
+        <p class="fix"><b>Fix:</b> one sheet with Timeline / Story so far tabs; a timeline with times on a rail; the summary set in the serif for reading, split into paragraphs.</p></li>
+    </ol>
+  </div>
+
+  <!-- STEP 2 -->
+  <div class="step">Step 2 · Principles</div>
+  <h2>What the redesign follows</h2>
+  <div class="principles">
+    <div><h3>Content is the interface</h3><p>Chrome recedes; the photo, headline and source carry the screen. No frames, glass or shadows that the content doesn't need. (Apple HIG: deference.)</p></div>
+    <div><h3>Few tones, clear layers</h3><p>One background, one raised surface for sheets. In dark mode: dimmer backgrounds, brighter foreground, and slightly dimmed photos so they don't glow.</p></div>
+    <div><h3>One accent, with one meaning</h3><p>Colour is a signal, not decoration. The vermilion means "developing / where you are", nothing else.</p></div>
+    <div><h3>Hierarchy from tone, not just size</h3><p>Ink for the headline, a dimmer body, muted metadata. Four text levels, one serif and one sans.</p></div>
+    <div><h3>Say it in words</h3><p>Label the features that make FirstReport different. Icons alone only for universal actions (share, open link, save).</p></div>
+    <div><h3>Native, not generic</h3><p>System sans (SF Pro / Roboto) for UI and body: it supports Dynamic Type and feels at home on each phone. The editorial voice comes from the Newsreader serif.</p></div>
+  </div>
+
+  <!-- STEP 3 -->
+  <div class="step">Step 3 · Proposed design</div>
+  <h2>Home feed, dark and light</h2>
+
+  <div class="row">
+    <!-- DARK CARD -->
+    <div class="frame">
+      <div class="phone dark">
+        <div class="status"><span>11:27</span><span class="island"></span>
+          <svg width="70" height="13" viewBox="0 0 70 13" fill="currentColor"><rect x="0" y="8" width="3" height="5" rx="1"/><rect x="5" y="5.5" width="3" height="7.5" rx="1"/><rect x="10" y="3" width="3" height="10" rx="1"/><rect x="15" y="0.5" width="3" height="12.5" rx="1"/><path d="M33 3.2a9 9 0 0 1 11 0l-1.3 1.5a7 7 0 0 0-8.4 0zM35.4 6a5.4 5.4 0 0 1 6.2 0l-1.3 1.5a3.4 3.4 0 0 0-3.6 0zM38.5 9.2l1.5 1.8-1.5 1.8L37 11z"/><rect x="48" y="1" width="20" height="11" rx="3.2" fill="none" stroke="currentColor" opacity=".45"/><rect x="50" y="3" width="16" height="7" rx="1.6"/></svg></div>
+        <div class="tabs"><span class="on">Top stories</span><span>National</span><span>Business</span><span>Technology</span><span>Sports</span><span class="fade"></span></div>
+        <div class="progress"><i style="width:12%"></i></div>
+        <div class="card">
+          <div class="photo" style="background-image:url(modi.webp)"><small>Photo · Indian Express</small></div>
+          <div class="content">
+            <div class="kicker"><span class="live">Developing</span><span>·</span><span>Constitution Day</span></div>
+            <h4 class="hl">PM Modi pays tribute to Constitution makers on Constitution Day</h4>
+            <div class="meta">
+              <span class="logos"><b>IE</b><b>H</b><b>N</b></span>
+              <span><span class="src">Indian Express</span> +2</span><span class="dot">·</span><span>2h ago</span>
+              <span class="save"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round"><path d="M6.5 3.5h11v17l-5.5-4-5.5 4z"/></svg></span>
+            </div>
+            <p class="body">Prime Minister Narendra Modi greeted citizens on Constitution Day, which marks the adoption of the Indian Constitution on November 26, 1949. He paid tribute to Dr BR Ambedkar, Dr Rajendra Prasad, and other members of the 389-member Constituent Assembly for their role in framing the document.</p>
+          </div>
+          <div class="actions">
+            <span class="act"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>Timeline <span class="n">3</span></span>
+            <span class="act"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><path d="M5 6h14M5 10.5h14M5 15h9M5 19.5h6"/></svg>Story so far</span>
+            <span class="sp"></span>
+            <span class="act icon"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6M20 4l-9 9M18 14v4.5a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 4 18.5v-11A1.5 1.5 0 0 1 5.5 6H10"/></svg></span>
+            <span class="act icon"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5v11M8 7.5l4-4 4 4M7 11H5.5v9h13v-9H17"/></svg></span>
+          </div>
+        </div>
+        <div class="nav">
+          <div><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4 4" stroke-linecap="round"/></svg>Explore</div>
+          <div class="on"><svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M4 5.5A1.5 1.5 0 0 1 5.5 4h13A1.5 1.5 0 0 1 20 5.5v13a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 18.5z"/><path d="M7.5 8h9M7.5 11.5h9M7.5 15h5.5" stroke="var(--bg)" stroke-width="1.75" stroke-linecap="round"/></svg>Today</div>
+          <div><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><circle cx="12" cy="8.5" r="3.75"/><path d="M4.5 20c1.2-3.6 4-5.5 7.5-5.5s6.3 1.9 7.5 5.5" stroke-linecap="round"/></svg>You</div>
+        </div>
+        <span class="home-ind"></span>
+      </div>
+      <p class="caption"><b>Dark · developing story.</b> Warm near-black page, no card frame. The kicker names the storyline and marks it live; the outlets are always visible; the action row ends the card and still hides on tap.</p>
+    </div>
+
+    <!-- LIGHT CARD -->
+    <div class="frame">
+      <div class="phone light">
+        <div class="status"><span>11:35</span><span class="island"></span>
+          <svg width="70" height="13" viewBox="0 0 70 13" fill="currentColor"><rect x="0" y="8" width="3" height="5" rx="1"/><rect x="5" y="5.5" width="3" height="7.5" rx="1"/><rect x="10" y="3" width="3" height="10" rx="1"/><rect x="15" y="0.5" width="3" height="12.5" rx="1"/><path d="M33 3.2a9 9 0 0 1 11 0l-1.3 1.5a7 7 0 0 0-8.4 0zM35.4 6a5.4 5.4 0 0 1 6.2 0l-1.3 1.5a3.4 3.4 0 0 0-3.6 0zM38.5 9.2l1.5 1.8-1.5 1.8L37 11z"/><rect x="48" y="1" width="20" height="11" rx="3.2" fill="none" stroke="currentColor" opacity=".45"/><rect x="50" y="3" width="16" height="7" rx="1.6"/></svg></div>
+        <div class="tabs"><span class="on">Top stories</span><span>National</span><span>Business</span><span>Technology</span><span>Sports</span><span class="fade"></span></div>
+        <div class="progress"><i style="width:31%"></i></div>
+        <div class="card">
+          <div class="photo" style="background-image:url(vance.webp)"><small>Photo · Mint</small></div>
+          <div class="content">
+            <div class="kicker"><span class="live">Developing</span><span>·</span><span>Jensen Huang probe</span></div>
+            <h4 class="hl">JD Vance says Nvidia CEO Jensen Huang is not under investigation</h4>
+            <div class="meta">
+              <span class="logos"><b>M</b><b>ET</b></span>
+              <span><span class="src">Mint</span> +1</span><span class="dot">·</span><span>35m ago</span>
+              <span class="save"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round"><path d="M6.5 3.5h11v17l-5.5-4-5.5 4z"/></svg></span>
+            </div>
+            <p class="body">US Vice President JD Vance stated that Nvidia CEO Jensen Huang is not under investigation by the Justice Department. Vance confirmed he received assurances from Attorney General Todd Blanche and national security officials. The statement follows reports regarding Huang's upcoming appearances before congressional panels.</p>
+          </div>
+          <div class="actions">
+            <span class="act"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>Timeline <span class="n">3</span></span>
+            <span class="act"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><path d="M5 6h14M5 10.5h14M5 15h9M5 19.5h6"/></svg>Story so far</span>
+            <span class="sp"></span>
+            <span class="act icon"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6M20 4l-9 9M18 14v4.5a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 4 18.5v-11A1.5 1.5 0 0 1 5.5 6H10"/></svg></span>
+            <span class="act icon"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5v11M8 7.5l4-4 4 4M7 11H5.5v9h13v-9H17"/></svg></span>
+          </div>
+        </div>
+        <div class="nav">
+          <div><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4 4" stroke-linecap="round"/></svg>Explore</div>
+          <div class="on"><svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M4 5.5A1.5 1.5 0 0 1 5.5 4h13A1.5 1.5 0 0 1 20 5.5v13a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 18.5z"/><path d="M7.5 8h9M7.5 11.5h9M7.5 15h5.5" stroke="var(--bg)" stroke-width="1.75" stroke-linecap="round"/></svg>Today</div>
+          <div><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><circle cx="12" cy="8.5" r="3.75"/><path d="M4.5 20c1.2-3.6 4-5.5 7.5-5.5s6.3 1.9 7.5 5.5" stroke-linecap="round"/></svg>You</div>
+        </div>
+        <span class="home-ind"></span>
+      </div>
+      <p class="caption"><b>Light · saved card.</b> Paper white (#FAF8F4) instead of grey, ink instead of pure black. Saved state fills the bookmark. A one-off story drops the "Developing" mark and shows its category (e.g. NATIONAL) in the kicker, with no Timeline / Story so far.</p>
+    </div>
+  </div>
+
+  <h2>Timeline and Story so far: one sheet, two tabs</h2>
+  <p class="note">Both buttons open the same sheet on their own tab, so readers can switch without closing it.</p>
+  <div class="row">
+    <!-- TIMELINE -->
+    <div class="frame">
+      <div class="phone dark">
+        <div class="status"><span>11:27</span><span class="island"></span><span></span></div>
+        <div class="tabs"><span class="on">Top stories</span><span>National</span><span>Business</span><span>Technology</span><span class="fade"></span></div>
+        <div class="progress"><i style="width:12%"></i></div>
+        <div class="card"><div class="photo" style="background-image:url(modi.webp)"></div>
+          <div class="content"><div class="kicker"><span class="live">Developing</span><span>·</span><span>Constitution Day</span></div><h4 class="hl">PM Modi pays tribute to Constitution makers on Constitution Day</h4></div></div>
+        <div class="dim"></div>
+        <div class="sheet">
+          <div class="grab"></div>
+          <div class="seg"><span class="on">Timeline</span><span>Story so far</span></div>
+          <div class="sheet-h"><h5>Constitution Day</h5><p>3 updates · since 9:40 am today</p></div>
+          <ol class="tl">
+            <li><time>9:40<em>am</em></time><span class="rail"></span><div class="t">India marks Constitution Day on November 26</div></li>
+            <li class="cur"><time>11:00<em>am</em></time><span class="rail"></span><div><div class="here">You're reading</div><div class="t">PM Modi pays tribute to Constitution makers on Constitution Day</div></div></li>
+            <li><time>12:15<em>pm</em></time><span class="rail"></span><div class="t">Rahul Gandhi calls Constitution the soul of India on Constitution Day</div></li>
+          </ol>
+        </div>
+        <span class="home-ind"></span>
+      </div>
+      <p class="caption"><b>Timeline.</b> Times on a rail, oldest first, the current card marked in the signal colour. Times are illustrative: today all three rows read 11:00 am.</p>
+    </div>
+
+    <!-- SUMMARY -->
+    <div class="frame">
+      <div class="phone light">
+        <div class="status"><span>11:28</span><span class="island"></span><span></span></div>
+        <div class="tabs"><span class="on">Top stories</span><span>National</span><span>Business</span><span>Technology</span><span class="fade"></span></div>
+        <div class="progress"><i style="width:31%"></i></div>
+        <div class="card"><div class="photo" style="background-image:url(vance.webp)"></div></div>
+        <div class="dim" style="background:rgba(20,16,12,.38)"></div>
+        <div class="sheet" style="top:150px">
+          <div class="grab"></div>
+          <div class="seg"><span>Timeline</span><span class="on">Story so far</span></div>
+          <div class="sheet-h"><h5>Jensen Huang probe</h5><p>As of 26 Nov, 11:00 am · 3 updates</p></div>
+          <div class="summary">
+            <p><span class="d">25 Nov</span>Donald Trump posted a meme of Nvidia CEO Jensen Huang after Huang returned to his role at Nvidia. The same day, Trump said he would pardon Huang if necessary and urged him to tell the truth in upcoming congressional testimony.</p>
+            <p>Huang is due before the House Foreign Affairs and Senate Banking committees over alleged links to people tied to Chinese intelligence.</p>
+            <p><span class="d">26 Nov</span>Vice President JD Vance said Huang is not under Justice Department investigation.</p>
+          </div>
+          <div class="src-line">Written from reports by Mint, The Economic Times and 2 others</div>
+        </div>
+        <span class="home-ind"></span>
+      </div>
+      <p class="caption"><b>Story so far.</b> Set in the serif at 18/28 for reading. The dated paragraphs need the summary prompt to return short dated paragraphs; until then the same prose shows as plain paragraphs.</p>
+    </div>
+  </div>
+
+  <!-- STEP 4 -->
+  <div class="step">Step 4 · Tokens</div>
+  <h2>Colour and type</h2>
+  <div class="tok">
+    <div>
+      <h3 style="margin-bottom:10px">Dark</h3>
+      <div class="pal">
+        <div class="sw"><i style="background:#100F0E"></i><b>bg</b><code>#100F0E</code><span>page (was #0B0B0B + #171717)</span></div>
+        <div class="sw"><i style="background:#24221F"></i><b>raised</b><code>#24221F</code><span>sheets</span></div>
+        <div class="sw"><i style="background:#F2EEE8"></i><b>ink</b><code>#F2EEE8</code><span>headlines, active</span></div>
+        <div class="sw"><i style="background:#CFC9BF"></i><b>body</b><code>#CFC9BF</code><span>card text</span></div>
+        <div class="sw"><i style="background:#8C857B"></i><b>muted</b><code>#8C857B</code><span>meta, inactive</span></div>
+        <div class="sw"><i style="background:rgba(242,238,232,.10)"></i><b>line</b><code>ink 10%</code><span>hairlines</span></div>
+        <div class="sw"><i style="background:#FF6B47"></i><b>accent</b><code>#FF6B47</code><span>developing, progress</span></div>
+      </div>
+      <h3 style="margin:22px 0 10px">Light</h3>
+      <div class="pal">
+        <div class="sw"><i style="background:#FAF8F4"></i><b>bg</b><code>#FAF8F4</code><span>page (was #E6E6E6 + #FFF)</span></div>
+        <div class="sw"><i style="background:#FFFFFF"></i><b>raised</b><code>#FFFFFF</code><span>sheets</span></div>
+        <div class="sw"><i style="background:#17140F"></i><b>ink</b><code>#17140F</code><span>headlines, active</span></div>
+        <div class="sw"><i style="background:#3D3832"></i><b>body</b><code>#3D3832</code><span>card text</span></div>
+        <div class="sw"><i style="background:#7A7268"></i><b>muted</b><code>#7A7268</code><span>meta, inactive</span></div>
+        <div class="sw"><i style="background:#D2401E"></i><b>accent</b><code>#D2401E</code><span>4.9:1 on bg</span></div>
+      </div>
+    </div>
+    <div>
+      <h3 style="margin-bottom:10px">Type scale</h3>
+      <div class="type">
+        <div><span style="font-family:var(--serif);font-weight:600;font-size:27px;letter-spacing:-.018em;line-height:1.1">Headline</span><code>Newsreader 600 · 27/30</code></div>
+        <div><span style="font-family:var(--serif);font-weight:600;font-size:22px">Sheet title</span><code>Newsreader 600 · 22</code></div>
+        <div><span style="font-family:var(--serif);font-size:18px">Story so far reading text</span><code>Newsreader 400 · 18/28</code></div>
+        <div><span style="font-size:17px">Card body text</span><code>System 400 · 17/25.5</code></div>
+        <div><span style="font-size:15px;font-weight:600">Category tab</span><code>System 600/400 · 15</code></div>
+        <div><span style="font-size:14px;font-weight:500">Action label</span><code>System 500 · 14</code></div>
+        <div><span style="font-size:13px;color:#7A7268">Outlet · 2h ago</span><code>System 400 · 13</code></div>
+        <div><span style="font-size:11.5px;font-weight:600;letter-spacing:.07em;text-transform:uppercase;color:#D2401E">Kicker</span><code>System 600 · 11.5 caps</code></div>
+      </div>
+      <p class="note" style="margin-top:14px">Newsreader stays: it is a good editorial serif and already bundled (600). Story so far needs Newsreader 400 added. Public Sans is replaced by the system font, which removes two font files.</p>
+    </div>
+  </div>
+
+  <h2>What changes in the app</h2>
+  <table class="changes">
+    <tr><th>Area</th><th>Now</th><th>Proposed</th></tr>
+    <tr><td>Palette</td><td>Neutral greys, green badge</td><td>Warm paper / ink, one vermilion signal colour</td></tr>
+    <tr><td>Card</td><td>Floating rounded card, 8px gutter</td><td>Edge to edge, no radius</td></tr>
+    <tr><td>Progress</td><td>White line under each photo</td><td>Accent hairline under the category tabs</td></tr>
+    <tr><td>Kicker</td><td>None (category label removed in the artboard)</td><td>"Developing · {story}" or the category</td></tr>
+    <tr><td>Byline</td><td>Date only; logos behind the action bar</td><td>Logos, top outlet +N, relative time, outline bookmark</td></tr>
+    <tr><td>Actions</td><td>Floating pill, 4 icons, pipes, badge</td><td>Flat row: Timeline N · Story so far · Source · Share</td></tr>
+    <tr><td>Sheets</td><td>Two separate sheets</td><td>One sheet with two tabs; serif reading text</td></tr>
+    <tr><td>Tab bar</td><td>Icons only</td><td>Icons + labels: Explore · Today · You</td></tr>
+    <tr><td>Fonts</td><td>Newsreader + Public Sans</td><td>Newsreader + system font</td></tr>
+  </table>
+  <p class="note" style="margin-top:16px">Open question for later: Left perspective is red (#B3362B / #E0675B), close to the new vermilion. Perspectives are paused, so it doesn't clash today, but when they return the Left colour may need to move.</p>
+</div>
+</body>
+</html>

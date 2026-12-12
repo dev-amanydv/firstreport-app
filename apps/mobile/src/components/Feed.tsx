@@ -11,7 +11,7 @@ import { markCardSeen } from "../authPrompt";
 import { finishPosition, imageHeight, isRendered, progress, RENDER_AHEAD } from "../lib/layout";
 import { useAnyOverlayOpen } from "../overlays";
 import { recordCardRead } from "../streak";
-import { fonts, metrics, type Palette } from "../theme/tokens";
+import { fonts, metrics, type Palette, sans } from "../theme/tokens";
 import { Card } from "./Card";
 import { FinishCard } from "./FinishCard";
 import { Bone, Shimmer } from "./Skeleton";
@@ -141,7 +141,6 @@ export function Feed({ palette, category }: Props) {
         style={StyleSheet.absoluteFill}
         orientation="vertical"
         offscreenPageLimit={1}
-        pageMargin={metrics.cardInset}
         onPageSelected={(event) => onPageSelected(event.nativeEvent.position)}
       >
         {/* Every item keeps its page; only the ones next to the current card are mounted. */}
@@ -162,9 +161,8 @@ export function Feed({ palette, category }: Props) {
                 <Card
                   card={card}
                   palette={palette}
-                  width={size.width - metrics.cardInset * 2}
+                  width={size.width}
                   height={size.height}
-                  progress={{ value: progress(i, windowTotal), label: `Story ${i + 1} of ${Math.max(windowTotal, i + 1)}` }}
                   active={page === index}
                   showAiLabel={config.data?.showAiLabel ?? false}
                 />
@@ -175,39 +173,52 @@ export function Feed({ palette, category }: Props) {
       </PagerView>
     );
 
+  // One reading-progress hairline for the whole feed, under the category tabs: position among the
+  // category's cards from the past day (windowTotal). Full on the "all caught up" page.
+  const showProgress = items.length > 0 && !feed.isPending;
+  const fraction = onFinish ? 1 : progress(cardIndex, windowTotal);
+
   return (
-    <View style={styles.feed} onLayout={onLayout}>
-      {content}
+    <View style={styles.feed}>
+      <View
+        style={styles.progress}
+        accessible={showProgress}
+        accessibilityRole={showProgress ? "progressbar" : undefined}
+        accessibilityLabel={showProgress ? `Story ${cardIndex + 1} of ${Math.max(windowTotal, cardIndex + 1)}` : undefined}
+      >
+        {showProgress ? <View style={[styles.progressFill, { width: `${fraction * 100}%`, backgroundColor: palette.accent }]} /> : null}
+      </View>
+      <View style={styles.pager} onLayout={onLayout}>
+        {content}
+      </View>
       <SignInPopup palette={palette} visible={promptOpen} cards={heroCards} onClose={() => setPromptOpen(false)} />
     </View>
   );
 }
 
 function Frame({ palette, children }: { palette: Palette; children: React.ReactNode }) {
-  return <View style={[styles.frame, { backgroundColor: palette.card }]}>{children}</View>;
+  return <View style={[styles.frame, { backgroundColor: palette.canvas }]}>{children}</View>;
 }
 
-// Shimmering blocks in the exact layout of a real card (image, progress line, headline, age and outlet
-// logos, then the text), so nothing jumps when it arrives.
+// Shimmering blocks in the exact layout of a real card (photo, kicker, headline, byline, then the text),
+// so nothing jumps when it arrives.
 export function Skeleton({ palette, height }: { palette: Palette; height: number }) {
   return (
     <Frame palette={palette}>
       <Shimmer palette={palette} label="Loading the news">
         <Bone height={imageHeight(height)} radius={0} />
-        <View style={[styles.track, { backgroundColor: palette.hairline }]} />
         <View style={styles.skeletonBody}>
-          <Bone height={22} style={{ marginTop: 4 }} />
-          <Bone height={22} width="68%" style={{ marginTop: 8 }} />
+          <Bone height={10} width={132} />
+          <Bone height={24} style={{ marginTop: 14 }} />
+          <Bone height={24} width="70%" style={{ marginTop: 8 }} />
           <View style={styles.skeletonByline}>
-            <Bone height={12} width={64} />
-            <View style={styles.skeletonLogos}>
-              {[0, 1, 2].map((i) => (
-                <Bone key={i} height={19} width={19} radius={10} style={{ marginLeft: i ? -5 : 0, borderWidth: 1.5, borderColor: palette.card }} />
-              ))}
-            </View>
+            {[0, 1].map((i) => (
+              <Bone key={i} height={21} width={21} radius={11} style={{ marginLeft: i ? -5 : 0, borderWidth: 1.5, borderColor: palette.canvas }} />
+            ))}
+            <Bone height={12} width={128} style={{ marginLeft: 8 }} />
           </View>
           {[100, 96, 100, 88, 100, 62].map((w, i) => (
-            <Bone key={i} height={15} width={`${w}%`} style={{ marginTop: i === 0 ? 22 : 11 }} />
+            <Bone key={i} height={15} width={`${w}%`} style={{ marginTop: i === 0 ? 24 : 10 }} />
           ))}
         </View>
       </Shimmer>
@@ -234,13 +245,14 @@ export function Message({ palette, title, action }: MessageProps) {
 
 const styles = StyleSheet.create({
   feed: { flex: 1 },
-  page: { paddingHorizontal: metrics.cardInset },
-  frame: { flex: 1, marginHorizontal: metrics.cardInset, borderRadius: metrics.cardRadius, overflow: "hidden" },
-  skeletonBody: { paddingTop: 14, paddingHorizontal: 16 },
-  skeletonByline: { marginTop: 12, flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
-  skeletonLogos: { flexDirection: "row" },
-  track: { height: 2 },
+  progress: { height: 2 },
+  progressFill: { height: 2 },
+  pager: { flex: 1 },
+  page: { flex: 1 },
+  frame: { flex: 1 },
+  skeletonBody: { paddingTop: 18, paddingHorizontal: 20 },
+  skeletonByline: { marginTop: 14, flexDirection: "row", alignItems: "center" },
   message: { flex: 1, justifyContent: "center", paddingHorizontal: 24, gap: 14 },
   messageTitle: { fontFamily: fonts.headline, fontSize: 26, lineHeight: 30, letterSpacing: -0.39 },
-  messageAction: { fontFamily: fonts.semibold, fontSize: 15, textDecorationLine: "underline" },
+  messageAction: { ...sans.semibold, fontSize: 15, textDecorationLine: "underline" },
 });

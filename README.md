@@ -36,14 +36,14 @@ apps/api             Fastify: public /v1 API + server-rendered admin
   src/public/          feed, event, timeline, summary, categories, config
   src/admin/           basic auth + same-origin check, pages, actions (each writes admin_actions)
   test/                Fastify inject tests against fr_test
-apps/mobile          Expo (SDK 58) + expo-router app; the UI follows packages/designs
+apps/mobile          Expo (SDK 58) + expo-router app; the UI follows packages/designs/home-redesign
   app/(tabs)/          Explore (search, trending topics, developing stories, most covered) · Home · Account
   app/story/[id].tsx   a storyline opened from Explore: latest story-so-far + timeline
   app/quiz.tsx         the daily quiz: one question at a time, then the score and a shareable result
   src/components/      card, perspective swipe, action bar, category strip, feed pager, bottom bar; explore/ for the Explore tab
   src/lib/             pure helpers (relative time, image height, progress, share text), unit-tested
-  src/theme/tokens.ts  colours, fonts and sizes taken from the design artboard
-packages/designs     the design artboard (reference mockup, not code)
+  src/theme/tokens.ts  colours, fonts and sizes taken from the design mockups
+packages/designs     design mockups (reference, not code); home-redesign is the current one
 packages/db          Drizzle schema, migrations, client, sources seed, Event/Story ops shared by worker and admin
 packages/shared      config.ts (every threshold, window, limit and model ID) and api.ts (zod schemas of the public API)
 docker/              Postgres init (creates the fr_test database)
@@ -362,7 +362,7 @@ The app reads the public `/v1` API, plus the sign-in routes above, and holds no 
 
 App icons and splash logos live in `apps/mobile/assets/images`. `scripts/build-icons.py` makes the icons from `assets/first-report-icon-light.png`: iOS light, dark and tinted, and the Android adaptive icon with a monochrome layer for themed icons. `scripts/build-splash-logo.py` makes the light and dark splash wordmarks from `assets/first-report-logo-light.png`. The command is in each script's header. Android 12+ shows the splash logo inside a 192dp circle, so it is 184dp wide there and 260dp on iOS. After changing them, regenerate the native project: `npx expo prebuild -p android --clean`.
 
-The UI follows the artboard in [`packages/designs`](packages/designs). Light colours, type sizes and spacing are copied from it into `src/theme/tokens.ts`; dark values are derived. The headline font is a static cut of Newsreader at optical size 26 (`assets/fonts`), because the Google Fonts package only ships optical size 16.
+The UI follows the home redesign in [`packages/designs/home-redesign`](packages/designs/home-redesign) (open `index.html`: the audit of the old screen, the principles, and dark and light mockups). Its colours, type sizes and spacing are copied into `src/theme/tokens.ts`. The headline font is a static cut of Newsreader at optical size 26 (`assets/fonts`), because the Google Fonts package only ships optical size 16; Story so far uses Newsreader 400 from `@expo-google-fonts/newsreader`, and everything else uses the phone's own font. The splash colours in `app.json` match the page colours; they take effect after `npx expo prebuild --clean`.
 
 ## Deploy (VPS)
 

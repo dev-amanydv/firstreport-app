@@ -3,17 +3,18 @@ import { StyleSheet, Text, View } from "react-native";
 import { Image } from "expo-image";
 import type { CardPayload } from "@fr/shared";
 import { initials, logoStack, logoStackLabel, logoUrl } from "../lib/sources";
-import { fonts, type Palette } from "../theme/tokens";
+import { type Palette, sans } from "../theme/tokens";
 
-type Props = { palette: Palette; sources: CardPayload["sources"] };
+// showMore: the "+2 more" after the logos; off where the outlet count is spelt out beside them.
+type Props = { palette: Palette; sources: CardPayload["sources"]; showMore?: boolean };
 
-const SIZE = 16;
+const SIZE = 18;
 const RING = 1.5;
 const OVERLAP = 5;
 
-// Tiny overlapping outlet logos beside the date, newest outlet on top, then "+2 more".
+// Tiny overlapping outlet logos at the start of the byline, newest outlet on top, then "+2 more".
 // Decorative for touch; read out as one label.
-export function SourceLogos({ palette, sources }: Props) {
+export function SourceLogos({ palette, sources, showMore = true }: Props) {
   if (!sources.length) return null;
   const { shown, extra } = logoStack(sources);
 
@@ -24,15 +25,15 @@ export function SourceLogos({ palette, sources }: Props) {
           <Logo palette={palette} name={source.name} url={source.url} />
         </Ring>
       ))}
-      {extra > 0 ? <Text style={[styles.more, { color: palette.muted }]}>+{extra} more</Text> : null}
+      {showMore && extra > 0 ? <Text style={[styles.more, { color: palette.muted }]}>+{extra} more</Text> : null}
     </View>
   );
 }
 
-// A card-coloured ring cuts each circle out of the one beneath it.
+// A page-coloured ring cuts each circle out of the one beneath it.
 function Ring({ palette, index, count, children }: { palette: Palette; index: number; count: number; children: ReactNode }) {
   return (
-    <View style={[styles.ring, { backgroundColor: palette.card, zIndex: count - index, marginLeft: index ? -OVERLAP : 0 }]}>
+    <View style={[styles.ring, { backgroundColor: palette.canvas, zIndex: count - index, marginLeft: index ? -OVERLAP : 0 }]}>
       {children}
     </View>
   );
@@ -69,6 +70,6 @@ const styles = StyleSheet.create({
   ring: { padding: RING, borderRadius: SIZE / 2 + RING },
   circle: { width: SIZE, height: SIZE, borderRadius: SIZE / 2, overflow: "hidden", borderWidth: StyleSheet.hairlineWidth },
   center: { alignItems: "center", justifyContent: "center" },
-  initials: { fontFamily: fonts.semibold, fontSize: 7, includeFontPadding: false },
-  more: { fontFamily: fonts.medium, fontSize: 11, lineHeight: 16, marginLeft: 4, includeFontPadding: false },
+  initials: { ...sans.semibold, fontSize: 8, includeFontPadding: false },
+  more: { ...sans.medium, fontSize: 11, lineHeight: 16, marginLeft: 4, includeFontPadding: false },
 });

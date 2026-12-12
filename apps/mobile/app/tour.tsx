@@ -76,7 +76,7 @@ export default function TourScreen() {
   const close = useCallback(() => router.back(), []);
 
   return (
-    <View style={[styles.screen, { paddingTop: insets.top, paddingBottom: insets.bottom + metrics.navGap, backgroundColor: palette.canvas }]}>
+    <View style={[styles.screen, { paddingTop: insets.top, paddingBottom: insets.bottom, backgroundColor: palette.canvas }]}>
       <View style={styles.header}>
         <Text style={[styles.title, { color: palette.ink }]} accessibilityRole="header">
           Quick tour
@@ -94,10 +94,9 @@ export default function TourScreen() {
               <Card
                 card={card}
                 palette={palette}
-                width={size.width - metrics.cardInset * 2}
+                width={size.width}
                 height={size.height}
-                progress={null}
-                active
+                      active
                 showAiLabel={config.data?.showAiLabel ?? false}
               />
             </View>
@@ -125,5 +124,5 @@ const styles = StyleSheet.create({
   header: { height: metrics.stripHeight, flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 16 },
   title: { fontFamily: fonts.headline, fontSize: 22, letterSpacing: -0.33 },
   body: { flex: 1 },
-  page: { flex: 1, paddingHorizontal: metrics.cardInset },
+  page: { flex: 1 },
 });

@@ -10,7 +10,7 @@ import { StreakBadge } from "../src/components/StreakBadge";
 import { isFinished, quizDateLabel, score, shareResult } from "../src/lib/quiz";
 import { answerQuestion, useQuizAnswers } from "../src/quiz";
 import { recordQuizDone } from "../src/streak";
-import { fonts, metrics, type Palette } from "../src/theme/tokens";
+import { fonts, metrics, type Palette, sans } from "../src/theme/tokens";
 import { usePalette } from "../src/theme/useTheme";
 
 const openEvent = (id: string) => router.push({ pathname: "/event/[id]", params: { id } });
@@ -197,7 +197,7 @@ const styles = StyleSheet.create({
   back: { width: 48, height: 48, alignItems: "center", justifyContent: "center", marginLeft: 8 },
   head: { paddingHorizontal: metrics.cardInset * 2 + 4 },
   title: { fontFamily: fonts.headline, fontSize: 30, lineHeight: 34, letterSpacing: -0.45, marginTop: 4 },
-  meta: { fontFamily: fonts.medium, fontSize: 13, marginTop: 6 },
+  meta: { ...sans.medium, fontSize: 13, marginTop: 6 },
   loading: { marginTop: 48 },
   content: { paddingHorizontal: metrics.cardInset * 2, paddingTop: 20, paddingBottom: 32 },
   dots: { flexDirection: "row", gap: 6, paddingHorizontal: 4 },
@@ -205,22 +205,22 @@ const styles = StyleSheet.create({
   question: { fontFamily: fonts.headline, fontSize: 24, lineHeight: 30, letterSpacing: -0.3, marginTop: 22, paddingHorizontal: 4 },
   options: { gap: 10, marginTop: 22 },
   option: { flexDirection: "row", alignItems: "center", gap: 10, borderRadius: 16, borderWidth: 2, paddingVertical: 15, paddingHorizontal: 16 },
-  optionText: { flex: 1, fontFamily: fonts.medium, fontSize: 16, lineHeight: 22 },
+  optionText: { flex: 1, ...sans.medium, fontSize: 16, lineHeight: 22 },
   after: { marginTop: 20, alignItems: "center", gap: 12 },
-  verdict: { fontFamily: fonts.semibold, fontSize: 17 },
-  link: { fontFamily: fonts.semibold, fontSize: 15, textDecorationLine: "underline" },
+  verdict: { ...sans.semibold, fontSize: 17 },
+  link: { ...sans.semibold, fontSize: 15, textDecorationLine: "underline" },
   next: { alignSelf: "stretch", borderRadius: 16, paddingVertical: 15, alignItems: "center", marginTop: 4 },
-  nextText: { fontFamily: fonts.semibold, fontSize: 16 },
+  nextText: { ...sans.semibold, fontSize: 16 },
   panel: { borderRadius: metrics.cardRadius, paddingHorizontal: 16 },
   scoreBox: { alignItems: "center", paddingVertical: 24 },
   score: { fontFamily: fonts.headline, fontSize: 56, lineHeight: 62 },
-  scoreNote: { fontFamily: fonts.regular, fontSize: 15, lineHeight: 22, textAlign: "center", marginTop: 4 },
+  scoreNote: { ...sans.regular, fontSize: 15, lineHeight: 22, textAlign: "center", marginTop: 4 },
   share: { flexDirection: "row", alignItems: "center", gap: 8, borderRadius: 16, paddingVertical: 13, paddingHorizontal: 20, marginTop: 18 },
-  shareText: { fontFamily: fonts.semibold, fontSize: 15 },
+  shareText: { ...sans.semibold, fontSize: 15 },
   badge: { marginVertical: 12 },
   divider: { height: StyleSheet.hairlineWidth * 2 },
   review: { flexDirection: "row", gap: 12, paddingVertical: 14, alignItems: "flex-start" },
   reviewText: { flex: 1, gap: 3 },
-  reviewQuestion: { fontFamily: fonts.medium, fontSize: 15, lineHeight: 21 },
-  reviewAnswer: { fontFamily: fonts.regular, fontSize: 14, lineHeight: 20 },
+  reviewQuestion: { ...sans.medium, fontSize: 15, lineHeight: 21 },
+  reviewAnswer: { ...sans.regular, fontSize: 14, lineHeight: 20 },
 });

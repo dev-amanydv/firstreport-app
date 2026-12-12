@@ -26,10 +26,10 @@ export function nextStep(steps: TourStep[], step: TourStep): TourStep {
 }
 
 export const TOUR_COPY: Record<TourStep, { title: string; text: string }> = {
-  history: { title: "See how it unfolded", text: "Tap the clock for every update on this story, in order." },
-  summary: { title: "Catch up in seconds", text: "A short summary of everything that has happened so far." },
-  save: { title: "Keep it for later", text: "Tap the bookmark to save. Your saved stories are in Account." },
-  done: { title: "You're all set", text: "Swipe up on Home for the next story." },
+  history: { title: "See how it unfolded", text: "Tap Timeline for every update on this story, in order." },
+  summary: { title: "Catch up in seconds", text: "Story so far sums up everything that has happened." },
+  save: { title: "Keep it for later", text: "Tap the bookmark to save. Find your saved stories under You." },
+  done: { title: "You're all set", text: "Swipe up on Today for the next story." },
 };
 
 export type Box = { x: number; y: number; width: number; height: number };

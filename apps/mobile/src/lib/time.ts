@@ -25,3 +25,19 @@ export function storyDate(iso: string, now = Date.now()) {
   const time = `${hours % 12 || 12}:${String(date.getUTCMinutes()).padStart(2, "0")} ${hours < 12 ? "am" : "pm"}`;
   return `${year === new Date(now + IST_OFFSET).getUTCFullYear() ? day : `${day} ${year}`}, ${time}`;
 }
+
+// A timeline row's stamp in IST: the time, and the day as "Today", "Yesterday" or "26 Nov" (with the
+// year when it is not this year).
+export function timelineStamp(iso: string, now = Date.now()) {
+  const date = new Date(Date.parse(iso) + IST_OFFSET);
+  const today = new Date(now + IST_OFFSET);
+  const hours = date.getUTCHours();
+  const time = `${hours % 12 || 12}:${String(date.getUTCMinutes()).padStart(2, "0")} ${hours < 12 ? "am" : "pm"}`;
+  const dayNumber = (d: Date) => Math.floor(d.getTime() / DAY);
+  const daysAgo = dayNumber(today) - dayNumber(date);
+  let day = `${date.getUTCDate()} ${MONTHS[date.getUTCMonth()]}`;
+  if (daysAgo === 0) day = "Today";
+  else if (daysAgo === 1) day = "Yesterday";
+  else if (date.getUTCFullYear() !== today.getUTCFullYear()) day = `${day} ${date.getUTCFullYear()}`;
+  return { time, day };
+}

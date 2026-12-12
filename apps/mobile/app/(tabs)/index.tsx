@@ -7,7 +7,6 @@ import { CategoryStrip, type FeedCategory } from "../../src/components/CategoryS
 import { Feed } from "../../src/components/Feed";
 import { useAnyOverlayOpen } from "../../src/overlays";
 import { takeTourDue } from "../../src/tour";
-import { metrics } from "../../src/theme/tokens";
 import { usePalette } from "../../src/theme/useTheme";
 
 // The first card gets a moment on its own before the tour fades in.
@@ -46,7 +45,7 @@ export default function Home() {
   }, [tourWanted, focused, overlayOpen]);
 
   return (
-    <View style={{ flex: 1, paddingTop: insets.top, paddingBottom: metrics.navGap, backgroundColor: palette.canvas }}>
+    <View style={{ flex: 1, paddingTop: insets.top, backgroundColor: palette.canvas }}>
       <CategoryStrip palette={palette} value={category} onChange={setCategory} />
       <Feed palette={palette} category={category} />
     </View>

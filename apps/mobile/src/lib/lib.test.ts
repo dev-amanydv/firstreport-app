@@ -4,10 +4,11 @@ import { parseAppearance } from "./appearance";
 import { NO_CARDS_SEEN, parseSeen, recordSeen, shouldPrompt } from "./authPrompt";
 import { contrast } from "./contrast";
 import { addRecent, parseRecent, RECENT_SEARCHES_MAX, storyTitle } from "./explore";
+import { DEVELOPING_HOURS, kicker } from "./kicker";
 import { finishPosition, IMAGE_MAX, IMAGE_MIN, imageHeight, isRendered, progress } from "./layout";
 import { shareText } from "./share";
 import { initials, logoStack, logoStackLabel, logoUrl } from "./sources";
-import { relativeTime, storyDate } from "./time";
+import { relativeTime, storyDate, timelineStamp } from "./time";
 
 const now = Date.parse("2026-10-29T10:00:00Z");
 const ago = (ms: number) => new Date(now - ms).toISOString();
@@ -41,7 +42,7 @@ describe("imageHeight", () => {
   });
 
   it("shrinks the photo on short screens, down to a floor", () => {
-    expect(imageHeight(660)).toBe(188);
+    expect(imageHeight(660)).toBe(208);
     expect(imageHeight(500)).toBe(IMAGE_MIN);
   });
 });
@@ -162,6 +163,31 @@ describe("storyTitle", () => {
     expect(storyTitle("ISROChandrayaan3Launch")).toBe("ISRO Chandrayaan 3 Launch");
     expect(storyTitle("#IPL2026Final")).toBe("IPL2026 Final");
     expect(storyTitle("Budget")).toBe("Budget");
+  });
+});
+
+describe("timelineStamp", () => {
+  it("gives the IST time and a short day", () => {
+    // now is 29 Oct, 3:30 pm IST.
+    expect(timelineStamp(ago(2 * 3_600_000), now)).toEqual({ time: "1:30 pm", day: "Today" });
+    expect(timelineStamp(ago(20 * 3_600_000), now)).toEqual({ time: "7:30 pm", day: "Yesterday" });
+    expect(timelineStamp("2026-10-20T04:00:00Z", now)).toEqual({ time: "9:30 am", day: "20 Oct" });
+    expect(timelineStamp("2025-12-31T18:00:00Z", now)).toEqual({ time: "11:30 pm", day: "31 Dec 2025" });
+  });
+});
+
+describe("kicker", () => {
+  const story = (eventCount: number, label?: string) => ({ id: "00000000-0000-4000-8000-000000000000", eventCount, label });
+  it("marks a recent multi-Event Story as developing, named by its label", () => {
+    expect(kicker({ category: "national", firstSeenAt: ago(3_600_000), story: story(3, "ConstitutionDay") }, now)).toEqual({ live: true, text: "Constitution Day" });
+  });
+  it("drops Developing once the card is old, and falls back to the category without a label", () => {
+    const old = ago((DEVELOPING_HOURS + 1) * 3_600_000);
+    expect(kicker({ category: "world", firstSeenAt: old, story: story(2) }, now)).toEqual({ live: false, text: "World" });
+  });
+  it("shows the category for a one-off story, and nothing for 'other'", () => {
+    expect(kicker({ category: "sports", firstSeenAt: ago(0), story: story(1, "Final") }, now)).toEqual({ live: false, text: "Sports" });
+    expect(kicker({ category: "other", firstSeenAt: ago(0), story: null }, now)).toBeNull();
   });
 });
 

@@ -1,34 +1,46 @@
-// Light values are copied from the design artboard (packages/designs/A2-Revealed-Light.dc.html).
-// Dark values are derived: the artboard is light only.
+import type { TextStyle } from "react-native";
+
+// The home redesign (packages/designs/home-redesign, 2026-12-12): warm paper and ink instead of neutral
+// grey, and one vermilion accent that means only "developing" or "where you are".
 
 export const light = {
-  canvas: "#E6E6E6",
+  // The page: the home card sits straight on it, edge to edge.
+  canvas: "#FAF8F4",
+  // Raised surfaces: sheets, grouped rows, popups.
   card: "#FFFFFF",
-  ink: "#0A0A0A",
-  muted: "#5C5C5C",
-  navInactive: "#666666",
-  hairline: "#E6E6E6",
-  // The card's action pill and the thin pipes between its icons.
-  actionPill: "#F0F0EF",
-  actionDivider: "rgba(0,0,0,0.14)",
+  ink: "#17140F",
+  // Card and reading text, one step quieter than the headline.
+  body: "#3D3832",
+  muted: "#7A7268",
+  navInactive: "#7A7268",
+  hairline: "rgba(23,20,15,0.10)",
+  // The one signal colour: developing stories, reading progress, the current timeline row.
+  accent: "#D2401E",
+  onAccent: "#FFFFFF",
+  // Segmented control: its track and the selected segment.
+  segment: "rgba(23,20,15,0.05)",
+  segmentOn: "#FFFFFF",
+  // Still used by the share picture.
+  actionPill: "#F0EDE7",
+  actionDivider: "rgba(23,20,15,0.14)",
   // The frosted toast: milky fill, top sheen and rim strengths (0–1), outer edge, and the chip behind its icon/button.
-  glassFill: "rgba(250,250,250,0.84)",
+  glassFill: "rgba(252,250,246,0.86)",
   glassSheen: 0.9,
   glassRim: 0.95,
-  glassEdge: "rgba(0,0,0,0.10)",
-  glassIconBg: "rgba(0,0,0,0.06)",
-  imageFallback: "#CFD3D6",
+  glassEdge: "rgba(23,20,15,0.10)",
+  glassIconBg: "rgba(23,20,15,0.06)",
+  imageFallback: "#E6E1D9",
   creditChip: "rgba(0,0,0,0.62)",
   creditText: "#FFFFFF",
-  placeholderInk: "rgba(0,0,0,0.09)",
-  scrim: "rgba(0,0,0,0.4)",
+  placeholderInk: "rgba(23,20,15,0.09)",
+  scrim: "rgba(16,13,10,0.38)",
   // Loading placeholders: a quiet block with a soft light sweeping across it.
-  skeleton: "#ECECEA",
-  skeletonOnCanvas: "#D9D9D7",
+  skeleton: "#EEEAE3",
+  skeletonOnCanvas: "#E6E1D9",
   skeletonShine: "rgba(255,255,255,0.85)",
   // Outlet logos sit on white in both themes, so dark-on-transparent favicons stay visible.
   logoBg: "#FFFFFF",
-  logoEdge: "rgba(0,0,0,0.12)",
+  logoEdge: "rgba(23,20,15,0.12)",
   neutral: "#1B7A4B",
   // Text and marks drawn on a Neutral-green fill.
   onNeutral: "#FFFFFF",
@@ -39,50 +51,63 @@ export const light = {
 export type Palette = typeof light;
 
 export const dark: Palette = {
-  canvas: "#0B0B0B",
-  card: "#171717",
-  ink: "#F2F2F2",
-  muted: "#A3A3A3",
-  navInactive: "#8A8A8A",
-  hairline: "#2A2A2A",
-  actionPill: "#262626",
-  actionDivider: "rgba(255,255,255,0.16)",
-  glassFill: "rgba(44,44,46,0.82)",
+  canvas: "#100F0E",
+  card: "#1E1C1A",
+  ink: "#F2EEE8",
+  body: "#CFC9BF",
+  muted: "#8C857B",
+  navInactive: "#8C857B",
+  hairline: "rgba(242,238,232,0.10)",
+  accent: "#FF6B47",
+  onAccent: "#100F0E",
+  segment: "rgba(242,238,232,0.07)",
+  segmentOn: "#3A3733",
+  actionPill: "#24221F",
+  actionDivider: "rgba(242,238,232,0.16)",
+  glassFill: "rgba(42,40,37,0.84)",
   glassSheen: 0.16,
   glassRim: 0.28,
   glassEdge: "rgba(0,0,0,0.55)",
-  glassIconBg: "rgba(255,255,255,0.10)",
-  imageFallback: "#2B2F33",
+  glassIconBg: "rgba(242,238,232,0.10)",
+  imageFallback: "#26241F",
   creditChip: "rgba(0,0,0,0.62)",
   creditText: "#FFFFFF",
-  placeholderInk: "rgba(255,255,255,0.07)",
+  placeholderInk: "rgba(242,238,232,0.07)",
   scrim: "rgba(0,0,0,0.6)",
-  skeleton: "#242424",
-  skeletonOnCanvas: "#1C1C1C",
-  skeletonShine: "rgba(255,255,255,0.07)",
+  skeleton: "#23211E",
+  skeletonOnCanvas: "#1C1A18",
+  skeletonShine: "rgba(242,238,232,0.07)",
   logoBg: "#FFFFFF",
-  logoEdge: "rgba(255,255,255,0.16)",
+  logoEdge: "rgba(242,238,232,0.16)",
   neutral: "#3FA674",
-  onNeutral: "#0B0B0B",
+  onNeutral: "#100F0E",
   left: "#E0675B",
   right: "#A585D6",
 };
 
+// Newsreader carries the editorial voice; everything else is the phone's own font (SF Pro / Roboto).
 export const fonts = {
   headline: "NewsreaderHeadline",
-  regular: "PublicSans_400Regular",
-  medium: "PublicSans_500Medium",
-  semibold: "PublicSans_600SemiBold",
+  // Newsreader 400 for longer reading text (Story so far).
+  reading: "Newsreader_400Regular",
 };
+
+// The system font at each weight: no family name, so iOS draws SF Pro and Android Roboto.
+// Spread into a style: `{ ...sans.medium, fontSize: 13 }`.
+export const sans = {
+  regular: { fontWeight: "400" },
+  medium: { fontWeight: "500" },
+  semibold: { fontWeight: "600" },
+} satisfies Record<string, TextStyle>;
 
 // Sizes from the artboard, in dp (the artboard is 390 × 844 CSS px).
 export const metrics = {
   cardInset: 8,
   cardRadius: 20,
-  stripHeight: 48,
+  stripHeight: 44,
   navHeight: 60,
   navGap: 4,
-  actionBarHeight: 72,
+  actionBarHeight: 56,
   tabsHeight: 40,
   sheetRadius: 20,
 };

@@ -7,7 +7,7 @@
     "icon": "./assets/images/icon.png",
     "orientation": "portrait",
     "userInterfaceStyle": "automatic",
-    "backgroundColor": "#E6E6E6",
+    "backgroundColor": "#FAF8F4",
     "android": {
       "package": "in.firstreport.app",
       "adaptiveIcon": {
@@ -34,10 +34,10 @@
         {
           "image": "./assets/images/splash-logo.png",
           "imageWidth": 260,
-          "backgroundColor": "#E6E6E6",
+          "backgroundColor": "#FAF8F4",
           "dark": {
             "image": "./assets/images/splash-logo-dark.png",
-            "backgroundColor": "#0B0B0B"
+            "backgroundColor": "#100F0E"
           },
           "android": {
             "imageWidth": 184

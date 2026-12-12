@@ -3,7 +3,7 @@ import { router } from "expo-router";
 import { useQuiz } from "../../api/client";
 import { isFinished, quizDateLabel, score } from "../../lib/quiz";
 import { useQuizAnswers } from "../../quiz";
-import { fonts, metrics, type Palette } from "../../theme/tokens";
+import { metrics, type Palette, sans } from "../../theme/tokens";
 import { ChevronIcon, QuizIcon } from "../icons";
 
 // The daily quiz's slot at the top of Explore. Nothing shows until there is a quiz.
@@ -51,6 +51,6 @@ const styles = StyleSheet.create({
   },
   icon: { width: 46, height: 46, borderRadius: 14, alignItems: "center", justifyContent: "center" },
   text: { flex: 1, gap: 3 },
-  title: { fontFamily: fonts.semibold, fontSize: 16 },
-  line: { fontFamily: fonts.regular, fontSize: 13, lineHeight: 18 },
+  title: { ...sans.semibold, fontSize: 16 },
+  line: { ...sans.regular, fontSize: 13, lineHeight: 18 },
 });

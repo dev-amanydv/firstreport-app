@@ -2,7 +2,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import type { Explore } from "@fr/shared";
 import { storyTitle } from "../../lib/explore";
 import { relativeTime } from "../../lib/time";
-import { fonts, metrics, type Palette } from "../../theme/tokens";
+import { fonts, metrics, type Palette, sans } from "../../theme/tokens";
 import { Thumb } from "./Thumb";
 
 type Story = Explore["developing"][number];
@@ -52,7 +52,7 @@ const styles = StyleSheet.create({
   row: { gap: 12, paddingHorizontal: 16 },
   card: { width: CARD_WIDTH, borderRadius: metrics.cardRadius - 4, overflow: "hidden" },
   body: { padding: 14, gap: 6, flex: 1 },
-  title: { fontFamily: fonts.semibold, fontSize: 12, letterSpacing: 0.3 },
+  title: { ...sans.semibold, fontSize: 12, letterSpacing: 0.3 },
   headline: { fontFamily: fonts.headline, fontSize: 19, lineHeight: 23, letterSpacing: -0.2, minHeight: 69 },
-  meta: { fontFamily: fonts.medium, fontSize: 12 },
+  meta: { ...sans.medium, fontSize: 12 },
 });

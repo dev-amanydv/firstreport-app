@@ -1,7 +1,7 @@
 import { StyleSheet, Text, View } from "react-native";
 import { cardsLeftToday, countsToday, visibleStreak } from "../lib/streak";
 import { useStreak } from "../streak";
-import { fonts, type Palette } from "../theme/tokens";
+import { type Palette, sans } from "../theme/tokens";
 import { FlameIcon } from "./icons";
 
 // "3-day streak · best 7", with what is left to keep today. Shown on the finish card and the quiz result.
@@ -33,6 +33,6 @@ export function StreakBadge({ palette }: { palette: Palette }) {
 const styles = StyleSheet.create({
   badge: { flexDirection: "row", alignItems: "center", gap: 12, borderRadius: 16, paddingVertical: 12, paddingHorizontal: 14 },
   text: { flex: 1, gap: 2 },
-  title: { fontFamily: fonts.semibold, fontSize: 16 },
-  note: { fontFamily: fonts.regular, fontSize: 13, lineHeight: 18 },
+  title: { ...sans.semibold, fontSize: 16 },
+  note: { ...sans.regular, fontSize: 13, lineHeight: 18 },
 });

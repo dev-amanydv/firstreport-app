@@ -1,7 +1,7 @@
 import { StyleSheet, Pressable, Text, View, useWindowDimensions } from "react-native";
 import * as Haptics from "expo-haptics";
 import type { AppearanceChoice } from "../lib/appearance";
-import { fonts, type Palette } from "../theme/tokens";
+import { type Palette, sans } from "../theme/tokens";
 import { CheckIcon } from "./icons";
 
 type Props = { palette: Palette; value: AppearanceChoice; onChange: (choice: AppearanceChoice) => void };
@@ -106,6 +106,6 @@ const styles = StyleSheet.create({
   option: { alignItems: "center" },
   half: { position: "absolute", top: 0, bottom: 0, right: 0, overflow: "hidden", alignItems: "flex-start" },
   line: { height: 5, borderRadius: 2.5 },
-  label: { fontFamily: fonts.regular, fontSize: 17, marginTop: 14 },
+  label: { ...sans.regular, fontSize: 17, marginTop: 14 },
   radio: { width: 28, height: 28, borderRadius: 14, borderWidth: 1.5, alignItems: "center", justifyContent: "center", marginTop: 12 },
 });

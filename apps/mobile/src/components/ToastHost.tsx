@@ -4,7 +4,7 @@ import Animated, { Easing, useAnimatedStyle, useSharedValue, withSpring, withTim
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { scheduleOnRN } from "react-native-worklets";
 import { hideToast, useToast, type Toast } from "../toast";
-import { fonts, metrics, type Palette } from "../theme/tokens";
+import { metrics, type Palette, sans } from "../theme/tokens";
 import { usePalette } from "../theme/useTheme";
 import { Glass, glassShadow } from "./Glass";
 import { BookmarkIcon } from "./icons";
@@ -101,7 +101,7 @@ const styles = StyleSheet.create({
   shadow: glassShadow,
   content: { flex: 1, flexDirection: "row", alignItems: "center", paddingLeft: 10, paddingRight: 8, gap: 10 },
   badge: { width: 32, height: 32, borderRadius: 16, alignItems: "center", justifyContent: "center" },
-  message: { flexShrink: 1, fontFamily: fonts.medium, fontSize: 14, lineHeight: 18, includeFontPadding: false, marginRight: 6 },
+  message: { flexShrink: 1, ...sans.medium, fontSize: 14, lineHeight: 18, includeFontPadding: false, marginRight: 6 },
   action: { height: 34, paddingHorizontal: 14, borderRadius: 17, justifyContent: "center", marginLeft: "auto" },
-  actionText: { fontFamily: fonts.semibold, fontSize: 13, includeFontPadding: false },
+  actionText: { ...sans.semibold, fontSize: 13, includeFontPadding: false },
 });

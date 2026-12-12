@@ -3,8 +3,9 @@ import { AppState } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { focusManager, QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { PublicSans_400Regular, PublicSans_500Medium, PublicSans_600SemiBold, useFonts } from "@expo-google-fonts/public-sans";
+import { Newsreader_400Regular } from "@expo-google-fonts/newsreader";
 import { Stack } from "expo-router";
+import { useFonts } from "expo-font";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import * as SystemUI from "expo-system-ui";
@@ -47,9 +48,8 @@ export default function RootLayout() {
   const [loaded, error] = useFonts({
     // Newsreader at opsz 26, weight 600: the optical size the artboard's 26px headline renders at.
     [fonts.headline]: require("../assets/fonts/Newsreader-Headline-600.ttf"),
-    PublicSans_400Regular,
-    PublicSans_500Medium,
-    PublicSans_600SemiBold,
+    // Newsreader 400 for reading text; the rest of the UI uses the system font.
+    [fonts.reading]: Newsreader_400Regular,
   });
 
   useEffect(() => {

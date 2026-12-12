@@ -14,7 +14,7 @@ import Animated, {
 } from "react-native-reanimated";
 import { scheduleOnRN } from "react-native-worklets";
 import * as Haptics from "expo-haptics";
-import { fonts, metrics, TAP_SLOP, type Palette } from "../theme/tokens";
+import { metrics, type Palette, sans, TAP_SLOP } from "../theme/tokens";
 
 // Pane order matches the tab order: swipe right for Left, swipe left for Right.
 export const PANES = ["left", "neutral", "right"] as const;
@@ -100,7 +100,7 @@ export function Perspective({ palette, width, contested, texts, showAiLabel, hin
             {PANES.map((pane) => (
               <View key={pane} style={{ width }} accessibilityElementsHidden={pane !== PANES[index]} importantForAccessibility={pane === PANES[index] ? "auto" : "no-hide-descendants"}>
                 {showAiLabel && pane !== "neutral" ? <Text style={[styles.aiLabel, { color: palette.muted }]}>AI-generated viewpoint</Text> : null}
-                <Body color={palette.ink}>{texts[pane]}</Body>
+                <Body color={palette.body}>{texts[pane]}</Body>
               </View>
             ))}
           </Animated.View>
@@ -173,7 +173,7 @@ function Tab({ i, label, colour, palette, position, selected, hintOpacity, onPre
   return (
     <Pressable style={styles.tab} onPress={onPress} accessibilityRole="tab" accessibilityState={{ selected }} accessibilityLabel={`${label} perspective`}>
       <Animated.View style={[styles.square, { backgroundColor: colour }, square]} />
-      <Animated.Text style={[styles.tabLabel, { fontFamily: selected ? fonts.semibold : fonts.medium }, text]}>{label}</Animated.Text>
+      <Animated.Text style={[styles.tabLabel, { ...(selected ? sans.semibold : sans.medium) }, text]}>{label}</Animated.Text>
     </Pressable>
   );
 }
@@ -186,6 +186,6 @@ const styles = StyleSheet.create({
   underline: { position: "absolute", left: 0, bottom: 0, height: 2 },
   viewport: { flex: 1, overflow: "hidden", marginTop: 10 },
   panes: { flexDirection: "row", alignItems: "flex-start" },
-  body: { fontFamily: fonts.regular, fontSize: 17, lineHeight: 26, includeFontPadding: false },
-  aiLabel: { fontFamily: fonts.medium, fontSize: 11, lineHeight: 16, marginBottom: 4 },
+  body: { ...sans.regular, fontSize: 17, lineHeight: 25, letterSpacing: -0.1, includeFontPadding: false },
+  aiLabel: { ...sans.medium, fontSize: 11, lineHeight: 16, marginBottom: 4 },
 });

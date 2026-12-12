@@ -5,9 +5,19 @@ import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from "
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { scheduleOnRN } from "react-native-worklets";
 import { useOverlay } from "../overlays";
-import { fonts, metrics, type Palette } from "../theme/tokens";
+import { fonts, metrics, type Palette, sans } from "../theme/tokens";
 
-type Props = { palette: Palette; visible: boolean; title: string; centerTitle?: boolean; onClose: () => void; children: ReactNode };
+type Props = {
+  palette: Palette;
+  visible: boolean;
+  title: string;
+  // A line under the title, and something above it (the story sheet's tabs); both drag with the header.
+  subtitle?: string;
+  top?: ReactNode;
+  centerTitle?: boolean;
+  onClose: () => void;
+  children: ReactNode;
+};
 
 const OPEN = { duration: 240, easing: Easing.out(Easing.cubic) };
 const CLOSE = { duration: 200, easing: Easing.in(Easing.quad) };
@@ -18,7 +28,7 @@ const MAX_HEIGHT_SHARE = 0.75;
 
 // A bottom sheet over everything: slides up, closes on the scrim, the back button or a drag down.
 // It stays mounted until the closing slide ends, so the content does not vanish mid-animation.
-export function Sheet({ palette, visible, title, centerTitle = false, onClose, children }: Props) {
+export function Sheet({ palette, visible, title, subtitle, top, centerTitle = false, onClose, children }: Props) {
   const { height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const [mounted, setMounted] = useState(visible);
@@ -71,9 +81,11 @@ export function Sheet({ palette, visible, title, centerTitle = false, onClose, c
           <GestureDetector gesture={pan}>
             <View style={styles.header} collapsable={false}>
               <View style={[styles.handle, { backgroundColor: palette.muted }]} />
+              {top ? <View style={styles.top}>{top}</View> : null}
               <Text style={[styles.title, centerTitle && styles.centered, { color: palette.ink }]} accessibilityRole="header">
                 {title}
               </Text>
+              {subtitle ? <Text style={[styles.subtitle, centerTitle && styles.centered, { color: palette.muted }]}>{subtitle}</Text> : null}
             </View>
           </GestureDetector>
           <ScrollView contentContainerStyle={styles.content}>{children}</ScrollView>
@@ -110,9 +122,11 @@ const styles = StyleSheet.create({
   header: { paddingTop: 8, paddingBottom: 12, paddingHorizontal: 20 },
   handle: { alignSelf: "center", width: 36, height: 4, borderRadius: 2, opacity: 0.35, marginBottom: 14 },
   title: { fontFamily: fonts.headline, fontSize: 22, lineHeight: 26, letterSpacing: -0.33, includeFontPadding: false },
+  top: { marginBottom: 18 },
+  subtitle: { ...sans.regular, fontSize: 13, lineHeight: 18, marginTop: 4, includeFontPadding: false },
   centered: { textAlign: "center" },
   content: { paddingHorizontal: 20 },
   message: { paddingVertical: 24, gap: 12 },
-  messageText: { fontFamily: fonts.regular, fontSize: 15, lineHeight: 22 },
-  messageAction: { fontFamily: fonts.semibold, fontSize: 15, textDecorationLine: "underline" },
+  messageText: { ...sans.regular, fontSize: 15, lineHeight: 22 },
+  messageAction: { ...sans.semibold, fontSize: 15, textDecorationLine: "underline" },
 });

@@ -5,42 +5,40 @@ import { router } from "expo-router";
 import * as WebBrowser from "expo-web-browser";
 import type { CardPayload } from "@fr/shared";
 import { markHintShown, shouldHint } from "../hints";
+import { kicker } from "../lib/kicker";
 import { imageHeight } from "../lib/layout";
 import { relativeTime } from "../lib/time";
 import { useTour } from "../tour";
-import { fonts, metrics, TAP_SLOP, type Palette } from "../theme/tokens";
+import { fonts, metrics, type Palette, sans, TAP_SLOP } from "../theme/tokens";
 import { ActionBar } from "./ActionBar";
 import { CardImage } from "./CardImage";
-import { HistorySheet } from "./HistorySheet";
 import { Perspective, type Pane } from "./Perspective";
 import { SaveButton } from "./SaveButton";
 import { ShareCard } from "./ShareCard";
 import { SourceLogos } from "./SourceLogos";
-import { SummarySheet } from "./SummarySheet";
+import { StorySheet, type StoryTab } from "./StorySheet";
 
 type Props = {
   card: CardPayload;
   palette: Palette;
   width: number;
   height: number;
-  // 0–1 position in the feed and its spoken form ("Story 4 of 12"); null outside the feed.
-  progress: { value: number; label: string } | null;
   active: boolean;
   showAiLabel: boolean;
 };
 
-const CONTENT_PADDING = 16;
+const CONTENT_PADDING = 20;
 
 // Memoised: on a page swipe only the two cards whose `active` flips re-render.
-export const Card = memo(function Card({ card, palette, width, height, progress, active, showAiLabel }: Props) {
+export const Card = memo(function Card({ card, palette, width, height, active, showAiLabel }: Props) {
   const [actionsVisible, setActionsVisible] = useState(true);
   const [pane, setPane] = useState<Pane>("neutral");
   const [hint, setHint] = useState(false);
-  const [sheet, setSheet] = useState<"history" | "summary" | null>(null);
+  const [sheet, setSheet] = useState<StoryTab | null>(null);
   // The pane being shared while its picture is captured; null when not sharing.
   const [sharing, setSharing] = useState<Pane | null>(null);
 
-  // The action bar shows on every card; a tap hides it. Moving on resets it to shown and closes the sheets.
+  // The action bar shows on every card; a tap hides it. Moving on resets it to shown and closes the sheet.
   useEffect(() => {
     if (active) return;
     setActionsVisible(true);
@@ -62,20 +60,22 @@ export const Card = memo(function Card({ card, palette, width, height, progress,
   const tapConfig = { maxDistance: TAP_SLOP.maxDistance, maxDuration: TAP_SLOP.maxDuration, runOnJS: true, onActivate: toggleActions };
   const tap = useTapGesture(tapConfig);
   const bylineTap = useTapGesture(tapConfig);
-  const footerTap = useTapGesture(tapConfig);
 
   const texts = { neutral: card.neutral, left: card.left ?? card.neutral, right: card.right ?? card.neutral };
   const source = card.sources[0];
-  // In the tour, closing a sheet moves it on, and History's rows stay put rather than open another card.
+  const others = card.sources.length - 1;
+  const label = kicker(card);
+  // In the tour, closing the sheet moves it on (once for each tab that was shown), and Timeline rows
+  // stay put rather than open another card.
   const tour = useTour();
-  const closeSheet = () => {
-    if (sheet) tour?.onEvent(sheet === "history" ? "historyClosed" : "summaryClosed");
+  const closeSheet = (seen: StoryTab[]) => {
+    for (const tab of seen) tour?.onEvent(tab === "timeline" ? "historyClosed" : "summaryClosed");
     setSheet(null);
   };
   const doneSharing = useCallback(() => setSharing(null), []);
 
   return (
-    <View style={[styles.card, { height, backgroundColor: palette.card }]}>
+    <View style={[styles.card, { height, backgroundColor: palette.canvas }]}>
       <GestureDetector gesture={tap}>
         <View collapsable={false}>
           <CardImage
@@ -87,14 +87,8 @@ export const Card = memo(function Card({ card, palette, width, height, progress,
             recyclingKey={card.id}
             active={active}
           />
-          <View
-            style={[styles.track, { backgroundColor: palette.hairline }]}
-            accessibilityRole={progress ? "progressbar" : undefined}
-            accessibilityLabel={progress?.label}
-          >
-            {progress ? <View style={[styles.fill, { width: `${progress.value * 100}%`, backgroundColor: palette.ink }]} /> : null}
-          </View>
           <View style={styles.header}>
+            {label ? <Kicker palette={palette} live={label.live} text={label.text} /> : null}
             <Text
               style={[styles.headline, { color: palette.ink }]}
               numberOfLines={3}
@@ -108,11 +102,18 @@ export const Card = memo(function Card({ card, palette, width, height, progress,
         </View>
       </GestureDetector>
 
-      {/* The bookmark sits outside the tap areas, so saving never also toggles the action bar. */}
+      {/* Who reported it, always in view. The bookmark sits outside the tap areas, so saving never also
+          toggles the action bar. */}
       <View style={styles.byline}>
         <GestureDetector gesture={bylineTap}>
           <View style={styles.bylineText} collapsable={false}>
-            <Text style={[styles.date, { color: palette.muted }]}>{relativeTime(card.firstSeenAt)}</Text>
+            <SourceLogos palette={palette} sources={card.sources} showMore={false} />
+            <Text style={[styles.meta, { color: palette.muted }]} numberOfLines={1}>
+              {source ? <Text style={[styles.outlet, { color: palette.ink }]}>{source.name}</Text> : null}
+              {others > 0 ? ` +${others}` : ""}
+              {source ? "  ·  " : ""}
+              {relativeTime(card.firstSeenAt)}
+            </Text>
           </View>
         </GestureDetector>
         <SaveButton palette={palette} card={card} />
@@ -131,18 +132,11 @@ export const Card = memo(function Card({ card, palette, width, height, progress,
         />
       </View>
 
-      {/* The outlets close the card, bottom right; the action bar covers them until a tap hides it. */}
-      <GestureDetector gesture={footerTap}>
-        <View style={styles.footer} collapsable={false}>
-          <SourceLogos palette={palette} sources={card.sources} />
-        </View>
-      </GestureDetector>
-
       <ActionBar
         palette={palette}
         visible={actionsVisible}
         eventCount={card.story?.eventCount ?? 1}
-        onHistory={() => setSheet("history")}
+        onHistory={() => setSheet("timeline")}
         onSummary={() => setSheet("summary")}
         onSource={source ? () => void WebBrowser.openBrowserAsync(source.url) : null}
         onShare={() => setSharing((current) => current ?? pane)}
@@ -151,48 +145,64 @@ export const Card = memo(function Card({ card, palette, width, height, progress,
       {sharing ? <ShareCard card={card} pane={sharing} text={texts[sharing]} onDone={doneSharing} /> : null}
 
       {card.story && card.story.eventCount > 1 ? (
-        <>
-          <HistorySheet
-            palette={palette}
-            visible={sheet === "history"}
-            storyId={card.story.id}
-            currentId={card.id}
-            onClose={closeSheet}
-            onOpen={(id) => {
-              closeSheet();
-              if (!tour) router.push({ pathname: "/event/[id]", params: { id } });
-            }}
-          />
-          <SummarySheet
-            palette={palette}
-            visible={sheet === "summary"}
-            storyId={card.story.id}
-            eventId={card.id}
-            eventAt={card.firstSeenAt}
-            onClose={closeSheet}
-          />
-        </>
+        <StorySheet
+          palette={palette}
+          tab={sheet}
+          onTabChange={setSheet}
+          story={card.story}
+          title={label?.text ?? "This story"}
+          eventId={card.id}
+          eventAt={card.firstSeenAt}
+          onClose={closeSheet}
+          onOpen={(id) => {
+            closeSheet([]);
+            if (!tour) router.push({ pathname: "/event/[id]", params: { id } });
+          }}
+        />
       ) : null}
     </View>
   );
 });
 
+// "● DEVELOPING · CONSTITUTION DAY", or just the category.
+function Kicker({ palette, live, text }: { palette: Palette; live: boolean; text: string | null }) {
+  return (
+    <View style={styles.kicker}>
+      {live ? (
+        <>
+          <View style={[styles.liveDot, { backgroundColor: palette.accent }]} />
+          <Text style={[styles.kickerText, { color: palette.accent }]}>Developing</Text>
+          {text ? <Text style={[styles.kickerText, { color: palette.muted }]}>·</Text> : null}
+        </>
+      ) : null}
+      {text ? (
+        <Text style={[styles.kickerText, styles.kickerLabel, { color: palette.muted }]} numberOfLines={1}>
+          {text}
+        </Text>
+      ) : null}
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
-  card: { borderRadius: metrics.cardRadius, overflow: "hidden" },
-  track: { height: 2 },
-  fill: { height: 2 },
-  header: { paddingTop: 14, paddingHorizontal: CONTENT_PADDING },
+  card: { overflow: "hidden" },
+  header: { paddingTop: 16, paddingHorizontal: CONTENT_PADDING },
+  kicker: { flexDirection: "row", alignItems: "center", gap: 6, marginBottom: 8 },
+  liveDot: { width: 6, height: 6, borderRadius: 3 },
+  kickerText: { ...sans.semibold, fontSize: 11.5, lineHeight: 14, letterSpacing: 0.8, textTransform: "uppercase", includeFontPadding: false },
+  kickerLabel: { flexShrink: 1 },
   headline: {
     fontFamily: fonts.headline,
-    fontSize: 26,
-    lineHeight: 30,
-    letterSpacing: -0.39,
+    fontSize: 27,
+    lineHeight: 31,
+    letterSpacing: -0.45,
     includeFontPadding: false,
   },
   // The headline's tap area ends at its last line; the byline's own starts right below it.
-  byline: { paddingTop: 8, paddingHorizontal: CONTENT_PADDING, flexDirection: "row", alignItems: "center", gap: 14 },
-  bylineText: { flex: 1, flexDirection: "row", alignItems: "center" },
-  date: { fontFamily: fonts.medium, fontSize: 12, lineHeight: 16, includeFontPadding: false },
-  body: { flex: 1, paddingHorizontal: CONTENT_PADDING },
-  footer: { flexDirection: "row", justifyContent: "flex-end", paddingHorizontal: CONTENT_PADDING, paddingTop: 8, paddingBottom: 16 },
+  byline: { paddingTop: 12, paddingHorizontal: CONTENT_PADDING, flexDirection: "row", alignItems: "center", gap: 14 },
+  bylineText: { flex: 1, flexDirection: "row", alignItems: "center", gap: 8 },
+  meta: { ...sans.regular, flexShrink: 1, fontSize: 13, lineHeight: 18, includeFontPadding: false },
+  outlet: { ...sans.medium },
+  // The action row covers the bottom of the card, so the text stops above it.
+  body: { flex: 1, paddingHorizontal: CONTENT_PADDING, paddingBottom: metrics.actionBarHeight },
 });

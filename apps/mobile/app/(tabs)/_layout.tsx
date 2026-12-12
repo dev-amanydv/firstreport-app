@@ -9,7 +9,7 @@ export default function TabsLayout() {
   const palette = usePalette();
   return (
     <Tabs
-      tabBar={(props) => <BottomNav {...props} palette={palette} />}
+      tabBar={(props) => <BottomNav {...props} />}
       screenOptions={{ headerShown: false, sceneStyle: { backgroundColor: palette.canvas } }}
     >
       <Tabs.Screen name="explore" options={{ title: "Explore" }} />

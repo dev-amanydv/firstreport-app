@@ -2,7 +2,7 @@ import { useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { Image } from "expo-image";
 import { CATEGORY_SHORT_LABELS, type Category } from "@fr/shared";
-import { fonts, type Palette } from "../theme/tokens";
+import { fonts, type Palette, sans } from "../theme/tokens";
 
 type Props = {
   palette: Palette;
@@ -35,9 +35,12 @@ export function CardImage({ palette, uri, credit, category, height, recyclingKey
             accessibilityIgnoresInvertColors
             accessible={false}
           />
+          {/* A newspaper-style credit: small type on a soft shade, not a chip over the photo. */}
           {credit ? (
-            <View style={[styles.credit, { backgroundColor: palette.creditChip }]}>
-              <Text style={[styles.creditText, { color: palette.creditText }]}>Photo: {credit}</Text>
+            <View style={styles.shade} pointerEvents="none">
+              <Text style={styles.creditText} numberOfLines={1}>
+                Photo · {credit}
+              </Text>
             </View>
           ) : null}
         </>
@@ -52,7 +55,18 @@ export function CardImage({ palette, uri, credit, category, height, recyclingKey
 
 const styles = StyleSheet.create({
   frame: { flexShrink: 0, overflow: "hidden", justifyContent: "flex-end" },
-  credit: { position: "absolute", left: 12, bottom: 12, borderRadius: 4, paddingVertical: 2, paddingHorizontal: 6 },
-  creditText: { fontFamily: fonts.regular, fontSize: 11, lineHeight: 16, includeFontPadding: false },
+  shade: {
+    position: "absolute",
+    left: 0,
+    right: 0,
+    bottom: 0,
+    height: 52,
+    justifyContent: "flex-end",
+    alignItems: "flex-end",
+    paddingHorizontal: 12,
+    paddingBottom: 8,
+    backgroundImage: "linear-gradient(to top, rgba(0,0,0,0.42), rgba(0,0,0,0))",
+  },
+  creditText: { ...sans.regular, fontSize: 10.5, lineHeight: 14, letterSpacing: 0.2, color: "rgba(255,255,255,0.85)", includeFontPadding: false },
   placeholder: { fontFamily: fonts.headline, fontSize: 52, lineHeight: 56, letterSpacing: -1, paddingHorizontal: 16, paddingBottom: 10 },
 });

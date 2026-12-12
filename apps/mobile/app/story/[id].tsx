@@ -3,12 +3,12 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { router, useLocalSearchParams } from "expo-router";
 import { useSummary, useTimeline } from "../../src/api/client";
 import { BackIcon } from "../../src/components/icons";
-import { TimelineSkeleton } from "../../src/components/HistorySheet";
+import { TimelineSkeleton } from "../../src/components/StorySheet";
 import { SheetMessage } from "../../src/components/Sheet";
 import { Bone, Shimmer } from "../../src/components/Skeleton";
 import { storyTitle } from "../../src/lib/explore";
 import { storyDate } from "../../src/lib/time";
-import { fonts, metrics, type Palette } from "../../src/theme/tokens";
+import { fonts, metrics, type Palette, sans } from "../../src/theme/tokens";
 import { usePalette } from "../../src/theme/useTheme";
 
 const DOT = 9;
@@ -118,7 +118,7 @@ function TimelineRow({ palette, item, last }: { palette: Palette; item: Item; la
           {storyDate(item.firstSeenAt)}
           {last ? " · Latest" : ""}
         </Text>
-        <Text style={[styles.headline, { color: palette.ink, fontFamily: last ? fonts.semibold : fonts.medium }]}>{item.headline}</Text>
+        <Text style={[styles.headline, { color: palette.ink, ...(last ? sans.semibold : sans.medium) }]}>{item.headline}</Text>
       </View>
     </Pressable>
   );
@@ -129,19 +129,19 @@ const styles = StyleSheet.create({
   back: { width: 48, height: 48, alignItems: "center", justifyContent: "center", marginLeft: 8 },
   content: { paddingHorizontal: metrics.cardInset * 2 },
   title: { fontFamily: fonts.headline, fontSize: 30, lineHeight: 34, letterSpacing: -0.45, marginTop: 4, paddingHorizontal: 4 },
-  meta: { fontFamily: fonts.medium, fontSize: 13, marginTop: 6, marginBottom: 16, paddingHorizontal: 4 },
+  meta: { ...sans.medium, fontSize: 13, marginTop: 6, marginBottom: 16, paddingHorizontal: 4 },
   panel: { borderRadius: metrics.cardRadius, padding: 18 },
-  label: { fontFamily: fonts.semibold, fontSize: 11, letterSpacing: 1.2 },
+  label: { ...sans.semibold, fontSize: 11, letterSpacing: 1.2 },
   timelineLabel: { marginTop: 24, marginBottom: 10, paddingHorizontal: 16 },
   // Where the real timeline panel sits, below its label.
   timelinePanel: { marginTop: 24 + 16 + 10 },
-  summary: { fontFamily: fonts.regular, fontSize: 17, lineHeight: 26, marginTop: 8 },
+  summary: { ...sans.regular, fontSize: 17, lineHeight: 26, marginTop: 8 },
   row: { flexDirection: "row", gap: 12 },
   rail: { width: DOT, alignItems: "center" },
   dot: { width: DOT, height: DOT, borderRadius: DOT / 2, marginTop: 4 },
   line: { flex: 1, width: 1.5, marginTop: 4 },
   text: { flex: 1 },
   gap: { paddingBottom: 18 },
-  date: { fontFamily: fonts.medium, fontSize: 12, lineHeight: 16, includeFontPadding: false },
+  date: { ...sans.medium, fontSize: 12, lineHeight: 16, includeFontPadding: false },
   headline: { fontSize: 15, lineHeight: 21, marginTop: 3 },
 });

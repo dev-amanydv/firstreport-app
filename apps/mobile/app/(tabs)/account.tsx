@@ -30,7 +30,7 @@ import { initials } from "../../src/lib/sources";
 import { visibleStreak } from "../../src/lib/streak";
 import { useSaved } from "../../src/saved";
 import { useStreak } from "../../src/streak";
-import { fonts, metrics, type Palette } from "../../src/theme/tokens";
+import { fonts, metrics, type Palette, sans } from "../../src/theme/tokens";
 import { setAppearance, useAppearance, usePalette } from "../../src/theme/useTheme";
 
 const APPEARANCE_LABELS: Record<AppearanceChoice, string> = { system: "System", light: "Light", dark: "Dark" };
@@ -365,24 +365,24 @@ const styles = StyleSheet.create({
   headerTop: { flexDirection: "row", alignItems: "center", gap: 14 },
   avatar: { width: 64, height: 64, borderRadius: 32 },
   avatarEmpty: { alignItems: "center", justifyContent: "center" },
-  monogram: { fontFamily: fonts.semibold, fontSize: 22 },
+  monogram: { ...sans.semibold, fontSize: 22 },
   who: { flex: 1, gap: 3 },
-  name: { fontFamily: fonts.semibold, fontSize: 18, lineHeight: 24 },
-  whoBody: { fontFamily: fonts.regular, fontSize: 14, lineHeight: 20 },
+  name: { ...sans.semibold, fontSize: 18, lineHeight: 24 },
+  whoBody: { ...sans.regular, fontSize: 14, lineHeight: 20 },
   buttons: { flexDirection: "row", gap: 10, marginTop: 18 },
   authButton: { flex: 1, height: 48, borderRadius: 24, alignItems: "center", justifyContent: "center" },
-  authLabel: { fontFamily: fonts.semibold, fontSize: 15 },
-  caption: { fontFamily: fonts.regular, fontSize: 12, lineHeight: 16, textAlign: "center", marginTop: 10 },
-  error: { fontFamily: fonts.medium, fontSize: 13, lineHeight: 18, textAlign: "center", marginTop: 10 },
+  authLabel: { ...sans.semibold, fontSize: 15 },
+  caption: { ...sans.regular, fontSize: 12, lineHeight: 16, textAlign: "center", marginTop: 10 },
+  error: { ...sans.medium, fontSize: 13, lineHeight: 18, textAlign: "center", marginTop: 10 },
   section: { marginTop: 24 },
-  sectionLabel: { fontFamily: fonts.semibold, fontSize: 11, letterSpacing: 1.2, marginBottom: 8, paddingHorizontal: 16 },
+  sectionLabel: { ...sans.semibold, fontSize: 11, letterSpacing: 1.2, marginBottom: 8, paddingHorizontal: 16 },
   group: { paddingHorizontal: 16 },
   divider: { height: StyleSheet.hairlineWidth * 2, marginLeft: ICON_COLUMN },
   row: { minHeight: 52, flexDirection: "row", alignItems: "center", gap: 8 },
   icon: { width: ICON_COLUMN - 8, alignItems: "flex-start" },
-  rowLabel: { flex: 1, fontFamily: fonts.medium, fontSize: 16 },
-  rowValue: { fontFamily: fonts.regular, fontSize: 15 },
-  danger: { fontFamily: fonts.semibold },
+  rowLabel: { flex: 1, ...sans.medium, fontSize: 16 },
+  rowValue: { ...sans.regular, fontSize: 15 },
+  danger: { ...sans.semibold },
   soon: { borderRadius: 10, paddingHorizontal: 8, paddingVertical: 3 },
-  soonText: { fontFamily: fonts.semibold, fontSize: 11, letterSpacing: 0.4 },
+  soonText: { ...sans.semibold, fontSize: 11, letterSpacing: 0.4 },
 });

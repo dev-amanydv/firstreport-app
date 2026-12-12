@@ -8,7 +8,7 @@ import { SHARE_CARD, shareText } from "../lib/share";
 import { useOverlay } from "../overlays";
 import { logoStackLabel } from "../lib/sources";
 import { storyDate } from "../lib/time";
-import { fonts, light } from "../theme/tokens";
+import { fonts, light, sans } from "../theme/tokens";
 import type { Pane } from "./Perspective";
 
 type Props = {
@@ -129,15 +129,15 @@ const styles = StyleSheet.create({
   card: { width: W },
   image: { width: W, height: Math.round((W * 9) / 16), overflow: "hidden", justifyContent: "flex-end" },
   credit: { position: "absolute", left: 12, bottom: 12, borderRadius: 4, paddingVertical: 2, paddingHorizontal: 6 },
-  creditText: { fontFamily: fonts.regular, fontSize: 10, lineHeight: 14, includeFontPadding: false },
+  creditText: { ...sans.regular, fontSize: 10, lineHeight: 14, includeFontPadding: false },
   placeholder: { fontFamily: fonts.headline, fontSize: 48, lineHeight: 52, letterSpacing: -1, paddingHorizontal: PAD, paddingBottom: 10 },
   content: { paddingHorizontal: PAD, paddingTop: 18, paddingBottom: 22 },
   badge: { flexDirection: "row", alignItems: "center", gap: 6, marginBottom: 10 },
   dot: { width: 7, height: 7, borderRadius: 3.5 },
-  badgeText: { fontFamily: fonts.semibold, fontSize: 11, lineHeight: 14, letterSpacing: 0.8, textTransform: "uppercase", includeFontPadding: false },
+  badgeText: { ...sans.semibold, fontSize: 11, lineHeight: 14, letterSpacing: 0.8, textTransform: "uppercase", includeFontPadding: false },
   headline: { fontFamily: fonts.headline, fontSize: 24, lineHeight: 29, letterSpacing: -0.3, includeFontPadding: false },
-  meta: { fontFamily: fonts.medium, fontSize: 11, lineHeight: 15, marginTop: 8, includeFontPadding: false },
-  body: { fontFamily: fonts.regular, fontSize: 15, lineHeight: 23, marginTop: 14, includeFontPadding: false },
+  meta: { ...sans.medium, fontSize: 11, lineHeight: 15, marginTop: 8, includeFontPadding: false },
+  body: { ...sans.regular, fontSize: 15, lineHeight: 23, marginTop: 14, includeFontPadding: false },
   footer: {
     borderTopWidth: 1,
     marginHorizontal: PAD,
@@ -147,5 +147,5 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
   },
   logo: { height: 20, width: 20 * LOGO_RATIO },
-  link: { fontFamily: fonts.medium, fontSize: 11, lineHeight: 14, includeFontPadding: false },
+  link: { ...sans.medium, fontSize: 11, lineHeight: 14, includeFontPadding: false },
 });
