@@ -2,6 +2,7 @@ import { useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { Image } from "expo-image";
 import { CATEGORY_SHORT_LABELS, type Category } from "@fr/shared";
+import { IMAGE_MIN } from "../lib/layout";
 import { fonts, type Palette, sans } from "../theme/tokens";
 
 type Props = {
@@ -54,7 +55,8 @@ export function CardImage({ palette, uri, credit, category, height, recyclingKey
 }
 
 const styles = StyleSheet.create({
-  frame: { flexShrink: 0, overflow: "hidden", justifyContent: "flex-end" },
+  // It gives way to long text: the card shrinks the photo, never below IMAGE_MIN, so the text always fits.
+  frame: { flexShrink: 1, minHeight: IMAGE_MIN, overflow: "hidden", justifyContent: "flex-end" },
   shade: {
     position: "absolute",
     left: 0,

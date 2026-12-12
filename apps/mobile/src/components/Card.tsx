@@ -28,6 +28,8 @@ type Props = {
 };
 
 const CONTENT_PADDING = 20;
+// Space between the last line of text and the action row.
+const TEXT_GAP = 10;
 
 // Memoised: on a page swipe only the two cards whose `active` flips re-render.
 export const Card = memo(function Card({ card, palette, width, height, active, showAiLabel }: Props) {
@@ -77,7 +79,7 @@ export const Card = memo(function Card({ card, palette, width, height, active, s
   return (
     <View style={[styles.card, { height, backgroundColor: palette.canvas }]}>
       <GestureDetector gesture={tap}>
-        <View collapsable={false}>
+        <View style={styles.top} collapsable={false}>
           <CardImage
             palette={palette}
             uri={card.imageUrl}
@@ -186,6 +188,8 @@ function Kicker({ palette, live, text }: { palette: Palette; live: boolean; text
 
 const styles = StyleSheet.create({
   card: { overflow: "hidden" },
+  // The photo shrinks first when the text is long (see CardImage); everything below keeps its height.
+  top: { flexShrink: 1 },
   header: { paddingTop: 16, paddingHorizontal: CONTENT_PADDING },
   kicker: { flexDirection: "row", alignItems: "center", gap: 6, marginBottom: 8 },
   liveDot: { width: 6, height: 6, borderRadius: 3 },
@@ -204,5 +208,5 @@ const styles = StyleSheet.create({
   meta: { ...sans.regular, flexShrink: 1, fontSize: 13, lineHeight: 18, includeFontPadding: false },
   outlet: { ...sans.medium },
   // The action row covers the bottom of the card, so the text stops above it.
-  body: { flex: 1, paddingHorizontal: CONTENT_PADDING, paddingBottom: metrics.actionBarHeight },
+  body: { flexGrow: 1, flexShrink: 0, paddingHorizontal: CONTENT_PADDING, paddingBottom: metrics.actionBarHeight + TEXT_GAP },
 });

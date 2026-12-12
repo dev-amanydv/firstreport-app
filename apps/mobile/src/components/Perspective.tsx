@@ -184,7 +184,8 @@ const styles = StyleSheet.create({
   square: { width: 7, height: 7 },
   tabLabel: { fontSize: 13, includeFontPadding: false },
   underline: { position: "absolute", left: 0, bottom: 0, height: 2 },
-  viewport: { flex: 1, overflow: "hidden", marginTop: 10 },
+  // Grows from its text's height (not from 0), so the card can make room for the longest pane.
+  viewport: { flexGrow: 1, overflow: "hidden", marginTop: 10 },
   panes: { flexDirection: "row", alignItems: "flex-start" },
   body: { ...sans.regular, fontSize: 17, lineHeight: 25, letterSpacing: -0.1, includeFontPadding: false },
   aiLabel: { ...sans.medium, fontSize: 11, lineHeight: 16, marginBottom: 4 },
