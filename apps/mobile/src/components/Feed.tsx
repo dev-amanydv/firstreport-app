@@ -38,6 +38,9 @@ export function Feed({ palette, category }: Props) {
 
   // Rather than shuffle cards under the reader, a long absence resets the feed to the top.
   const backgroundedAt = useRef<number | null>(null);
+  // The first card of this visit (app opened, or back after a long absence): the sign-in prompt never
+  // opens on it, so nobody is asked before they have read anything. A prompt due there waits a card.
+  const visitFirstCard = useRef<string | null>(null);
   useEffect(() => {
     const subscription = AppState.addEventListener("change", (state) => {
       if (state !== "active") {
@@ -50,6 +53,7 @@ export function Feed({ palette, category }: Props) {
         void queryClient.resetQueries({ queryKey: ["feed"] });
         setIndex(0);
         setGeneration((n) => n + 1);
+        visitFirstCard.current = null;
       }
     });
     return () => subscription.remove();
@@ -76,7 +80,8 @@ export function Feed({ palette, category }: Props) {
     if (currentId) void recordCardRead(currentId);
   }, [currentId]);
 
-  // Signed-out readers are invited to sign in after their 3rd, 5th and 7th card, then every 7th.
+  // Signed-out readers are invited to sign in after their 3rd, 5th and 7th card, then every 7th
+  // (or on the card after, when that falls on the first card of a visit).
   const session = useSession();
   const signedOut = session.status === "signedOut";
   const focused = useIsFocused();
@@ -85,7 +90,9 @@ export function Feed({ palette, category }: Props) {
   const [promptOpen, setPromptOpen] = useState(false);
 
   useEffect(() => {
-    if (!signedOut || !currentId) return;
+    if (!currentId) return;
+    visitFirstCard.current ??= currentId;
+    if (!signedOut) return;
     let live = true;
     void markCardSeen(currentId).then((due) => {
       if (due && live) setPromptDue(true);
@@ -97,7 +104,8 @@ export function Feed({ palette, category }: Props) {
 
   // Opens once the reader pauses: not mid-swipe, not over another sheet, not while another screen is on top.
   useEffect(() => {
-    if (!promptDue || !signedOut || !focused || overlayOpen) return;
+    if (currentId) visitFirstCard.current ??= currentId;
+    if (!promptDue || !signedOut || !focused || overlayOpen || currentId === visitFirstCard.current) return;
     const timer = setTimeout(() => {
       setPromptDue(false);
       setPromptOpen(true);
