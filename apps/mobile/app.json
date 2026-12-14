@@ -49,6 +49,14 @@
       "expo-sharing",
       "expo-secure-store",
       [
+        "expo-image-picker",
+        {
+          "photosPermission": "FirstReport uses your photos only to set your profile picture.",
+          "cameraPermission": "FirstReport uses the camera only to take your profile picture.",
+          "microphonePermission": false
+        }
+      ],
+      [
         "@react-native-google-signin/google-signin",
         {
           "iosUrlScheme": "com.googleusercontent.apps.301617213687-trtu4j17evj2qui6gimevo1a5768us4j"

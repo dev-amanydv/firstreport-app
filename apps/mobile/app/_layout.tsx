@@ -75,6 +75,7 @@ export default function RootLayout() {
           <StatusBar style={palette === dark ? "light" : "dark"} />
           <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: palette.canvas } }}>
             <Stack.Screen name="event/[id]" options={{ presentation: "modal", animation: "slide_from_bottom" }} />
+            <Stack.Screen name="profile" options={{ presentation: "modal", animation: "slide_from_bottom" }} />
             <Stack.Screen name="tour" options={{ presentation: "fullScreenModal", animation: "fade", gestureEnabled: false }} />
           </Stack>
           <ToastHost />

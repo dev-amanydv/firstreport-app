@@ -237,3 +237,54 @@ export function QuizIcon({ color, size = 22 }: IconProps) {
     </Svg>
   );
 }
+
+// Edit profile: take a photo.
+export function CameraIcon({ color, size = 22 }: IconProps) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" {...stroke(color)}>
+      <Path d="M3.5 8.5A1.5 1.5 0 0 1 5 7h2.6l1.6-2.2A1 1 0 0 1 10 4.4h4a1 1 0 0 1 .8.4L16.4 7H19a1.5 1.5 0 0 1 1.5 1.5v9A1.5 1.5 0 0 1 19 19H5a1.5 1.5 0 0 1-1.5-1.5z" />
+      <Circle cx="12" cy="12.8" r="3.4" />
+    </Svg>
+  );
+}
+
+// Edit profile: choose from the photo library.
+export function PhotoIcon({ color, size = 22 }: IconProps) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" {...stroke(color)}>
+      <Rect x="3.5" y="4.5" width="17" height="15" rx="1.5" />
+      <Circle cx="9" cy="9.5" r="1.6" />
+      <Polyline points="20.5 15.5 15.5 10.5 6.5 19.5" />
+    </Svg>
+  );
+}
+
+// A field that cannot be edited here (the email comes from Google).
+export function LockIcon({ color, size = 18 }: IconProps) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" {...stroke(color)}>
+      <Rect x="5" y="10.5" width="14" height="10" rx="1.5" />
+      <Path d="M8 10.5V7.5a4 4 0 0 1 8 0v3" />
+    </Svg>
+  );
+}
+
+export function TrashIcon({ color, size = 22 }: IconProps) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" {...stroke(color)}>
+      <Line x1="4" x2="20" y1="6.5" y2="6.5" />
+      <Path d="M9 6.5V4.8A.8.8 0 0 1 9.8 4h4.4a.8.8 0 0 1 .8.8v1.7" />
+      <Path d="M6 6.5l.9 12.6A1 1 0 0 0 7.9 20h8.2a1 1 0 0 0 1-.9L18 6.5" />
+    </Svg>
+  );
+}
+
+// The small badge on the profile photo that says it can be edited.
+export function PencilIcon({ color, size = 14 }: IconProps) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" {...stroke(color)} strokeWidth={2.2}>
+      <Path d="M15.5 4.5l4 4L8.5 19.5 4 20l.5-4.5z" />
+      <Line x1="13" x2="17" y1="7" y2="11" />
+    </Svg>
+  );
+}

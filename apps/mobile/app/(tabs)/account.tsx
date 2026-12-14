@@ -2,7 +2,6 @@ import { Fragment, useState, type ReactNode } from "react";
 import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Constants from "expo-constants";
-import { Image } from "expo-image";
 import { router } from "expo-router";
 import * as WebBrowser from "expo-web-browser";
 import type { User } from "@fr/shared";
@@ -17,16 +16,17 @@ import {
   ContrastIcon,
   DocumentIcon,
   FlameIcon,
+  PencilIcon,
   PersonIcon,
   QuizIcon,
   ShieldIcon,
   SignOutIcon,
 } from "../../src/components/icons";
 import { AppearancePicker } from "../../src/components/AppearancePicker";
+import { Avatar } from "../../src/components/Avatar";
 import { Sheet } from "../../src/components/Sheet";
 import { Bone, Shimmer } from "../../src/components/Skeleton";
 import type { AppearanceChoice } from "../../src/lib/appearance";
-import { initials } from "../../src/lib/sources";
 import { visibleStreak } from "../../src/lib/streak";
 import { useSaved } from "../../src/saved";
 import { useStreak } from "../../src/streak";
@@ -210,32 +210,37 @@ function AuthButton({ palette, label, filled, busy, disabled, onPress }: AuthBut
   );
 }
 
+// The photo (tap to edit, with a pencil badge), name and email, then Edit profile where signed-out readers
+// see Log in / Sign up.
 function Profile({ palette, user }: { palette: Palette; user: User }) {
-  const [failed, setFailed] = useState(false);
+  const edit = () => router.push("/profile");
   return (
-    <View style={[styles.panel, styles.header, styles.headerTop, { backgroundColor: palette.card }]}>
-      {user.pictureUrl && !failed ? (
-        <Image
-          source={{ uri: user.pictureUrl }}
-          style={[styles.avatar, { backgroundColor: palette.hairline }]}
-          onError={() => setFailed(true)}
-          accessibilityIgnoresInvertColors
-          accessible={false}
-        />
-      ) : (
-        <View style={[styles.avatar, styles.avatarEmpty, { backgroundColor: palette.neutral }]}>
-          <Text style={[styles.monogram, { color: palette.onNeutral }]}>{initials(user.name ?? user.email)}</Text>
-        </View>
-      )}
-      <View style={styles.who}>
-        {user.name ? (
-          <Text style={[styles.name, { color: palette.ink }]} numberOfLines={1}>
-            {user.name}
+    <View style={[styles.panel, styles.header, { backgroundColor: palette.card }]}>
+      <View style={styles.headerTop}>
+        <Pressable
+          onPress={edit}
+          accessibilityRole="button"
+          accessibilityLabel={COPY.profile.edit}
+          style={({ pressed }) => pressed && { opacity: 0.85 }}
+        >
+          <Avatar palette={palette} picture={user.pictureUrl} name={user.name ?? user.email} size={64} />
+          <View style={[styles.pencil, { backgroundColor: palette.ink, borderColor: palette.card }]}>
+            <PencilIcon color={palette.card} size={12} />
+          </View>
+        </Pressable>
+        <View style={styles.who}>
+          {user.name ? (
+            <Text style={[styles.name, { color: palette.ink }]} numberOfLines={1}>
+              {user.name}
+            </Text>
+          ) : null}
+          <Text style={[styles.whoBody, { color: palette.muted }]} numberOfLines={1}>
+            {user.email}
           </Text>
-        ) : null}
-        <Text style={[styles.whoBody, { color: palette.muted }]} numberOfLines={1}>
-          {user.email}
-        </Text>
+        </View>
+      </View>
+      <View style={styles.buttons}>
+        <AuthButton palette={palette} label={COPY.profile.edit} filled={false} busy={false} disabled={false} onPress={edit} />
       </View>
     </View>
   );
@@ -365,7 +370,17 @@ const styles = StyleSheet.create({
   headerTop: { flexDirection: "row", alignItems: "center", gap: 14 },
   avatar: { width: 64, height: 64, borderRadius: 32 },
   avatarEmpty: { alignItems: "center", justifyContent: "center" },
-  monogram: { ...sans.semibold, fontSize: 22 },
+  pencil: {
+    position: "absolute",
+    right: -3,
+    bottom: -3,
+    width: 26,
+    height: 26,
+    borderRadius: 13,
+    borderWidth: 2.5,
+    alignItems: "center",
+    justifyContent: "center",
+  },
   who: { flex: 1, gap: 3 },
   name: { ...sans.semibold, fontSize: 18, lineHeight: 24 },
   whoBody: { ...sans.regular, fontSize: 14, lineHeight: 20 },

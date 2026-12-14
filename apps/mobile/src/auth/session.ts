@@ -1,7 +1,8 @@
 import { useSyncExternalStore } from "react";
 import * as SecureStore from "expo-secure-store";
-import { signInResponseSchema, userSchema, type User } from "@fr/shared";
+import { signInResponseSchema, userSchema, type UpdateProfile, type User } from "@fr/shared";
 import { apiRequest, HttpError } from "../api/client";
+import { avatarJpeg, type PickedPhoto } from "./avatar";
 import { forgetGoogleAccount, signInWithGoogle } from "./google";
 
 // The session token and the user it belongs to, kept in the OS keystore so the profile shows offline.
@@ -68,6 +69,24 @@ export async function deleteAccount() {
   set(null);
   await forgetGoogleAccount(true);
 }
+
+// Edit profile. Each call must reach the server; the answer replaces the stored user, unless the reader
+// signed out (or into another account) meanwhile.
+async function profileCall(call: (token: string) => Promise<User>) {
+  const token = now()?.token;
+  if (!token) throw new Error("not signed in");
+  const user = await call(token);
+  if (now()?.token === token) set({ token, user });
+  return user;
+}
+
+export const updateProfile = (patch: UpdateProfile) =>
+  profileCall((token) => apiRequest("PATCH", "/v1/me", { token, body: patch, schema: userSchema }));
+
+export const uploadAvatar = (photo: PickedPhoto) =>
+  profileCall(async (token) =>
+    apiRequest("PUT", "/v1/me/avatar", { token, body: { jpegBase64: await avatarJpeg(photo) }, schema: userSchema }),
+  );
 
 function subscribe(listener: () => void) {
   listeners.add(listener);

@@ -19,6 +19,9 @@ import type { z } from "zod";
 const BASE_URL = (process.env.EXPO_PUBLIC_API_BASE_URL ?? "http://localhost:3000").replace(/\/+$/, "");
 const PAGE_SIZE = 20;
 
+// An address on the API ("/v1/avatars/...") made absolute; a full URL (Google's photo) is left as it is.
+export const apiUrl = (pathOrUrl: string) => (pathOrUrl.startsWith("/") ? `${BASE_URL}${pathOrUrl}` : pathOrUrl);
+
 export class HttpError extends Error {
   status: number;
   constructor(path: string, status: number, method = "GET") {
@@ -35,7 +38,7 @@ async function get<T extends z.ZodType>(path: string, schema: T): Promise<z.infe
   return schema.parse(await response.json());
 }
 
-type Method = "GET" | "POST" | "DELETE";
+type Method = "GET" | "POST" | "PATCH" | "PUT" | "DELETE";
 type RequestOptions<T extends z.ZodType> = { token?: string; body?: object; schema?: T };
 
 // Per-user calls (sign-in, account). Never cached; the session token goes in the Authorization header.
