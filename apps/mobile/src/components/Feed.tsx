@@ -144,6 +144,7 @@ export function Feed({ palette, category }: Props) {
         style={StyleSheet.absoluteFill}
         orientation="vertical"
         offscreenPageLimit={1}
+        pageMargin={metrics.cardInset}
         onPageSelected={(event) => onPageSelected(event.nativeEvent.position)}
       >
         {/* Every item keeps its page; only the ones next to the current card are mounted. */}
@@ -164,7 +165,7 @@ export function Feed({ palette, category }: Props) {
                 <Card
                   card={card}
                   palette={palette}
-                  width={size.width}
+                  width={size.width - metrics.cardInset * 2}
                   height={size.height}
                   active={page === index}
                   showAiLabel={config.data?.showAiLabel ?? false}
@@ -200,7 +201,7 @@ export function Feed({ palette, category }: Props) {
 }
 
 function Frame({ palette, children }: { palette: Palette; children: React.ReactNode }) {
-  return <View style={[styles.frame, { backgroundColor: palette.canvas }]}>{children}</View>;
+  return <View style={[styles.frame, { backgroundColor: palette.card }]}>{children}</View>;
 }
 
 // Shimmering blocks in the exact layout of a real card (photo, kicker, headline, byline, then the text),
@@ -216,7 +217,7 @@ export function Skeleton({ palette, height }: { palette: Palette; height: number
           <Bone height={24} width="70%" style={{ marginTop: 8 }} />
           <View style={styles.skeletonByline}>
             {[0, 1].map((i) => (
-              <Bone key={i} height={21} width={21} radius={11} style={{ marginLeft: i ? -5 : 0, borderWidth: 1.5, borderColor: palette.canvas }} />
+              <Bone key={i} height={21} width={21} radius={11} style={{ marginLeft: i ? -5 : 0, borderWidth: 1.5, borderColor: palette.card }} />
             ))}
             <Bone height={12} width={128} style={{ marginLeft: 8 }} />
           </View>
@@ -251,8 +252,8 @@ const styles = StyleSheet.create({
   progress: { height: 2 },
   progressFill: { height: 2 },
   pager: { flex: 1 },
-  page: { flex: 1 },
-  frame: { flex: 1 },
+  page: { flex: 1, paddingHorizontal: metrics.cardInset },
+  frame: { flex: 1, marginHorizontal: metrics.cardInset, borderRadius: metrics.cardRadius, overflow: "hidden" },
   skeletonBody: { paddingTop: 18, paddingHorizontal: 20 },
   skeletonByline: { marginTop: 14, flexDirection: "row", alignItems: "center" },
   message: { flex: 1, justifyContent: "center", paddingHorizontal: 24, gap: 14 },

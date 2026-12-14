@@ -6,6 +6,8 @@ import type { TextStyle } from "react-native";
 export const light = {
   // The page: the home card sits straight on it, edge to edge.
   canvas: "#FAF8F4",
+  // Behind the home feed's framed card and the tab bar on Today, so the card stands out.
+  feedCanvas: "#E6E6E6",
   // Raised surfaces: sheets, grouped rows, popups.
   card: "#FFFFFF",
   ink: "#17140F",
@@ -57,6 +59,7 @@ export type Palette = typeof light;
 
 export const dark: Palette = {
   canvas: "#100F0E",
+  feedCanvas: "#0B0B0B",
   card: "#1E1C1A",
   ink: "#F2EEE8",
   body: "#CFC9BF",
@@ -116,7 +119,7 @@ export const metrics = {
   stripHeight: 44,
   navHeight: 60,
   navGap: 4,
-  actionBarHeight: 56,
+  actionBarHeight: 72,
   tabsHeight: 40,
   sheetRadius: 20,
 };

@@ -4,7 +4,7 @@ import { CATEGORY_SHORT_LABELS, FEED_PROGRESS_WINDOW_HOURS } from "@fr/shared";
 import { useQuiz } from "../api/client";
 import { isFinished, score } from "../lib/quiz";
 import { useQuizAnswers } from "../quiz";
-import { fonts, type Palette, sans } from "../theme/tokens";
+import { fonts, metrics, type Palette, sans } from "../theme/tokens";
 import type { FeedCategory } from "./CategoryStrip";
 import { CheckIcon } from "./icons";
 import { StreakBadge } from "./StreakBadge";
@@ -19,7 +19,7 @@ export function FinishCard({ palette, category, total, more }: Props) {
   const played = quiz.data && isFinished(quiz.data, answers);
 
   return (
-    <View style={[styles.frame, { backgroundColor: palette.canvas }]}>
+    <View style={[styles.frame, { backgroundColor: palette.card }]}>
       <View style={styles.body}>
         <View style={[styles.check, { backgroundColor: palette.ink }]}>
           <CheckIcon color={palette.canvas} size={30} />
@@ -58,7 +58,7 @@ export function FinishCard({ palette, category, total, more }: Props) {
 }
 
 const styles = StyleSheet.create({
-  frame: { flex: 1, justifyContent: "center" },
+  frame: { flex: 1, borderRadius: metrics.cardRadius, overflow: "hidden", justifyContent: "center" },
   body: { paddingHorizontal: 24, alignItems: "center" },
   check: { width: 56, height: 56, borderRadius: 28, alignItems: "center", justifyContent: "center", marginBottom: 18 },
   title: { fontFamily: fonts.headline, fontSize: 28, lineHeight: 32, letterSpacing: -0.4, textAlign: "center" },

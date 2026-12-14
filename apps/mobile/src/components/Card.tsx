@@ -77,7 +77,7 @@ export const Card = memo(function Card({ card, palette, width, height, active, s
   const doneSharing = useCallback(() => setSharing(null), []);
 
   return (
-    <View style={[styles.card, { height, backgroundColor: palette.canvas }]}>
+    <View style={[styles.card, { height, backgroundColor: palette.card }]}>
       <GestureDetector gesture={tap}>
         <View style={styles.top} collapsable={false}>
           <CardImage
@@ -187,7 +187,7 @@ function Kicker({ palette, live, text }: { palette: Palette; live: boolean; text
 }
 
 const styles = StyleSheet.create({
-  card: { overflow: "hidden" },
+  card: { borderRadius: metrics.cardRadius, overflow: "hidden" },
   // The photo shrinks first when the text is long (see CardImage); everything below keeps its height.
   top: { flexShrink: 1 },
   header: { paddingTop: 16, paddingHorizontal: CONTENT_PADDING },

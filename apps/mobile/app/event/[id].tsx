@@ -35,7 +35,7 @@ export default function EventScreen() {
         <Card
           card={event.data}
           palette={palette}
-          width={size.width}
+          width={size.width - metrics.cardInset * 2}
           height={size.height}
           active
           showAiLabel={config.data?.showAiLabel ?? false}
@@ -44,7 +44,7 @@ export default function EventScreen() {
     );
 
   return (
-    <View style={[styles.screen, { paddingTop: insets.top, paddingBottom: insets.bottom, backgroundColor: palette.canvas }]}>
+    <View style={[styles.screen, { paddingTop: insets.top, paddingBottom: insets.bottom + metrics.navGap, backgroundColor: palette.feedCanvas }]}>
       <View style={styles.header}>
         <Pressable
           onPress={() => router.back()}
@@ -67,5 +67,5 @@ const styles = StyleSheet.create({
   screen: { flex: 1 },
   header: { height: metrics.stripHeight, justifyContent: "center", paddingHorizontal: 16 },
   body: { flex: 1 },
-  page: { flex: 1 },
+  page: { flex: 1, paddingHorizontal: metrics.cardInset },
 });

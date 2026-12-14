@@ -30,10 +30,10 @@ export function SourceLogos({ palette, sources, showMore = true }: Props) {
   );
 }
 
-// A page-coloured ring cuts each circle out of the one beneath it.
+// A card-coloured ring cuts each circle out of the one beneath it.
 function Ring({ palette, index, count, children }: { palette: Palette; index: number; count: number; children: ReactNode }) {
   return (
-    <View style={[styles.ring, { backgroundColor: palette.canvas, zIndex: count - index, marginLeft: index ? -OVERLAP : 0 }]}>
+    <View style={[styles.ring, { backgroundColor: palette.card, zIndex: count - index, marginLeft: index ? -OVERLAP : 0 }]}>
       {children}
     </View>
   );
