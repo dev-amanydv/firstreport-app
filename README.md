@@ -103,7 +103,7 @@ Edit the root `.env`. Every app (worker, API, db scripts) loads it with `--env-f
 | `GEMINI_FREE_TIER`                            | `true`                                                  | Keeps you under the free-tier daily caps (see "Gemini free tier" below) |
 | `PERSPECTIVES_ENABLED`                        | `false`                                                 | Left/right perspectives; paused (see "Perspectives (paused)" below)    |
 | `ADMIN_USER`, `ADMIN_PASSWORD`              | anything, e.g. `admin` / `admin`                      | The admin at `/admin` is turned off while either is empty             |
-| `GOOGLE_WEB_CLIENT_ID`                        | `REPLACE_ME` until you have one                         | Google sign-in; the API answers 503 to sign-in while it is a placeholder |
+| `GOOGLE_WEB_CLIENT_ID`                        | the Web OAuth client ID (see Sign-in)                   | Google sign-in; the API answers 503 to sign-in while it is a placeholder |
 | `R2_*`, `ALERT_WEBHOOK_URL`, `SENTRY_DSN` | leave empty                                               | Not used until M7                                                       |
 | `EXPO_PUBLIC_API_BASE_URL`                    | leave empty here                                          | The app reads its own `apps/mobile/.env` instead (step 7)             |
 
@@ -342,9 +342,12 @@ Only Google is offered, through `@react-native-google-signin/google-signin` (wra
 
 To turn it on:
 
-1. In the Google Cloud console, create OAuth clients: a **Web** client, and an **Android** client with package `in.firstreport.app` and the SHA-1 of your signing key (`cd apps/mobile/android && ./gradlew signingReport` for debug; Play's app-signing key for store builds). For iOS, an **iOS** client too.
-2. Put the Web client ID in `GOOGLE_WEB_CLIENT_ID` (root `.env`) and `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID` (`apps/mobile/.env`). For iOS, replace `REPLACE_ME` in the `iosUrlScheme` in `apps/mobile/app.json` with the iOS client's reversed ID.
-3. Rebuild the development build (step 7b) and restart Metro with `--clear`.
+1. In the Google Cloud console (Google Auth Platform → Clients), create three OAuth clients:
+   - **Web application**: the ID token's audience. Its ID goes in `GOOGLE_WEB_CLIENT_ID` (root `.env`, the API) and `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID` (`apps/mobile/.env` and `eas.json`). Its secret is not used.
+   - **Android**: package `in.firstreport.app` plus a signing-key SHA-1. The app uses no Android ID; Google matches package + signature, so add **one Android client per key**: the local debug key (`cd apps/mobile/android && ./gradlew signingReport`), the EAS build key (`eas credentials -p android`) and Play's app-signing key (Play Console → App integrity). A missing one fails with `DEVELOPER_ERROR`.
+   - **iOS**: bundle ID `in.firstreport.app`. Its ID goes in `EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID`; its reversed ID (`com.googleusercontent.apps.…`) is the `iosUrlScheme` in `apps/mobile/app.json`.
+2. The client IDs are public and already set (2026-12-14). While the consent screen is in "Testing", only its listed test users can sign in; publish it before the beta.
+3. Rebuild the development build (step 7b, `npx expo prebuild --clean` first so the URL scheme reaches `Info.plist`) and restart Metro with `--clear`.
 
 The terms and privacy links in the popup's fine print (and the Privacy policy and Terms rows on the Account page, which read "Soon" until then) are plain text until `LEGAL` in `apps/mobile/src/auth/copy.ts` gets URLs (M7). The popup's and Account page's words are in `COPY` in the same file.
 
