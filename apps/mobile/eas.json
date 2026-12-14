@@ -10,7 +10,7 @@
       },
       "env": {
         "EXPO_PUBLIC_API_BASE_URL": "https://firstreport-api.amanydv.in",
-        "EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID": "301617213687-2v6uvac5jrflfnfrle0as25veip5i5qf.apps.googleusercontent.com",
+        "EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID": "301617213687-rjt5kfs9jqbr14k5r76d0f1aakb1c2df.apps.googleusercontent.com",
         "EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID": "301617213687-trtu4j17evj2qui6gimevo1a5768us4j.apps.googleusercontent.com"
       }
     },
@@ -18,7 +18,7 @@
       "autoIncrement": true,
       "env": {
         "EXPO_PUBLIC_API_BASE_URL": "https://firstreport-api.amanydv.in",
-        "EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID": "301617213687-2v6uvac5jrflfnfrle0as25veip5i5qf.apps.googleusercontent.com",
+        "EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID": "301617213687-rjt5kfs9jqbr14k5r76d0f1aakb1c2df.apps.googleusercontent.com",
         "EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID": "301617213687-trtu4j17evj2qui6gimevo1a5768us4j.apps.googleusercontent.com"
       }
     }
