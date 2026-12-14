@@ -83,7 +83,7 @@ For the mobile app you also need one of these:
   Then either create an emulator (Android Studio → Device Manager) or connect a phone with Developer options and USB / wireless debugging on. `adb devices` should list it.
 - **iOS simulator (optional):** Xcode with a simulator runtime installed, and CocoaPods (`brew install cocoapods`).
 
-Expo Go is not enough: the app uses native modules (gesture handler, Reanimated, pager-view, Google sign-in), so it runs as a development build that you compile once (step 7).
+Expo Go is not enough: the app uses native modules (gesture handler, Reanimated, pager-view, Google sign-in, image picker), so it runs as a development build that you compile once (step 7).
 
 ### 2. Clone, install and configure
 
@@ -327,7 +327,10 @@ Per user, `Cache-Control: private, no-store` (a separate Fastify plugin, so the 
 | `POST /v1/auth/google`     | `{ idToken }` → `{ token, user }`; 401 for a token Google rejects, 503 while not configured |
 | `GET /v1/me`               | The signed-in user (`Authorization: Bearer <token>`), or 401                                  |
 | `POST /v1/auth/signout`    | Ends that session                                                                            |
-| `DELETE /v1/account`       | Deletes the user, all its sessions and its saved stories                                    |
+| `DELETE /v1/account`       | Deletes the user, all its sessions, its saved stories and any uploaded photo                |
+| `PATCH /v1/me`             | Edit profile: `{ name?, picture? }`; `name: null` goes back to the Google name, `picture` is `google` or `none` |
+| `PUT /v1/me/avatar`        | `{ jpegBase64 }`: a square JPEG resized on the phone; 400 if not a JPEG, 413 if too large  |
+| `GET /v1/avatars/:userId/:time.jpg` | An uploaded photo; public, `immutable` (the address changes with each upload)      |
 | `GET /v1/saved`            | The user's saved stories, newest save first (a merged Event shows as its survivor)          |
 | `POST /v1/saved`           | `{ items: [{ eventId, savedAt }] }` adds saves (one tap, or the phone's list at sign-in); answers with the full list |
 | `DELETE /v1/saved/:eventId` | Unsaves                                                                                     |
@@ -336,7 +339,7 @@ The admin at `/admin` uses HTTP basic auth (`ADMIN_USER`/`ADMIN_PASSWORD`; it is
 
 ## Sign-in (optional)
 
-Reading never needs an account. Signed-out readers see a sign-in sheet (it shows their saved stories, the one thing an account keeps today) after their 3rd, 5th and 7th card, then every 7th (`AUTH_PROMPT_AT`, `AUTH_PROMPT_EVERY` in `config.ts`). Each card counts once, across app opens, and the sheet only opens once the reader rests on a card and no other sheet is open, never on the first card after opening the app (it waits one card). The Account tab always offers Log in and Sign up (both run Google sign-in), and once signed in shows the profile, Sign out and Delete account.
+Reading never needs an account. Signed-out readers see a sign-in sheet (it shows their saved stories, the one thing an account keeps today) after their 3rd, 5th and 7th card, then every 7th (`AUTH_PROMPT_AT`, `AUTH_PROMPT_EVERY` in `config.ts`). Each card counts once, across app opens, and the sheet only opens once the reader rests on a card and no other sheet is open, never on the first card after opening the app (it waits one card). The Account tab always offers Log in and Sign up (both run Google sign-in), and once signed in shows the profile, Edit profile (name and photo; the email stays Google's), Sign out and Delete account. A name or photo the reader sets is kept across sign-ins; Google's are only used until then.
 
 Only Google is offered, through `@react-native-google-signin/google-signin` (wrapped in `apps/mobile/src/auth/google.ts`). The phone gets a Google ID token, `POST /v1/auth/google` checks it with `google-auth-library` and returns an opaque session token (only its sha256 is stored, in `sessions`). The app keeps the token in `expo-secure-store`.
 
