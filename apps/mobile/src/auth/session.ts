@@ -2,7 +2,7 @@ import { useSyncExternalStore } from "react";
 import * as SecureStore from "expo-secure-store";
 import { signInResponseSchema, userSchema, type UpdateProfile, type User } from "@fr/shared";
 import { apiRequest, HttpError } from "../api/client";
-import { avatarJpeg, type PickedPhoto } from "./avatar";
+import type { PickedPhoto } from "./avatar";
 import { forgetGoogleAccount, signInWithGoogle } from "./google";
 
 // The session token and the user it belongs to, kept in the OS keystore so the profile shows offline.
@@ -83,10 +83,12 @@ async function profileCall(call: (token: string) => Promise<User>) {
 export const updateProfile = (patch: UpdateProfile) =>
   profileCall((token) => apiRequest("PATCH", "/v1/me", { token, body: patch, schema: userSchema }));
 
+// The image modules are loaded only when a photo is used, so an install built without them still starts.
 export const uploadAvatar = (photo: PickedPhoto) =>
-  profileCall(async (token) =>
-    apiRequest("PUT", "/v1/me/avatar", { token, body: { jpegBase64: await avatarJpeg(photo) }, schema: userSchema }),
-  );
+  profileCall(async (token) => {
+    const { avatarJpeg } = await import("./avatar");
+    return apiRequest("PUT", "/v1/me/avatar", { token, body: { jpegBase64: await avatarJpeg(photo) }, schema: userSchema });
+  });
 
 function subscribe(listener: () => void) {
   listeners.add(listener);

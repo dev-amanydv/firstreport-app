@@ -4,7 +4,6 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import * as Haptics from "expo-haptics";
 import { router, Stack, useNavigation, usePreventRemove } from "expo-router";
 import { PROFILE_NAME_MAX, normaliseProfileName, type User } from "@fr/shared";
-import { pickPhoto } from "../src/auth/avatar";
 import { COPY } from "../src/auth/copy";
 import { updateProfile, uploadAvatar, useSession } from "../src/auth/session";
 import { Avatar } from "../src/components/Avatar";
@@ -101,6 +100,8 @@ function Editor({ user }: { user: User }) {
     setSheet(false);
     setTimeout(async () => {
       try {
+        // Loaded on demand: the image modules are not needed until a photo is picked.
+        const { pickPhoto } = await import("../src/auth/avatar");
         const picked = await pickPhoto(from);
         if (picked === "denied")
           Alert.alert(T.cameraDeniedTitle, T.cameraDeniedBody, [
