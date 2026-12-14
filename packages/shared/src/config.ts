@@ -208,7 +208,7 @@ export const MIN_APP_VERSION = "1.0.0";
 
 // Privacy policy and terms, served by the API at /privacy and /terms (apps/api/src/legal).
 export const CONTACT_EMAIL = "info@firstreport.news";
-export const LEGAL_UPDATED = "2 December 2026";
+export const LEGAL_UPDATED = "14 December 2026";
 export const LEGAL_CACHE_SECONDS = 3600;
 export const CATEGORY_LABELS = {
   national: "National & Politics",
@@ -243,6 +243,14 @@ export const SESSION_TOKEN_BYTES = 32;
 // Saved stories: kept on the phone for everyone, and on the account once signed in. At most this many;
 // saving past it drops the oldest.
 export const SAVED_MAX = 500;
+
+// Edit profile (signed-in readers): a display name of at most PROFILE_NAME_MAX characters, and an uploaded photo
+// the phone crops square and resizes to AVATAR_PX before sending; the API refuses one over AVATAR_MAX_BYTES.
+// The photo's URL changes with each upload, so it is cached for AVATAR_CACHE_SECONDS.
+export const PROFILE_NAME_MAX = 40;
+export const AVATAR_PX = 320;
+export const AVATAR_MAX_BYTES = 150_000;
+export const AVATAR_CACHE_SECONDS = 365 * 24 * 60 * 60;
 
 // Daily quiz: QUIZ_QUESTIONS multiple-choice questions, the same for every reader, written once a day at
 // QUIZ_CRON (in TIMEZONE) from the most-covered published cards of the last QUIZ_WINDOW_HOURS, at most one per

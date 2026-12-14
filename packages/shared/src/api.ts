@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { SAVED_MAX } from "./config.js";
+import { PROFILE_NAME_MAX, SAVED_MAX } from "./config.js";
 
 // Public API payloads, shared by apps/api and the mobile app.
 
@@ -65,13 +65,46 @@ export type AppConfig = z.infer<typeof appConfigSchema>;
 // Optional Google sign-in. These routes are never cached.
 export const googleSignInRequestSchema = z.object({ idToken: z.string().min(1).max(4096) });
 
+// name and pictureUrl are what the app shows: the reader's own edits, else Google's. An uploaded photo's
+// pictureUrl is a path on the API ("/v1/avatars/..."); Google's is a full URL. googleName and googlePictureUrl
+// let Edit profile offer "Use your Google name/photo"; optional, so sessions saved before them still parse.
+export const pictureSourceSchema = z.enum(["google", "custom", "none"]);
+export type PictureSource = z.infer<typeof pictureSourceSchema>;
+
 export const userSchema = z.object({
   id: z.uuid(),
   email: z.string(),
   name: z.string().nullable(),
   pictureUrl: z.string().nullable(),
+  pictureSource: pictureSourceSchema.optional(),
+  googleName: z.string().nullable().optional(),
+  googlePictureUrl: z.string().nullable().optional(),
 });
 export type User = z.infer<typeof userSchema>;
+
+// A display name as stored: no control or text-direction override characters (zero-width joiners stay, since
+// Indic scripts need them), single spaces, trimmed, 1 to PROFILE_NAME_MAX characters.
+export function normaliseProfileName(raw: string) {
+  return raw
+    .replace(/[\p{Cc}\u202A-\u202E\u2066-\u2069]/gu, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+export const profileNameSchema = z
+  .string()
+  .max(PROFILE_NAME_MAX * 4)
+  .transform(normaliseProfileName)
+  .pipe(z.string().min(1).max(PROFILE_NAME_MAX));
+
+// PATCH /v1/me. name null goes back to the Google name; picture picks Google's photo or none (an uploaded
+// one is set with PUT /v1/me/avatar).
+export const updateProfileSchema = z
+  .object({ name: profileNameSchema.nullable().optional(), picture: z.enum(["google", "none"]).optional() })
+  .strict();
+export type UpdateProfile = z.input<typeof updateProfileSchema>;
+
+// PUT /v1/me/avatar: a square JPEG, base64-encoded (the size limit is checked on the decoded bytes).
+export const avatarUploadSchema = z.object({ jpegBase64: z.string().min(1).max(400_000) });
 
 export const signInResponseSchema = z.object({ token: z.string(), user: userSchema });
 export type SignInResponse = z.infer<typeof signInResponseSchema>;

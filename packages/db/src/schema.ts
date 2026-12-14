@@ -186,15 +186,34 @@ export const adminActions = pgTable("admin_actions", {
   createdAt: createdAt(),
 });
 
+const bytea = customType<{ data: Buffer }>({ dataType: () => "bytea" });
+
+// Which photo the account shows: Google's, one the reader uploaded (user_avatars), or none (initials).
+export const pictureChoice = pgEnum("picture_choice", ["google", "custom", "none"]);
+
 // Optional sign-in (Google only). Reading never needs an account.
+// name and picture_url are Google's and are refreshed at every sign-in; display_name and picture_choice are
+// the reader's own edits, so a later sign-in never undoes them.
 export const users = pgTable("users", {
   id: id(),
   googleSub: text("google_sub").notNull().unique(),
   email: text("email").notNull(),
   name: text("name"),
   pictureUrl: text("picture_url"),
+  displayName: text("display_name"),
+  pictureChoice: pictureChoice("picture_choice").notNull().default("google"),
+  // Set on each upload; it versions the photo's URL so caches never serve an old one.
+  avatarUpdatedAt: tz("avatar_updated_at"),
   createdAt: createdAt(),
   lastLoginAt: tz("last_login_at").notNull().defaultNow(),
+});
+
+// The photo a reader uploaded: a small square JPEG, resized on the phone. Deleted with the user.
+export const userAvatars = pgTable("user_avatars", {
+  userId: uuid("user_id")
+    .primaryKey()
+    .references(() => users.id, { onDelete: "cascade" }),
+  image: bytea("image").notNull(),
 });
 
 // Opaque bearer tokens; only their sha256 is stored. Deleting a user deletes its sessions.

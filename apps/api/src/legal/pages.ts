@@ -55,7 +55,7 @@ with India's Digital Personal Data Protection Act, 2023 in mind.</p>
 
 <div class="box"><strong>In short:</strong> you can read FirstReport without an account, and then we hold no
 personal information about you on our servers. If you choose to sign in with Google, we store your name, email
-address, profile photo and the stories you save until you delete your account. We do not sell your data, show ads, or use analytics or
+address, profile photo (Google's, or one you upload) and the stories you save until you delete your account. We do not sell your data, show ads, or use analytics or
 tracking tools.</div>
 
 <h2>1. Reading without an account</h2>
@@ -71,7 +71,10 @@ to a person.</p>
   <li>when your account was created and when you last signed in;</li>
   <li>a session record so you stay signed in. We store only a scrambled (hashed) form of your session key;</li>
   <li>the stories you choose to save, and when you saved them. Stories you saved on the phone before signing in
-  are added to your account when you sign in.</li>
+  are added to your account when you sign in;</li>
+  <li>if you edit your profile, the name you choose and any photo you upload. The app shrinks the photo to a small
+  square before sending it. We keep it until you change or remove it (<strong>Account → Edit profile</strong>) or
+  delete your account. It is stored at an unlisted web address so the app can show it.</li>
 </ul>
 <p>We use this to keep you signed in, to show your profile on the Account page, and to show your saved stories on
 any phone you sign in on. We do not use your saved stories for anything else. We may also use your email
@@ -114,7 +117,7 @@ needed to run the service securely and fix problems. Copies in backups are remov
 
 <h2 id="delete-account">7. Deleting your account</h2>
 <p>You can delete your account at any time in the app: <strong>Account → Delete account</strong>. This removes
-your account and your saved stories, and signs you out on every device straight away. You can also ask us to delete it by emailing ${mail}
+your account, your saved stories and any photo you uploaded, and signs you out on every device straight away. You can also ask us to delete it by emailing ${mail}
 from the email address on your account. We will do so within 30 days and confirm by email.</p>
 
 <h2>8. Your rights</h2>

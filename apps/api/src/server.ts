@@ -4,7 +4,7 @@ import { ZodError } from "zod";
 import type { Db } from "@fr/db";
 import { adminRoutes, type AdminCredentials } from "./admin/routes.js";
 import type { GoogleVerifier } from "./auth/google.js";
-import { authRoutes } from "./auth/routes.js";
+import { authRoutes, avatarRoutes } from "./auth/routes.js";
 import { legalRoutes } from "./legal/routes.js";
 import { publicRoutes } from "./public/routes.js";
 
@@ -28,6 +28,8 @@ export function buildServer({ db, queue, admin, verifyGoogle = null, logger = fa
   app.register(legalRoutes);
   // A separate plugin, so the public routes' cache header never reaches per-user answers.
   app.register(authRoutes, { prefix: "/v1", db, verifyGoogle });
+  // Uploaded profile photos: public, with their own long cache header.
+  app.register(avatarRoutes, { prefix: "/v1", db });
   if (admin) {
     app.register(formbody);
     app.register(adminRoutes, { prefix: "/admin", db, queue, credentials: admin });
