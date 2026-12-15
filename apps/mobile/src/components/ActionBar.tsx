@@ -77,8 +77,8 @@ export function ActionBar({ palette, visible, eventCount, onHistory, onSummary, 
             </Text>
           </Pressable>
         ) : null}
-        {actions.map((action, i) => (
-          <Fragment key={action.key}>
+        {actions.map(({ key, ...action }, i) => (
+          <Fragment key={key}>
             {i > 0 ? <View style={[styles.pipe, { backgroundColor: palette.actionDivider }]} /> : null}
             <Action {...action} targetRef={action.tourTarget ? tour?.targets[action.tourTarget] : undefined} />
           </Fragment>
@@ -88,7 +88,7 @@ export function ActionBar({ palette, visible, eventCount, onHistory, onSummary, 
   );
 }
 
-function Action({ label, icon, onPress, targetRef }: ActionSpec & { targetRef?: RefObject<HostInstance | null> }) {
+function Action({ label, icon, onPress, targetRef }: Omit<ActionSpec, "key"> & { targetRef?: RefObject<HostInstance | null> }) {
   return (
     <Pressable
       ref={targetRef}
