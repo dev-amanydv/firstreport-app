@@ -1,7 +1,7 @@
 import type { TextStyle } from "react-native";
 
 // The home redesign (packages/designs/home-redesign, 2026-12-12): warm paper and ink instead of neutral
-// grey, and one vermilion accent that means only "developing" or "where you are".
+// grey, and one vermilion accent that means only "where you are".
 
 export const light = {
   // The page: the home card sits straight on it, edge to edge.
@@ -16,7 +16,7 @@ export const light = {
   muted: "#7A7268",
   navInactive: "#7A7268",
   hairline: "rgba(23,20,15,0.10)",
-  // The one signal colour: developing stories, reading progress, the current timeline row.
+  // The one signal colour: reading progress and the current timeline row.
   accent: "#D2401E",
   onAccent: "#FFFFFF",
   // Segmented control: its track and the selected segment.

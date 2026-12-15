@@ -167,22 +167,15 @@ export const Card = memo(function Card({ card, palette, width, height, active, s
 });
 
 // "● DEVELOPING · CONSTITUTION DAY", or just the category.
+// A newspaper rubric, not a badge: a running story is named in ink with a quiet "Ongoing"; any other card
+// shows its category. Sentence case, no dot, no signal colour.
 function Kicker({ palette, live, text }: { palette: Palette; live: boolean; text: string | null }) {
+  if (!text) return null;
   return (
-    <View style={styles.kicker}>
-      {live ? (
-        <>
-          <View style={[styles.liveDot, { backgroundColor: palette.accent }]} />
-          <Text style={[styles.kickerText, { color: palette.accent }]}>Developing</Text>
-          {text ? <Text style={[styles.kickerText, { color: palette.muted }]}>·</Text> : null}
-        </>
-      ) : null}
-      {text ? (
-        <Text style={[styles.kickerText, styles.kickerLabel, { color: palette.muted }]} numberOfLines={1}>
-          {text}
-        </Text>
-      ) : null}
-    </View>
+    <Text style={[styles.kicker, { color: palette.muted }]} numberOfLines={1}>
+      {live ? <Text style={[styles.kickerStory, { color: palette.ink }]}>{text}</Text> : text}
+      {live ? "  ·  Ongoing" : null}
+    </Text>
   );
 }
 
@@ -191,10 +184,8 @@ const styles = StyleSheet.create({
   // The photo shrinks first when the text is long (see CardImage); everything below keeps its height.
   top: { flexShrink: 1 },
   header: { paddingTop: 16, paddingHorizontal: CONTENT_PADDING },
-  kicker: { flexDirection: "row", alignItems: "center", gap: 6, marginBottom: 8 },
-  liveDot: { width: 6, height: 6, borderRadius: 3 },
-  kickerText: { ...sans.semibold, fontSize: 11.5, lineHeight: 14, letterSpacing: 0.8, textTransform: "uppercase", includeFontPadding: false },
-  kickerLabel: { flexShrink: 1 },
+  kicker: { ...sans.medium, fontSize: 13, lineHeight: 16, marginBottom: 6, includeFontPadding: false },
+  kickerStory: { ...sans.semibold },
   headline: {
     fontFamily: fonts.headline,
     fontSize: 27,

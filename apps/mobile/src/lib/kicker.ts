@@ -5,7 +5,7 @@ import { storyTitle } from "./explore";
 // from Explore) show only the Story's name.
 export const DEVELOPING_HOURS = 24;
 
-// The small line above the headline: "● Developing · Constitution Day" for a Story with more than one
+// The small line above the headline: "Constitution Day · Ongoing" for a Story with more than one
 // Event, else the category ("National"). null when there is nothing to say.
 export function kicker(card: Pick<CardPayload, "category" | "firstSeenAt" | "story">, now = Date.now()) {
   const category = card.category === "other" ? null : CATEGORY_SHORT_LABELS[card.category];
