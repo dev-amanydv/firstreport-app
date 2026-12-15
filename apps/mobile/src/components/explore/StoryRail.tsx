@@ -1,5 +1,5 @@
 import { Pressable, StyleSheet, Text, View } from "react-native";
-// RNGH's ScrollView claims a sideways drag before the tab swipe can (see TabSwipe).
+// A sideways drag on this row scrolls the row; elsewhere it moves between the tabs (see app/(tabs)/_layout.tsx).
 import { ScrollView } from "react-native-gesture-handler";
 import type { Explore } from "@fr/shared";
 import { storyTitle } from "../../lib/explore";

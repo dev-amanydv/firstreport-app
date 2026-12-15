@@ -1,38 +1,35 @@
-import { Easing } from "react-native";
-import { useReducedMotion } from "react-native-reanimated";
-import { Tabs } from "expo-router";
+import { TopTabs } from "expo-router/js-top-tabs";
 import { BottomNav } from "../../src/components/BottomNav";
-import { TabSwipe } from "../../src/components/TabSwipe";
+import { useKeyboardVisible } from "../../src/keyboard";
+import { useAnyOverlayOpen } from "../../src/overlays";
 import { usePalette } from "../../src/theme/useTheme";
 
 // Home is the first screen, though it sits in the middle of the bar.
-export const unstable_settings = { initialRouteName: "index" };
+// Back from Explore or You returns to it.
+export const unstable_settings = { anchor: "index" };
 
-// Matches the sheets' opening curve.
-const SWITCH = { animation: "timing", config: { duration: 220, easing: Easing.out(Easing.cubic) } } as const;
-
+// Explore, Today and You sit side by side in a native pager (react-native-tab-view over pager-view), so a
+// sideways drag pulls the next screen in under the finger, page by page, like the feed does vertically.
+// The bar sits at the bottom. Swiping is off while a sheet is open or the keyboard is up.
 export default function TabsLayout() {
   const palette = usePalette();
-  const reduceMotion = useReducedMotion();
+  const overlayOpen = useAnyOverlayOpen();
+  const keyboard = useKeyboardVisible();
   return (
-    <Tabs
+    <TopTabs
+      tabBarPosition="bottom"
+      backBehavior="initialRoute"
       tabBar={(props) => <BottomNav {...props} />}
-      // Swiping sideways moves between the tabs; the switch slides in the swipe's direction.
-      screenLayout={({ navigation, route, children }) => (
-        <TabSwipe navigation={navigation} route={route}>
-          {children}
-        </TabSwipe>
-      )}
+      keyboardDismissMode="none"
+      overScrollMode="never"
       screenOptions={{
-        headerShown: false,
+        swipeEnabled: !overlayOpen && !keyboard,
         sceneStyle: { backgroundColor: palette.canvas },
-        animation: reduceMotion ? "fade" : "shift",
-        transitionSpec: SWITCH,
       }}
     >
-      <Tabs.Screen name="explore" options={{ title: "Explore" }} />
-      <Tabs.Screen name="index" options={{ title: "Home" }} />
-      <Tabs.Screen name="account" options={{ title: "Account" }} />
-    </Tabs>
+      <TopTabs.Screen name="explore" options={{ title: "Explore" }} />
+      <TopTabs.Screen name="index" options={{ title: "Home" }} />
+      <TopTabs.Screen name="account" options={{ title: "Account" }} />
+    </TopTabs>
   );
 }

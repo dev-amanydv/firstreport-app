@@ -1,24 +1,28 @@
-import type { ComponentProps } from "react";
-import { Pressable, StyleSheet, View } from "react-native";
+import { Animated, Pressable, StyleSheet } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import type { Tabs } from "expo-router";
+import type { MaterialTopTabBarProps } from "expo-router/js-top-tabs";
 import { metrics } from "../theme/tokens";
 import { usePalette } from "../theme/useTheme";
 import { CompassIcon, HomeIcon, PersonIcon } from "./icons";
 
-type TabBarProps = Parameters<NonNullable<ComponentProps<typeof Tabs>["tabBar"]>>[0];
-
 // Icon-only; each tab still has a spoken label.
 const LABELS: Record<string, string> = { explore: "Explore", index: "Today", account: "You" };
 // Reads the theme itself: the navigator does not re-render its tab bar when the theme changes.
-export function BottomNav({ state, emitter, navigateToTab, descriptors }: TabBarProps) {
+export function BottomNav({ state, emitter, navigateToTab, descriptors, position }: MaterialTopTabBarProps) {
   const insets = useSafeAreaInsets();
   const palette = usePalette();
-  // On Today the bar shares the grey behind the framed card.
+  // On Today the bar shares the grey behind the framed card; it fades with the swipe, page by page.
   const background = state.routes[state.index]?.name === "index" ? palette.feedCanvas : palette.canvas;
+  const home = state.routes.findIndex((r) => r.name === "index");
+  const animatedBackground = position.interpolate({
+    inputRange: state.routes.map((_, i) => i),
+    outputRange: state.routes.map((_, i) => (i === home ? palette.feedCanvas : palette.canvas)),
+  });
 
   return (
-    <View style={[styles.nav, { paddingBottom: insets.bottom, height: metrics.navHeight + insets.bottom, backgroundColor: background }]}>
+    <Animated.View
+      style={[styles.nav, { paddingBottom: insets.bottom, height: metrics.navHeight + insets.bottom, backgroundColor: animatedBackground }]}
+    >
       {state.routes.map((route, i) => {
         const focused = state.index === i;
         const colour = focused ? palette.ink : palette.navInactive;
@@ -45,7 +49,7 @@ export function BottomNav({ state, emitter, navigateToTab, descriptors }: TabBar
           </Pressable>
         );
       })}
-    </View>
+    </Animated.View>
   );
 }
 
