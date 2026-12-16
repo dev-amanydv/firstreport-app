@@ -29,6 +29,12 @@ afterAll(async () => {
 });
 
 describe("GET /v1/quiz/today", () => {
+  it("serves the topic and source explanation from a v2 edition", async () => {
+    const item = { ...question, topic: "Bus transfers", explanation: "The first ticket now covers a second bus within an hour." };
+    await db.insert(quizzes).values({ quizDate: daysAgo(0), questions: [item], genVersion: 2 });
+    expect(quizSchema.parse((await get()).json()).questions).toEqual([item]);
+  });
+
   it("is 404 without a recent quiz", async () => {
     await addQuiz(daysAgo(2));
     expect((await get()).statusCode).toBe(404);

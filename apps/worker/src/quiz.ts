@@ -7,31 +7,48 @@ import { parseQuiz, quizPrompt, quizSchema, retryQuizPrompt, type QuizSource } f
 
 export type QuizResult = "exists" | "too_few_cards" | "written" | "failed";
 
-// The most-covered published cards of the last QUIZ_WINDOW_HOURS, at most one per Story, so the quiz spans topics.
-export async function quizPool(db: Db) {
+// Keep the top 15, then give less represented sections a chance. One card per story.
+export async function quizPool(db: Db, now = new Date(), limit = QUIZ_EVENT_POOL) {
   const rows = await db.execute<QuizSource>(sql`
-    select id, headline, neutral from (
-      select distinct on (coalesce(e.story_id, e.id)) e.id, e.headline, e.neutral, e.first_seen_at,
+    with per_story as (
+      select distinct on (coalesce(e.story_id, e.id)) e.id, e.headline, e.neutral, e.category, e.first_seen_at,
              (select count(distinct a.source_id) from articles a where a.event_id = e.id) as outlets
       from events e
       where e.status = 'published' and e.headline is not null and e.neutral is not null
-        and e.first_seen_at > now() - ${QUIZ_WINDOW_HOURS}::int * interval '1 hour'
+        and e.first_seen_at <= ${now.toISOString()}::timestamptz
+        and e.first_seen_at > ${now.toISOString()}::timestamptz - ${QUIZ_WINDOW_HOURS}::int * interval '1 hour'
       order by coalesce(e.story_id, e.id), outlets desc, e.first_seen_at desc
-    ) per_story
-    order by outlets desc, first_seen_at desc, id
-    limit ${QUIZ_EVENT_POOL}
+    ), ranked as (
+      select *, row_number() over (order by outlets desc, first_seen_at desc, id) as popularity,
+        row_number() over (partition by category order by outlets desc, first_seen_at desc, id) as in_section
+      from per_story
+    )
+    select id, headline, neutral from ranked
+    order by (popularity <= 15) desc, case when popularity > 15 then in_section end, popularity
+    limit ${limit}
   `);
   return [...rows];
 }
 
-async function askQuiz(gemini: Gemini, cards: QuizSource[]) {
-  const prompt = quizPrompt(cards);
+async function askQuiz(gemini: Gemini, cards: QuizSource[], recent: string[] = []) {
+  const pool = cards.slice(0, QUIZ_EVENT_POOL);
+  const prompt = quizPrompt(pool, recent);
   const first = await gemini.askJson("quiz", prompt, quizSchema, QUIZ_MODEL);
-  let checked = validateQuiz(parseQuiz(first), cards);
+  const candidates = parseQuiz(first);
+  let checked = validateQuiz(candidates, pool, recent);
   if (!checked.errors.length) return checked.questions;
 
-  const second = await gemini.askJson("validate_retry", retryQuizPrompt(prompt, first, checked.errors), quizSchema, QUIZ_MODEL);
-  checked = validateQuiz(parseQuiz(second), cards);
+  // Keep passing candidates. Spend the retry on different stories and repairs only.
+  const kept = new Set(checked.questions.map((q) => q.eventId));
+  const retryPool = [...cards.slice(QUIZ_EVENT_POOL), ...pool.filter((c) => !kept.has(c.id))].slice(0, QUIZ_EVENT_POOL);
+  const retry = quizPrompt(retryPool, [...recent, ...checked.questions.map((q) => q.question)]);
+  const second = await gemini.askJson("validate_retry", retryQuizPrompt(retry, checked.errors), quizSchema, QUIZ_MODEL);
+  const extra = parseQuiz(second).map((q) => {
+    const source = retryPool[q.card];
+    return { ...q, card: source ? cards.indexOf(source) : -1 };
+  });
+  // Out-of-range first-round indices must never become valid in the larger pool.
+  checked = validateQuiz([...candidates.filter((q) => pool[q.card]), ...extra], cards, recent);
   if (!checked.errors.length) return checked.questions;
   console.error(`ALERT: daily quiz failed validation: ${checked.errors.join("; ").slice(0, 500)}`);
   return null;
@@ -43,10 +60,18 @@ export async function writeDailyQuiz(db: Db, gemini: Gemini, now = new Date()): 
   const [existing] = await db.select({ id: quizzes.id }).from(quizzes).where(eq(quizzes.quizDate, quizDate));
   if (existing) return "exists";
 
-  const cards = await quizPool(db);
+  const cards = await quizPool(db, now, QUIZ_EVENT_POOL * 2);
   if (cards.length < QUIZ_QUESTIONS) return "too_few_cards";
 
-  const questions = await askQuiz(gemini, cards);
+  const previous = await db
+    .select({ questions: quizzes.questions })
+    .from(quizzes)
+    .where(sql`${quizzes.quizDate} >= ${quizDate}::date - 7 and ${quizzes.quizDate} < ${quizDate}::date`);
+  const questions = await askQuiz(
+    gemini,
+    cards,
+    previous.flatMap((row) => row.questions.map((q) => q.question)),
+  );
   if (!questions) return "failed";
   await db.insert(quizzes).values({ quizDate, questions, genVersion: QUIZ_PROMPT_VERSION }).onConflictDoNothing({ target: quizzes.quizDate });
   return "written";

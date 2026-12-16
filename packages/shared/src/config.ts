@@ -257,12 +257,12 @@ export const AVATAR_CACHE_SECONDS = 365 * 24 * 60 * 60;
 // Story. One Gemini call (plus one retry). The answers stay on the phone; there are no server-side scores.
 export const QUIZ_QUESTIONS = 5;
 export const QUIZ_OPTIONS = 4;
-export const QUIZ_EVENT_POOL = 15;
+export const QUIZ_EVENT_POOL = 24;
 export const QUIZ_WINDOW_HOURS = 24;
 export const QUIZ_CRON = "0 7 * * *"; // 07:00 in TIMEZONE
 export const QUIZ_EXPIRE_SECONDS = 15 * 60;
 export const QUIZ_MODEL = TEXT_MODEL;
-export const QUIZ_PROMPT_VERSION = 1;
+export const QUIZ_PROMPT_VERSION = 3;
 export const QUIZ_QUESTION_MAX_WORDS = 25;
 export const QUIZ_OPTION_MAX_WORDS = 8;
 // Share of the correct answer's words that must appear in its card, so the answer comes from the card.

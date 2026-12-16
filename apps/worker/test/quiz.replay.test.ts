@@ -17,22 +17,50 @@ async function addCard(outlets: number, hoursAgo = 1, status: "published" | "col
   const at = new Date(Date.now() - hoursAgo * 3_600_000);
   const [event] = await db
     .insert(events)
-    .values({ centroid, status, headline: `Headline ${++counter}`, neutral: `Police in Pune arrest ${counter} people.`, firstSeenAt: at, lastArticleAt: at })
+    .values({
+      centroid,
+      status,
+      headline: `Headline ${++counter}`,
+      neutral: `The council in Pune approved proposal ${counter} to expand free bus transfers.`,
+      firstSeenAt: at,
+      lastArticleAt: at,
+    })
     .returning();
   for (let i = 0; i < outlets; i++) {
-    const [source] = await db.insert(sources).values({ name: `S${++counter}`, domain: `${counter}.test`, rssUrls: [] }).returning();
+    const [source] = await db
+      .insert(sources)
+      .values({ name: `S${++counter}`, domain: `${counter}.test`, rssUrls: [] })
+      .returning();
     await db.insert(articles).values({
-      sourceId: source!.id, url: `https://n.test/${counter}`, canonicalUrl: `https://n.test/${counter}`, title: "t", lede: "l",
-      contentHash: `h${counter}`, publishedAt: at, eventId: event!.id, status: "assigned",
+      sourceId: source!.id,
+      url: `https://n.test/${counter}`,
+      canonicalUrl: `https://n.test/${counter}`,
+      title: "t",
+      lede: "l",
+      contentHash: `h${counter}`,
+      publishedAt: at,
+      eventId: event!.id,
+      status: "assigned",
     });
   }
   return event!;
 }
 
 // A valid answer for whatever pool the prompt lists: each question asks card i, whose answer is "Pune".
-function answerFor(count = QUIZ_QUESTIONS) {
+function answerFor(count = QUIZ_QUESTIONS, offset = 0) {
   return {
-    questions: Array.from({ length: count }, (_, card) => ({ card, question: "Where?", options: ["Delhi", "Pune", "Agra", "Goa"], answer: 1 })),
+    questions: Array.from({ length: count }, (_, card) => ({
+      card,
+      question: `Which council approved the transport change ${String.fromCharCode(65 + offset + card)}?`,
+      subject: ["courts", "policy", "economy"][(card + offset) % 3]!,
+      topic: "Bus fares",
+      sentences: [0],
+      impact: 2,
+      durability: 2,
+      insight: 2,
+      options: ["Delhi", "Pune", "Agra", "Goa"],
+      answer: 1,
+    })),
   };
 }
 
@@ -81,7 +109,7 @@ describe("writeDailyQuiz", () => {
 
   it("retries once with the errors, then gives up", async () => {
     for (let i = 0; i < QUIZ_QUESTIONS; i++) await addCard(1);
-    gemini.askJson.mockResolvedValueOnce(answerFor(2)).mockResolvedValueOnce(answerFor());
+    gemini.askJson.mockResolvedValueOnce(answerFor(2)).mockResolvedValueOnce(answerFor(3, 2));
     expect(await writeDailyQuiz(db, gemini)).toBe("written");
     expect(gemini.askJson.mock.calls[1]![0]).toBe("validate_retry");
     expect(gemini.askJson.mock.calls[1]![1]).toMatch(/rejected/);

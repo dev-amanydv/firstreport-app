@@ -154,6 +154,9 @@ export const saveRequestSchema = z.object({
 
 // Daily quiz. The same for every reader, answers included: scores stay on the phone, so there is nothing to cheat.
 export const quizQuestionSchema = z.object({
+  topic: z.string().optional(),
+  reviewTitle: z.string().optional(),
+  explanation: z.string().optional(),
   // The card the question comes from, so the app can open it after the answer.
   eventId: z.uuid(),
   question: z.string(),

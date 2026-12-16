@@ -248,7 +248,7 @@ export const savedEvents = pgTable(
 );
 
 // The daily quiz, one row per IST day. `questions` is the payload served by /v1/quiz/today.
-export type QuizQuestionRow = { eventId: string; question: string; options: string[]; answerIndex: number };
+export type QuizQuestionRow = { reviewTitle?: string; topic?: string; explanation?: string; eventId: string; question: string; options: string[]; answerIndex: number };
 export const quizzes = pgTable("quizzes", {
   id: id(),
   quizDate: date("quiz_date", { mode: "string" }).notNull().unique(),

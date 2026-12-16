@@ -11,7 +11,13 @@ const cards: QuizSource[] = Array.from({ length: 6 }, (_, i) => ({
 
 const good = (card: number): RawQuestion => ({
   card,
-  question: "Where were the people arrested?",
+  question: `Which municipality was affected by protest number ${card}?`,
+  subject: ["policy", "courts", "economy"][card % 3]!,
+  topic: "Protests",
+  impact: 2,
+  durability: 2,
+  insight: 1,
+  sentences: [0],
   options: ["Mumbai", "Pune", "Nagpur", "Nashik"],
   answer: 1,
 });
@@ -39,7 +45,14 @@ describe("validateQuiz", () => {
   it("passes a good quiz and maps cards to Event ids", () => {
     const { errors, questions } = validateQuiz(quiz(), cards);
     expect(errors).toEqual([]);
-    expect(questions[2]).toEqual({ eventId: cards[2]!.id, question: "Where were the people arrested?", options: ["Mumbai", "Pune", "Nagpur", "Nashik"], answerIndex: 1 });
+    expect(questions[2]).toEqual({
+      topic: "Protests",
+      explanation: cards[2]!.neutral,
+      eventId: cards[2]!.id,
+      question: good(2).question,
+      options: ["Mumbai", "Pune", "Nagpur", "Nashik"],
+      answerIndex: 1,
+    });
   });
 
   it("rejects the wrong number of questions, unknown or repeated cards", () => {
@@ -50,6 +63,58 @@ describe("validateQuiz", () => {
     const unknown = quiz();
     unknown[0] = { ...good(0), card: 99 };
     expect(validateQuiz(unknown, cards).errors.join()).toMatch(/not one of the numbered cards/);
+  });
+
+  it("filters trivia, weak stories, invented details and invalid evidence even with high ratings", () => {
+    for (const patch of [
+      { question: "What specific items did the police seize during the raid?" },
+      { question: "What time did the outage begin?" },
+      { question: "Until when did the outage last?" },
+      { options: ["11:05 am", "Pune", "Nagpur", "Nashik"] },
+      { impact: 1 },
+      { insight: 0 },
+      { sentences: [1] },
+      { sentences: [0, 2] },
+      { question: "What changed for 94 people?" },
+      { options: ["11", "12", "13", "14"] },
+    ]) {
+      const bad = [{ ...good(0), ...patch }, ...quiz().slice(1)];
+      expect(validateQuiz(bad, cards).questions).toHaveLength(4);
+      expect(validateQuiz([...bad, good(5)], cards).errors).toEqual([]);
+    }
+  });
+
+  it("accepts an eligibility threshold in context and copies the selected passage only", () => {
+    const explanation = "Students under 18 now qualify for free bus transfers across the city.";
+    const travel = { ...cards[0]!, neutral: "The city announced the change at 11:05 am. " + explanation };
+    const question = {
+      ...good(0),
+      question: "What is available to students under 18?",
+      topic: "Student travel",
+      options: ["Free bus transfers", "Free metro rides", "Discounted passes", "Free rail travel"],
+      answer: 0,
+      sentences: [1],
+    };
+    expect(validateQuiz([question], [travel]).questions[0]?.explanation).toBe(explanation);
+    expect(validateQuiz([{ ...question, sentences: [0, 1] }], [travel]).questions).toEqual([]);
+  });
+
+  it("keeps concise review headlines and drops redundant or unsupported ones", () => {
+    const title = "Why the transfer is free";
+    const withTitle = (reviewTitle: string) => validateQuiz([{ ...good(0), reviewTitle }], cards).questions[0]?.reviewTitle;
+    expect(withTitle(title)).toBe(title);
+    expect(withTitle(good(0).topic)).toBeUndefined();
+    expect(withTitle("The 2040 deadline")).toBeUndefined();
+  });
+
+  it("limits each subject to two and avoids recent lessons", () => {
+    expect(
+      validateQuiz(
+        quiz().map((q) => ({ ...q, subject: "policy" })),
+        cards,
+      ).questions,
+    ).toHaveLength(2);
+    expect(validateQuiz(quiz(), cards, [good(2).question]).questions).toHaveLength(4);
   });
 
   it("rejects bad options and answers", () => {
@@ -70,6 +135,6 @@ describe("validateQuiz", () => {
 describe("parseQuiz", () => {
   it("throws on a malformed answer and fills gaps with invalid values", () => {
     expect(() => parseQuiz({ nope: 1 })).toThrow();
-    expect(parseQuiz({ questions: [{ question: " Q? " }] })).toEqual([{ card: -1, question: "Q?", options: [], answer: -1 }]);
+    expect(parseQuiz({ questions: [{ question: " Q? " }] })).toMatchObject([{ card: -1, question: "Q?", options: [], answer: -1 }]);
   });
 });
