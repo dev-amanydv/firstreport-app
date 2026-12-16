@@ -1,0 +1,74 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FirstReport · Review options</title>
+<style>
+@font-face{font-family:News;src:url(../../../apps/mobile/assets/fonts/Newsreader-Headline-600.ttf)}
+*{box-sizing:border-box}body{margin:0;background:#e3e0da;color:#17140f;font:16px/1.4 -apple-system,BlinkMacSystemFont,Arial,sans-serif}
+main{display:flex;flex-wrap:wrap;justify-content:center;gap:34px;padding:30px 0 36px}article{width:min(360px,100vw)}
+h1,h2,h3,p{margin:0}h1{font:26px/1.2 News;letter-spacing:-.8px;margin-bottom:5px}article>p{font-size:14px;color:#514c44;margin-bottom:21px}h1,article>p{padding-left:6px}
+section{height:740px;overflow:auto;scrollbar-width:none;border-radius:24px;background:#faf8f4;position:relative;box-shadow:0 1px 3px #201b1310}
+section::-webkit-scrollbar{display:none}header,.spread,.row,.bar,.group,.nav{display:flex;align-items:center;justify-content:space-between}
+header{height:53px;padding:0 22px;font-weight:600;font-size:16px;position:sticky;top:0;z-index:1;background:#faf8f4}
+header small{font-weight:400;font-size:13px;width:46px;text-align:right}header>span{width:46px;display:flex}
+.city{height:65px;background:url(../../../apps/mobile/assets/images/quiz-city.png) center bottom/100% auto no-repeat}
+.share{margin:17px 21px 0;color:white;background:#17140f;border-radius:14px;text-align:center;font-weight:600;font-size:16px;line-height:49px}
+.wrap{padding:0 21px 30px}.spread{margin:35px 0 19px;align-items:baseline}h2{font:29px/1.1 News;letter-spacing:-.8px}
+button,summary{cursor:pointer;color:inherit;background:none;padding:0;border:0;font:inherit;text-align:left;list-style:none}summary::-webkit-details-marker{display:none}
+button:active,summary:active{opacity:.58}button:focus-visible,summary:focus-visible{outline:2px solid #ba391d;outline-offset:2px}
+svg{display:block;flex:none}.meta,.group,.topic,.counter{color:#655f55;font-size:14px;font-weight:500}
+.group{margin:25px 2px 10px;font-weight:600}.group>span{font-weight:400}.group:first-of-type{margin-top:0}
+.list{background:white;border-radius:17px;padding:0 16px}.list details+details{border-top:1px solid #e8e5df}
+.row{min-height:62px;font-size:16px;line-height:1.3;font-weight:500;letter-spacing:-.2px;gap:12px}.row span{flex:1}
+summary>svg:last-child,.open>svg:last-child{color:#766f64}
+details[open]>summary>svg:last-child{transform:rotate(90deg)}
+.detail{padding:0 0 18px;font-size:15px;color:#474139;line-height:1.5}
+.detail b{display:block;color:#17140f;margin-bottom:6px;font-weight:600}.detail p+p{margin-top:10px}
+.B .spread{margin-bottom:4px}.take{border-bottom:1px solid #dcd7ce}.take summary{padding:18px 0 19px;display:flex;gap:13px;align-items:center}
+.take summary>div{flex:1}.take h3{font:21px/1.15 News;letter-spacing:-.35px;margin-top:7px}
+.topic{font-size:13px;display:flex;gap:9px;align-items:center}.num{font-variant-numeric:tabular-nums;font-weight:600;color:#ad381c}
+.more{display:flex;gap:9px;align-items:center;font-weight:500;font-size:15px;padding:19px 0;width:100%}.more span{flex:1}
+.C .spread{margin-bottom:20px}.sheet{padding:21px 20px 16px;border-radius:19px;background:white}
+.C h3{font:26px/1.14 News;letter-spacing:-.65px;margin:16px 0 12px}
+.C .sheet p{font-size:16px;color:#49433c;line-height:1.48}
+.open{display:flex;align-items:center;gap:5px;font-weight:550;font-size:14px;min-height:43px}
+.C .bar{border-top:1px solid #e6e2db;margin-top:15px;padding-top:13px}
+.nav{gap:11px}.nav button{background:#f1efe9;display:grid;place-items:center;border-radius:50%;width:42px;height:42px}.nav button:last-child{color:white;background:#17140f}
+.nav button:disabled{opacity:.38;cursor:default}.C .counter{font-variant-numeric:tabular-nums}
+.C .more{justify-content:center;padding-top:24px}.C .more span{flex:0 0 auto}
+.C .sheet details{margin-top:11px}.C .sheet .detail{padding:4px 0;font-size:15px}.C .sheet .detail p{font-size:15px}
+@media(max-width:740px){main{gap:44px}section{height:auto;min-height:730px}header{position:static}}
+</style>
+<main></main>
+<script>
+const data=[
+["NGO registration","The tax department used a rule that no longer applied.","Why did the tribunal overturn the cancellation of the NGO’s registration?","The department relied on Section 12AA, which had ceased to apply.","The department cited Section 12AA to cancel an NGO’s registration. That provision no longer applied."],
+["Consent and the law","Friendship does not give someone the right to use force.","What did the Allahabad High Court clarify about prior acquaintance?","Knowing someone does not give a person the right to use physical force against them.","The Allahabad High Court clarified that knowing someone or being friends does not give a person the right to use physical force against them."],
+["India–US trade","India kept protections for dairy and agriculture.","Which sectors did the interim trade agreement protect?","Dairy and agriculture remained protected. Textiles, gems and jewellery were among the sectors given preferential market access.","The interim agreement gives sectors such as textiles and jewellery preferential market access while protecting dairy and agriculture."],
+["Uniform Civil Code","Rajasthan’s bill covers more than marriage and divorce.","Which areas of personal law does Rajasthan’s bill cover?","The bill covers marriage, divorce, inheritance and live-in relationships.","Rajasthan’s assembly passed a bill covering marriage, divorce, inheritance and live-in relationships."],
+["Bihar school holidays","Bihar wants schools to follow a common weekly schedule.","Why is Bihar changing the weekly holiday for Urdu-medium schools?","The education department cited administrative uniformity.","The weekly holiday for Urdu-medium schools is set to move from Friday to Sunday to align school schedules."]];
+const icon=(d,size=18)=>'<svg aria-hidden="true" width="'+size+'" height="'+size+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="'+d+'"/></svg>'
+const arrow=icon('M9 5l7 7-7 7',16),check=icon('M4 12l5 5L20 6',17),back=icon('M15 5l-7 7 7 7',20)
+const intro='<header><span>'+back+'</span>Daily quiz<small>15 Dec</small></header><div class="city"></div><div class="share">Share result</div>'
+const detail=i=>'<div class="detail"><b>'+data[i][2]+'</b>'+data[i][3]+'</div>'
+const rows=(ids)=>'<div class="list">'+ids.map(i=>'<details><summary class="row">'+(i>2?check:'')+'<span>'+data[i][0]+'</span>'+arrow+'</summary>'+detail(i)+'</details>').join('')+'</div>'
+const correct='<details><summary class="more">'+check+'<span>2 correct answers</span>'+arrow+'</summary>'+rows([3,4])+'</details>'
+const title=(name,extra='')=>'<div class="spread"><h2>'+name+'</h2><span class="meta">'+extra+'</span></div>'
+const samples=[
+['A','Topic list','Choose what to open.',title('Your review')+'<div class="group">To revisit<span>3</span></div>'+rows([0,1,2])+'<div class="group">Correct<span>2</span></div>'+rows([3,4])],
+['B','Three takeaways','Learn something at a glance.',title('Three to remember')+data.slice(0,3).map((item,i)=>'<details class="take"><summary><div><div class="topic"><span class="num">0'+(i+1)+'</span>'+item[0]+'</div><h3>'+item[1]+'</h3></div>'+arrow+'</summary>'+detail(i)+'</details>').join('')+correct],
+['C','One at a time','Read at your own pace.',title('Your review','3 to revisit')+'<div class="sheet"><div id="current" aria-live="polite"></div><div class="bar"><span class="counter"></span><div class="nav"><button aria-label="Previous" id="prev">'+icon('M20 12H4m7-7-7 7 7 7',20)+'</button><button aria-label="Next" id="next">'+icon('M4 12h16m-7-7 7 7-7 7',20)+'</button></div></div></div>'+correct]
+]
+document.querySelector('main').innerHTML=samples.map(([id,name,description,content])=>'<article class="'+id+'"><h1>'+id+' &nbsp; '+name+'</h1><p>'+description+'</p><section>'+intro+'<div class="wrap">'+content+'</div></section></article>').join('')
+let page=0
+function show(n){
+page=Math.max(0,Math.min(n,2))
+const [topic,,,,context]=data[page]
+const headline=['Why the tribunal reversed the cancellation','What the court said about consent','Which sectors stayed protected?'][page]
+document.querySelector('#current').innerHTML='<div class="topic">'+topic+'</div><h3>'+headline+'</h3><p>'+context+'</p><details><summary class="open">Review question '+arrow+'</summary>'+detail(page)+'</details>'
+document.querySelector('.counter').textContent=(page+1)+' of 3'
+document.querySelector('#prev').disabled=page===0
+document.querySelector('#next').disabled=page===2
+}
+show(0)
+document.querySelector('#prev').onclick=()=>show(page-1)
+document.querySelector('#next').onclick=()=>show(page+1)
+</script></html>

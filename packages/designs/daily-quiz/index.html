@@ -1,0 +1,82 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FirstReport · Daily quiz study</title>
+<style>
+@font-face{font-family:News;src:url(../../../apps/mobile/assets/fonts/Newsreader-Headline-600.ttf)}
+*{box-sizing:border-box}body{margin:0;background:#dedbd4;color:#17140f;font:16px -apple-system,BlinkMacSystemFont,Arial,sans-serif}main{display:flex;gap:32px;justify-content:center;flex-wrap:wrap;padding:32px 0}article{width:370px}h3{font:500 15px -apple-system,Arial;margin:0 0 15px;color:#514b43}
+section{background:#faf8f4;border-radius:26px;overflow:hidden;height:824px;padding:0 22px;position:relative}header,footer,.line,aside{display:flex;align-items:center;justify-content:space-between}header{height:68px;font-weight:600}header b{font:30px Arial;width:24px}small,.quiet{color:#655e55;font-size:14px}h1,h2,p{margin:0}h2{font:28px/1.1 News;letter-spacing:-.6px;margin:24px 0}p{line-height:1.42;color:#413a32}nav{display:flex;gap:5px;margin-bottom:24px}nav i{flex:1;height:3px;background:#d9d4cb}nav i:nth-child(-n+2){background:#17140f}nav i:nth-child(3){background:#d2401e}
+.option{display:flex;align-items:center;gap:13px;border:1px solid #ded9d0;border-radius:14px;height:52px;margin:9px 0;font-weight:500}
+.option b{width:36px;text-align:right;color:#655e55}.right,.right b{color:#18633f;background:#e8f1e9;border-color:#86aa94}.wrong,.wrong b{color:#993529;background:#f9ece7;border-color:#d6a297}
+.why{margin:26px 0 7px;font-weight:650}.link{display:block;font-weight:550;font-size:15px;text-decoration:underline;text-underline-offset:4px;margin-top:14px}
+.action{background:#17140f;color:white;font-weight:600;text-align:center;padding:15px;border-radius:15px}
+.bottom{position:absolute;bottom:24px;left:22px;right:22px}
+.hero{display:flex;align-items:center;gap:10px;font:116px/.96 News;letter-spacing:-6px;margin-top:14px}.hero em{font:46px News;color:#655e55;letter-spacing:-2px}
+.sky{display:block;width:calc(100% + 44px);margin:-20px -22px 18px}
+.review{border-top:1px solid #d8d3ca;padding:15px 0;font-weight:600}.review p{font-weight:400;margin:7px 0;font-size:15px}.review span{float:right;color:#655e55}.result h2{font-size:25px;margin:26px 0 12px}
+.cover{position:relative;background:#faf8f4;width:360px;height:450px;padding:21px;color:#17140f;overflow:hidden}
+.cover img{width:126px;display:block}.cover .line{border-bottom:1.5px solid;margin-bottom:22px;padding-bottom:12px}.cover h1{font:36px News;letter-spacing:-1.5px}.cover .hero{font-size:138px;margin-top:12px;justify-content:center}.cover .hero em{font-size:62px}
+.cover .sky{position:absolute;bottom:40px;left:0;width:100%;margin:0}footer{position:absolute;bottom:0;left:0;width:100%;height:41px;padding:0 20px;background:#17140f;color:#faf8f4;font-size:13px}footer strong{font-weight:550}
+aside{margin-top:20px;width:360px;font-size:14px;color:#544d44}
+body:has(#print:target) main{padding:0;display:block}body:has(#print:target) :is(article:not(:last-child),h3,aside){display:none}
+@media(max-width:380px){main{zoom:.86}}
+</style>
+<svg width="0" height="0" style="position:absolute" xmlns="http://www.w3.org/2000/svg">
+<defs>
+<pattern id="windows" width="8" height="9" patternUnits="userSpaceOnUse"><path stroke="#faf8f4" stroke-width="2" d="M3 2v4"/></pattern>
+<pattern id="rail" width="6" height="5" patternUnits="userSpaceOnUse"><path stroke="#17140f" d="M0 1h6M2 0v5"/></pattern>
+<pattern id="hatch" width="4" height="4" patternUnits="userSpaceOnUse"><path stroke="#faf8f4" stroke-width=".65" d="M0 4l4-4"/></pattern>
+<g id="coach" stroke="#17140f" fill="#faf8f4"><rect width="57" height="13" rx="2"/><path d="M0 10h57M4 4h9m4 0h9m4 0h9m4 0h9" stroke-width="3"/></g>
+<g id="arch"><path fill="#17140f" d="M0 0h46v46h-5V28a18 18 0 0 0-36 0v18H0z"/><path d="M2 42V28a21 21 0 0 1 42 0v14" stroke="#faf8f4" fill="none" stroke-width=".65"/></g>
+<symbol id="city" viewBox="0 0 360 165">
+<circle cx="264" cy="79" r="66" fill="#d2401e"/>
+<path stroke="#17140f" stroke-width="1.6" fill="none" d="M135 51q6-1 10 4 2-6 9-7m7-10q5 0 7 4 2-5 7-6m-7 22q4-1 7 3 1-4 6-5"/>
+<path fill="#bdb6a8" d="M0 78h29V60h17v26h34V55h16V42h3V26h1v16h4v13h4v34h14V76h22v21h42V82h9V69h17v35h69V90h19V72h8V58h13v19h6V46h19v20h14v99H0z"/>
+<path fill="#17140f" d="M0 49h17v14h6v31h6V77h24v29h18V91h14v17h34V93h11v14h32v-9h14v10h151V86h18V65h15v100H0z"/>
+<path fill="url(#windows)" d="M0 53h14v45H0zm33 28h16v28H33zm315-11h12v45h-12z"/>
+<g fill="#17140f"><path d="M47 104V73h7v-8h5v-5h32v5h4v8h6v31zM59 58q0-11 16-18 15 7 15 18zM73 42l2-17 2 17z"/>
+<path stroke="#faf8f4" stroke-width="2" d="M58 59h33M53 68h44M47 75h55M56 79v13m6-13v13m6-13v13m6-13v13m6-13v13m6-13v13m6-13v13"/></g>
+<path fill="#faf8f4" d="M0 118h360v47H0z"/><path fill="url(#rail)" d="M0 109h360v6H0z"/>
+<g transform="translate(0 96)"><use href="#coach" x="-25"/><use href="#coach" x="33"/><use href="#coach" x="91"/><use href="#coach" x="149"/><use href="#coach" x="207"/>
+<path d="M265 13V0h37q7 0 19 11v2z" fill="#faf8f4" stroke="#17140f"/><path stroke="#17140f" stroke-width="3" d="M269 4h10m4 0h10m5 0h11m-44 6h54"/></g>
+<path fill="#17140f" d="M0 114h360v6H0z"/><path stroke="#faf8f4" d="M0 116h360"/>
+<g transform="translate(-4 119)"><use href="#arch"/><use href="#arch" x="46"/><use href="#arch" x="92"/><use href="#arch" x="138"/><use href="#arch" x="184"/><use href="#arch" x="230"/><use href="#arch" x="276"/><use href="#arch" x="322"/></g>
+<path fill="#17140f" d="M0 146l45 8 25-3 23 5 62-8 45 9 61-7 55 5 44-12v22H0z"/><path fill="url(#hatch)" d="M0 149l67 11 58-3-82 8H0zm226 12 134-13v4z"/>
+</symbol></defs></svg>
+<main>
+<article><h3>01 &nbsp; After an answer</h3>
+<section>
+<header><b>‹</b>Daily quiz<small>3 of 5</small></header>
+<nav><i></i><i></i><i></i><i></i><i></i></nav>
+<small>Transport</small>
+<h2>What does the city’s new single bus ticket include?</h2>
+<div class="option"><b>A</b>A return trip that evening</div>
+<div class="option wrong"><b>×</b>A connecting metro ride</div>
+<div class="option right"><b>✓</b>A bus transfer within an hour</div>
+<div class="option"><b>D</b>A ride the next morning</div>
+<div class="why">Why transfers cost less</div>
+<p>The first fare now covers a second bus within an hour. Riders who need two buses to get to work used to pay twice.</p>
+<div class="link">Read the story</div>
+<div class="action bottom">Next question</div>
+</section></article>
+<article><h3>02 &nbsp; The result</h3>
+<section class="result">
+<header><b>‹</b>Daily quiz<small>15 Dec</small></header>
+<div class="hero">4 <em>out of 5</em></div>
+<svg class="sky" viewBox="0 0 360 165"><use href="#city"/></svg>
+<div class="action">Share result</div>
+<h2>Your review</h2>
+<div class="review"><span>−</span>Bus fares · Missed<p>One fare covers two buses if you change within an hour. Metro rides still need a separate ticket.</p><div class="link">Read the story</div></div>
+<div class="review"><span>+</span>✓ &nbsp; Rooftop solar</div>
+<div class="review"><span>+</span>✓ &nbsp; River restoration</div>
+<div class="review"><span>+</span>✓ &nbsp; Satellite mapping</div>
+<div class="review"><span>+</span>✓ &nbsp; Election rules</div>
+</section></article>
+<article id="print"><h3>03 &nbsp; Shared image</h3>
+<div class="cover">
+<div class="line"><img src="../../../apps/mobile/assets/images/splash-logo.png" alt="FirstReport"><small>15 December 2026</small></div>
+<h1 style="text-align:center">Daily quiz</h1>
+<div class="hero">4 <em>out of 5</em></div>
+<svg class="sky" viewBox="0 0 360 165"><use href="#city"/></svg>
+<footer><strong>How would you score?</strong>firstreport.in</footer>
+</div>
+<aside>Illustrative stories and scores</aside>
+</article></main>
