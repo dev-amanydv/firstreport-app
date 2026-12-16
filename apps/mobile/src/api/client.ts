@@ -171,7 +171,7 @@ export function useSearch(q: string) {
   });
 }
 
-// Today's quiz (or yesterday's until 07:00 IST). null when there is none.
+// Latest available edition from today or yesterday (IST), or null if neither qualified.
 export function useQuiz() {
   return useQuery({ queryKey: ["quiz"], queryFn: () => getOrNull("/v1/quiz/today", quizSchema), staleTime: 10 * 60_000 });
 }

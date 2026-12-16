@@ -21,6 +21,9 @@ import { loadTourDue } from "../src/tour";
 import { dark, fonts } from "../src/theme/tokens";
 import { loadAppearance, usePalette } from "../src/theme/useTheme";
 
+// Keep the tabs underneath deep links so Android Back and swipe-back have a destination.
+export const unstable_settings = { anchor: "(tabs)" };
+
 void SplashScreen.preventAutoHideAsync();
 // Read while the fonts load, so the first card already knows whether to hint.
 void loadHintCount();

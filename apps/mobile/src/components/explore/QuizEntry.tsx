@@ -1,7 +1,7 @@
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { router } from "expo-router";
 import { useQuiz } from "../../api/client";
-import { isFinished, quizDateLabel, score } from "../../lib/quiz";
+import { isFinished, quizDateLabel, quizEntryLine } from "../../lib/quiz";
 import { useQuizAnswers } from "../../quiz";
 import { metrics, type Palette, sans } from "../../theme/tokens";
 import { ChevronIcon, QuizIcon } from "../icons";
@@ -12,13 +12,8 @@ export function QuizEntry({ palette }: { palette: Palette }) {
   const answers = useQuizAnswers(quiz.data?.date);
   if (!quiz.data) return null;
 
-  const total = quiz.data.questions.length;
   const played = isFinished(quiz.data, answers);
-  const line = played
-    ? `You scored ${score(quiz.data, answers)}/${total} · See your result`
-    : answers.length
-      ? `${total - answers.length} questions left`
-      : `${total} questions on the day's news · about a minute`;
+  const line = quizEntryLine(quiz.data, answers);
 
   return (
     <Pressable
@@ -27,12 +22,12 @@ export function QuizEntry({ palette }: { palette: Palette }) {
       accessibilityLabel={`Daily quiz, ${quizDateLabel(quiz.data.date)}. ${line}`}
       style={({ pressed }) => [styles.card, { backgroundColor: palette.card }, pressed && { opacity: 0.6 }]}
     >
-      <View style={[styles.icon, { backgroundColor: played ? palette.actionPill : palette.neutral }]}>
-        <QuizIcon color={played ? palette.ink : palette.onNeutral} size={24} />
+      <View style={[styles.icon, { backgroundColor: played ? palette.actionPill : palette.ink }]}>
+        <QuizIcon color={played ? palette.ink : palette.canvas} size={24} />
       </View>
       <View style={styles.text}>
         <Text style={[styles.title, { color: palette.ink }]}>Daily quiz · {quizDateLabel(quiz.data.date)}</Text>
-        <Text style={[styles.line, { color: palette.muted }]}>{line}</Text>
+        <Text style={[styles.line, { color: palette.body }]}>{line}</Text>
       </View>
       <ChevronIcon color={palette.muted} />
     </Pressable>

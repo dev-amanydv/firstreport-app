@@ -2,7 +2,7 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import { router } from "expo-router";
 import { CATEGORY_SHORT_LABELS, FEED_PROGRESS_WINDOW_HOURS } from "@fr/shared";
 import { useQuiz } from "../api/client";
-import { isFinished, score } from "../lib/quiz";
+import { isFinished, quizDateLabel, quizEntryLine } from "../lib/quiz";
 import { useQuizAnswers } from "../quiz";
 import { fonts, metrics, type Palette, sans } from "../theme/tokens";
 import type { FeedCategory } from "./CategoryStrip";
@@ -47,7 +47,7 @@ export function FinishCard({ palette, category, total, more }: Props) {
             ]}
           >
             <Text style={[styles.buttonText, { color: played ? palette.ink : palette.canvas }]}>
-              {played ? `Quiz: ${score(quiz.data, answers)}/${quiz.data.questions.length} · See result` : "Test yourself: today's quiz"}
+              Quiz · {quizDateLabel(quiz.data.date)} · {quizEntryLine(quiz.data, answers)}
             </Text>
           </Pressable>
         ) : null}
@@ -65,6 +65,6 @@ const styles = StyleSheet.create({
   line: { ...sans.regular, fontSize: 15, lineHeight: 22, textAlign: "center", marginTop: 8 },
   badge: { alignSelf: "stretch", marginTop: 24 },
   button: { alignSelf: "stretch", marginTop: 12, borderRadius: 12, paddingVertical: 15, alignItems: "center" },
-  buttonText: { ...sans.semibold, fontSize: 16 },
+  buttonText: { ...sans.semibold, fontSize: 16, textAlign: "center", paddingHorizontal: 12 },
   more: { position: "absolute", bottom: 20, alignSelf: "center", ...sans.medium, fontSize: 13 },
 });

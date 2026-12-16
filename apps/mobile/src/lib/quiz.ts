@@ -21,7 +21,7 @@ export function quizDateLabel(date: string) {
 // Wordle-style: the score and one square per question, no spoilers.
 export function shareResult(quiz: Quiz, answers: number[]) {
   const squares = quiz.questions.map((question, i) => (answers[i] === question.answerIndex ? "🟩" : "🟥")).join("");
-  return `FirstReport Daily Quiz · ${quizDateLabel(quiz.date)}\n${score(quiz, answers)}/${quiz.questions.length} ${squares}\n\nHow well do you know today's news? ${APP_LINK}`;
+  return `FirstReport Daily Quiz · ${quizDateLabel(quiz.date)}\n${score(quiz, answers)}/${quiz.questions.length} ${squares}\n\nHow would you score? ${APP_LINK}`;
 }
 
 export function withAnswer(all: QuizAnswers, date: string, index: number, answer: number): QuizAnswers {
@@ -45,4 +45,25 @@ export function parseAnswers(raw: string | null): QuizAnswers {
   } catch {
     return {};
   }
+}
+
+export function editionDate(date: string) {
+  const [year, month, day] = date.split("-");
+  const months = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+  return `${Number(day)} ${months[Number(month) - 1]} ${year}`;
+}
+
+export function reviewGroups(quiz: Quiz, answers: number[]) {
+  const rows = quiz.questions.map((q, index) => ({ q, index }));
+  return {
+    missed: rows.filter(({ q, index }) => q.answerIndex !== answers[index]),
+    correct: rows.filter(({ q, index }) => q.answerIndex === answers[index]),
+  };
+}
+
+export function quizEntryLine(quiz: Quiz, answers: number[]) {
+  const total = quiz.questions.length;
+  if (isFinished(quiz, answers)) return `${score(quiz, answers)}/${total} · See result`;
+  const left = total - answers.length;
+  return answers.length ? `${left} question${left === 1 ? "" : "s"} left` : `${total} questions · about 2 min`;
 }

@@ -1,226 +1,271 @@
-import { Fragment, useState } from "react";
-import { ActivityIndicator, Pressable, ScrollView, Share, StyleSheet, Text, View } from "react-native";
+import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  AccessibilityInfo,
+  ActivityIndicator,
+  type ScrollViewInstance,
+  type HostInstance,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useReducedMotion } from "react-native-reanimated";
 import { router } from "expo-router";
 import type { Quiz } from "@fr/shared";
 import { useQuiz } from "../src/api/client";
-import { BackIcon, CheckIcon, CloseIcon, ShareIcon } from "../src/components/icons";
+import { BackIcon, CheckIcon, CloseIcon } from "../src/components/icons";
+import { QuizReview, StoryLink } from "../src/components/QuizReview";
+import { QuizCover, QuizScore } from "../src/components/QuizCover";
 import { SheetMessage } from "../src/components/Sheet";
-import { StreakBadge } from "../src/components/StreakBadge";
-import { isFinished, quizDateLabel, score, shareResult } from "../src/lib/quiz";
-import { answerQuestion, useQuizAnswers } from "../src/quiz";
+import { isFinished, quizDateLabel, score } from "../src/lib/quiz";
+import { answerQuestion, loadQuizAnswers, useQuizAnswers } from "../src/quiz";
 import { recordQuizDone } from "../src/streak";
-import { fonts, metrics, type Palette, sans } from "../src/theme/tokens";
+import { fonts, type Palette, sans } from "../src/theme/tokens";
 import { usePalette } from "../src/theme/useTheme";
 
-const openEvent = (id: string) => router.push({ pathname: "/event/[id]", params: { id } });
-
-// The daily quiz: one question at a time, the answer shown at once with a link to its story, then the score.
-// A played quiz opens on its result.
 export default function QuizScreen() {
   const palette = usePalette();
   const insets = useSafeAreaInsets();
-  const quiz = useQuiz();
-
-  let content;
-  if (quiz.isPending) content = <ActivityIndicator style={styles.loading} color={palette.muted} />;
-  else if (quiz.isError)
-    content = <SheetMessage palette={palette} text="Couldn't load the quiz." action={{ label: "Try again", onPress: () => void quiz.refetch() }} />;
-  else if (!quiz.data) content = <SheetMessage palette={palette} text="Today's quiz isn't out yet. It comes out every morning at 7." />;
-  else content = <Play palette={palette} quiz={quiz.data} />;
+  const query = useQuiz();
+  // Pin the edition across background refreshes, including the 07:00 rollover.
+  const [edition, setEdition] = useState<Quiz>();
+  useEffect(() => {
+    const data = query.data;
+    if (!data || edition) return;
+    let current = true;
+    void loadQuizAnswers().then(() => {
+      if (current) setEdition(data);
+    });
+    return () => {
+      current = false;
+    };
+  }, [query.data, edition]);
 
   return (
-    <View style={[styles.screen, { paddingTop: insets.top, paddingBottom: insets.bottom, backgroundColor: palette.canvas }]}>
-      <Pressable
-        onPress={() => router.back()}
-        accessibilityRole="button"
-        accessibilityLabel="Back"
-        hitSlop={8}
-        style={({ pressed }) => [styles.back, pressed && { opacity: 0.5 }]}
-      >
+    <View style={{ flex: 1, paddingTop: insets.top, paddingBottom: insets.bottom, backgroundColor: palette.canvas }}>
+      {edition ? (
+        <Play palette={palette} quiz={edition} />
+      ) : (
+        <>
+          <Header palette={palette} meta="" />
+          {query.isError ? (
+            <SheetMessage
+              palette={palette}
+              text="Couldn't load the quiz."
+              action={{ label: "Try again", onPress: () => void query.refetch() }}
+            />
+          ) : query.data === null ? (
+            <SheetMessage palette={palette} text="There's no quiz available yet." />
+          ) : (
+            <ActivityIndicator style={{ marginTop: 48 }} color={palette.muted} />
+          )}
+        </>
+      )}
+    </View>
+  );
+}
+
+function Header({ palette, meta }: { palette: Palette; meta: string }) {
+  function goBack() {
+    if (router.canGoBack()) router.back();
+    else router.replace("/");
+  }
+
+  return (
+    <View style={s.header}>
+      <Pressable onPress={goBack} accessibilityRole="button" accessibilityLabel="Back" style={s.back}>
         <BackIcon color={palette.ink} />
       </Pressable>
-      <View style={styles.head}>
-        <Text style={[styles.title, { color: palette.ink }]} accessibilityRole="header">
-          Daily quiz
-        </Text>
-        {quiz.data ? (
-          <Text style={[styles.meta, { color: palette.muted }]}>
-            {quizDateLabel(quiz.data.date)} · {quiz.data.questions.length} questions on the day's news
-          </Text>
-        ) : null}
-      </View>
-      {content}
+      <Text accessibilityRole="header" style={[s.title, { color: palette.ink }]}>
+        Daily quiz
+      </Text>
+      <Text style={[s.meta, { color: palette.body }]}>{meta}</Text>
     </View>
+  );
+}
+
+function Action({ label, onPress, palette, busy }: { label: string; onPress: () => void; palette: Palette; busy?: boolean }) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      disabled={busy}
+      accessibilityState={{ busy: !!busy }}
+      onPress={onPress}
+      style={({ pressed }) => [s.action, { backgroundColor: palette.ink, opacity: pressed || busy ? 0.7 : 1 }]}
+    >
+      <Text style={[s.buttonText, { color: palette.canvas }]}>{label}</Text>
+    </Pressable>
   );
 }
 
 function Play({ palette, quiz }: { palette: Palette; quiz: Quiz }) {
   const answers = useQuizAnswers(quiz.date);
   const total = quiz.questions.length;
-  // The question on screen. Starts at the first unanswered one; a finished quiz opens on its result.
-  const [showing, setShowing] = useState<number | "result">(() => (isFinished(quiz, answers) ? "result" : answers.length));
+  const [index, setIndex] = useState(() => (isFinished(quiz, answers) ? total : answers.length));
+  const locked = useRef(-1);
+  const scroll = useRef<ScrollViewInstance>(null);
+  if (index >= total) return <Result palette={palette} quiz={quiz} answers={answers} />;
 
-  if (showing === "result") return <Result palette={palette} quiz={quiz} answers={answers} />;
-
-  const question = quiz.questions[showing]!;
-  const chosen = answers[showing];
+  const q = quiz.questions[index]!;
+  const chosen = answers[index];
   const answered = chosen !== undefined;
-  const last = showing === total - 1;
-
-  const choose = (option: number) => {
-    if (answered) return;
-    answerQuestion(quiz.date, showing, option);
-    if (last) void recordQuizDone();
-  };
+  function choose(option: number) {
+    if (answered || locked.current === index) return;
+    locked.current = index;
+    answerQuestion(quiz.date, index, option);
+    if (index === total - 1) void recordQuizDone();
+    AccessibilityInfo.announceForAccessibility(
+      [option === q.answerIndex ? "Correct." : "Correct answer.", q.options[q.answerIndex], q.explanation].join(" "),
+    );
+  }
 
   return (
-    <ScrollView contentContainerStyle={styles.content}>
-      <View style={styles.dots} accessible accessibilityLabel={`Question ${showing + 1} of ${total}`}>
-        {quiz.questions.map((q, i) => {
-          const done = answers[i] !== undefined;
-          const color = !done ? palette.hairline : answers[i] === q.answerIndex ? palette.neutral : palette.left;
-          return <View key={i} style={[styles.dot, { backgroundColor: color }, i === showing && !done && { backgroundColor: palette.muted }]} />;
-        })}
+    <>
+      <Header palette={palette} meta={`${index + 1} of ${total}`} />
+      <View style={s.progress}>
+        {quiz.questions.map((item, i) => (
+          <View
+            key={item.eventId}
+            style={{ flex: 1, height: 3, backgroundColor: i === index ? palette.accent : i < index ? palette.ink : palette.hairline }}
+          />
+        ))}
       </View>
-      <Text style={[styles.question, { color: palette.ink }]}>{question.question}</Text>
-
-      <View style={styles.options}>
-        {question.options.map((option, i) => {
-          const right = answered && i === question.answerIndex;
-          const wrong = answered && i === chosen && i !== question.answerIndex;
-          return (
-            <Pressable
-              key={i}
-              onPress={() => choose(i)}
-              disabled={answered}
-              accessibilityRole="button"
-              accessibilityState={{ selected: i === chosen, disabled: answered }}
-              accessibilityLabel={right ? `${option}, correct answer` : wrong ? `${option}, your answer, wrong` : option}
-              style={({ pressed }) => [
-                styles.option,
-                { backgroundColor: palette.card, borderColor: palette.card },
-                right && { backgroundColor: palette.neutral, borderColor: palette.neutral },
-                wrong && { borderColor: palette.left },
-                answered && !right && !wrong && { opacity: 0.55 },
-                pressed && { opacity: 0.7 },
-              ]}
-            >
-              <Text style={[styles.optionText, { color: right ? palette.onNeutral : palette.ink }]}>{option}</Text>
-              {right ? <CheckIcon color={palette.onNeutral} size={20} /> : wrong ? <CloseIcon color={palette.left} size={20} /> : null}
-            </Pressable>
-          );
-        })}
-      </View>
-
-      {answered ? (
-        <View style={styles.after}>
-          <Text style={[styles.verdict, { color: chosen === question.answerIndex ? palette.neutral : palette.left }]}>
-            {chosen === question.answerIndex ? "Correct" : "Not quite"}
-          </Text>
-          <Pressable onPress={() => openEvent(question.eventId)} accessibilityRole="link" hitSlop={10} style={({ pressed }) => pressed && { opacity: 0.5 }}>
-            <Text style={[styles.link, { color: palette.ink, textDecorationColor: palette.muted }]}>Read the story</Text>
-          </Pressable>
-          <Pressable
-            onPress={() => setShowing(last ? "result" : showing + 1)}
-            accessibilityRole="button"
-            style={({ pressed }) => [styles.next, { backgroundColor: palette.ink }, pressed && { opacity: 0.7 }]}
-          >
-            <Text style={[styles.nextText, { color: palette.canvas }]}>{last ? "See your score" : "Next question"}</Text>
-          </Pressable>
+      <ScrollView key={index} ref={scroll} contentContainerStyle={s.page}>
+        <Text style={[s.question, { color: palette.ink }]} accessibilityRole="header">
+          {q.question}
+        </Text>
+        <View style={s.options}>
+          {q.options.map((option, i) => {
+            const right = answered && i === q.answerIndex;
+            const wrong = answered && i === chosen && !right;
+            const tint = right ? palette.neutral : wrong ? palette.left : undefined;
+            return (
+              <Pressable
+                key={i}
+                disabled={answered}
+                onPress={() => choose(i)}
+                accessibilityRole="button"
+                accessibilityState={{ selected: i === chosen, disabled: answered }}
+                accessibilityLabel={right ? `${option}, correct answer` : wrong ? `${option}, your answer, incorrect` : option}
+                style={({ pressed }) => [
+                  s.option,
+                  {
+                    borderColor: tint ?? palette.actionDivider,
+                    backgroundColor: tint ? tint + "12" : pressed ? palette.segment : palette.canvas,
+                  },
+                ]}
+              >
+                <View style={s.letter}>
+                  {right ? (
+                    <CheckIcon color={palette.neutral} size={20} />
+                  ) : wrong ? (
+                    <CloseIcon color={palette.left} size={20} />
+                  ) : (
+                    <Text style={[s.label, { color: palette.body }]}>{String.fromCharCode(65 + i)}</Text>
+                  )}
+                </View>
+                <Text style={[s.optionText, { color: palette.ink }]}>{option}</Text>
+              </Pressable>
+            );
+          })}
         </View>
-      ) : null}
-    </ScrollView>
+        {answered && (
+          <View
+            style={s.explanation}
+            onLayout={({ nativeEvent: { layout } }) => {
+              // Keep the reveal visible when long choices push it below the fold.
+              scroll.current?.measure((_x, _y, _w, height) => {
+                if (height > 0 && layout.y + layout.height > height)
+                  scroll.current?.scrollTo({ y: Math.min(layout.y, layout.y + layout.height - height + 16), animated: false });
+              });
+            }}
+          >
+            <Text style={[s.label, { color: palette.ink }]}>{q.topic ?? (chosen === q.answerIndex ? "Correct" : "Correct answer")}</Text>
+            <Text style={[s.body, { color: palette.body }]}>{q.explanation ?? q.options[q.answerIndex]}</Text>
+            <StoryLink q={q} palette={palette} />
+          </View>
+        )}
+      </ScrollView>
+      {answered && (
+        <View style={s.bottom}>
+          <Action label={index === total - 1 ? "See result" : "Next question"} palette={palette} onPress={() => setIndex(index + 1)} />
+        </View>
+      )}
+    </>
   );
-}
-
-function verdict(points: number, total: number) {
-  if (points === total) return "Perfect. You really know the day's news.";
-  if (points >= total - 2) return "Well read. Check the ones you missed below.";
-  return "The stories below will catch you up.";
 }
 
 function Result({ palette, quiz, answers }: { palette: Palette; quiz: Quiz; answers: number[] }) {
-  const points = score(quiz, answers);
-  const total = quiz.questions.length;
-  const share = () => void Share.share({ message: shareResult(quiz, answers) }).catch(() => {});
+  const scroll = useRef<ScrollViewInstance>(null);
+  const viewport = useRef(0);
+  const offset = useRef(0);
+  const reducedMotion = useReducedMotion();
 
+  // Scroll just enough to reveal newly opened details, keeping the question in context.
+  function reveal(node: HostInstance) {
+    const content = scroll.current?.getInnerViewRef();
+    if (!content) return;
+    node.measureLayout(content, (_x, y, _w, height) => {
+      if (!viewport.current) return;
+      const target = Math.min(y - 12, y + height + 20 - viewport.current);
+      if (target > offset.current) scroll.current?.scrollTo({ y: target, animated: !reducedMotion });
+    });
+  }
+  const [sharing, setSharing] = useState(false);
+  const done = useCallback(() => setSharing(false), []);
   return (
-    <ScrollView contentContainerStyle={styles.content}>
-      <View style={[styles.panel, styles.scoreBox, { backgroundColor: palette.card }]}>
-        <Text style={[styles.score, { color: palette.ink }]} accessibilityLabel={`${points} out of ${total}`}>
-          {points}/{total}
-        </Text>
-        <Text style={[styles.scoreNote, { color: palette.muted }]}>{verdict(points, total)}</Text>
-        <Pressable
-          onPress={share}
-          accessibilityRole="button"
-          style={({ pressed }) => [styles.share, { backgroundColor: palette.neutral }, pressed && { opacity: 0.7 }]}
-        >
-          <ShareIcon color={palette.onNeutral} size={20} />
-          <Text style={[styles.shareText, { color: palette.onNeutral }]}>Share your score</Text>
-        </Pressable>
-      </View>
-
-      <View style={styles.badge}>
-        <StreakBadge palette={palette} />
-      </View>
-
-      <View style={[styles.panel, { backgroundColor: palette.card }]}>
-        {quiz.questions.map((question, i) => {
-          const right = answers[i] === question.answerIndex;
-          return (
-            <Fragment key={i}>
-              {i > 0 ? <View style={[styles.divider, { backgroundColor: palette.hairline }]} /> : null}
-              <Pressable
-                onPress={() => openEvent(question.eventId)}
-                accessibilityRole="button"
-                accessibilityHint="Opens the story"
-                style={({ pressed }) => [styles.review, pressed && { opacity: 0.5 }]}
-              >
-                {right ? <CheckIcon color={palette.neutral} size={20} /> : <CloseIcon color={palette.left} size={20} />}
-                <View style={styles.reviewText}>
-                  <Text style={[styles.reviewQuestion, { color: palette.ink }]}>{question.question}</Text>
-                  <Text style={[styles.reviewAnswer, { color: palette.muted }]}>{question.options[question.answerIndex]}</Text>
-                </View>
-              </Pressable>
-            </Fragment>
-          );
-        })}
-      </View>
-    </ScrollView>
+    <>
+      <Header meta={quizDateLabel(quiz.date)} palette={palette} />
+      <ScrollView
+        ref={scroll}
+        onLayout={(e) => {
+          viewport.current = e.nativeEvent.layout.height;
+        }}
+        onScroll={(e) => {
+          offset.current = e.nativeEvent.contentOffset.y;
+        }}
+        scrollEventThrottle={16}
+        contentContainerStyle={{ paddingBottom: 24 }}
+      >
+        <QuizScore palette={palette} points={score(quiz, answers)} total={quiz.questions.length} />
+        <View style={s.review}>
+          <Action palette={palette} busy={sharing} label="Share result" onPress={() => setSharing(true)} />
+          <QuizReview onReveal={reveal} quiz={quiz} answers={answers} palette={palette} />
+        </View>
+      </ScrollView>
+      {sharing && <QuizCover quiz={quiz} answers={answers} onDone={done} />}
+    </>
   );
 }
 
-const styles = StyleSheet.create({
-  screen: { flex: 1 },
-  back: { width: 48, height: 48, alignItems: "center", justifyContent: "center", marginLeft: 8 },
-  head: { paddingHorizontal: metrics.cardInset * 2 + 4 },
-  title: { fontFamily: fonts.headline, fontSize: 30, lineHeight: 34, letterSpacing: -0.45, marginTop: 4 },
-  meta: { ...sans.medium, fontSize: 13, marginTop: 6 },
-  loading: { marginTop: 48 },
-  content: { paddingHorizontal: metrics.cardInset * 2, paddingTop: 20, paddingBottom: 32 },
-  dots: { flexDirection: "row", gap: 6, paddingHorizontal: 4 },
-  dot: { flex: 1, height: 4, borderRadius: 2 },
-  question: { fontFamily: fonts.headline, fontSize: 24, lineHeight: 30, letterSpacing: -0.3, marginTop: 22, paddingHorizontal: 4 },
-  options: { gap: 10, marginTop: 22 },
-  option: { flexDirection: "row", alignItems: "center", gap: 10, borderRadius: 16, borderWidth: 2, paddingVertical: 15, paddingHorizontal: 16 },
-  optionText: { flex: 1, ...sans.medium, fontSize: 16, lineHeight: 22 },
-  after: { marginTop: 20, alignItems: "center", gap: 12 },
-  verdict: { ...sans.semibold, fontSize: 17 },
-  link: { ...sans.semibold, fontSize: 15, textDecorationLine: "underline" },
-  next: { alignSelf: "stretch", borderRadius: 16, paddingVertical: 15, alignItems: "center", marginTop: 4 },
-  nextText: { ...sans.semibold, fontSize: 16 },
-  panel: { borderRadius: metrics.cardRadius, paddingHorizontal: 16 },
-  scoreBox: { alignItems: "center", paddingVertical: 24 },
-  score: { fontFamily: fonts.headline, fontSize: 56, lineHeight: 62 },
-  scoreNote: { ...sans.regular, fontSize: 15, lineHeight: 22, textAlign: "center", marginTop: 4 },
-  share: { flexDirection: "row", alignItems: "center", gap: 8, borderRadius: 16, paddingVertical: 13, paddingHorizontal: 20, marginTop: 18 },
-  shareText: { ...sans.semibold, fontSize: 15 },
-  badge: { marginVertical: 12 },
-  divider: { height: StyleSheet.hairlineWidth * 2 },
-  review: { flexDirection: "row", gap: 12, paddingVertical: 14, alignItems: "flex-start" },
-  reviewText: { flex: 1, gap: 3 },
-  reviewQuestion: { ...sans.medium, fontSize: 15, lineHeight: 21 },
-  reviewAnswer: { ...sans.regular, fontSize: 14, lineHeight: 20 },
+const s = StyleSheet.create({
+  header: { flexDirection: "row", alignItems: "center", minHeight: 60, paddingHorizontal: 8 },
+  back: { flex: 1, minWidth: 48, minHeight: 48, justifyContent: "center", alignItems: "flex-start", paddingLeft: 10 },
+  title: { ...sans.semibold, fontSize: 17, textAlign: "center", flexShrink: 1 },
+  meta: { flex: 1, textAlign: "right", paddingRight: 14, fontSize: 14 },
+  progress: { flexDirection: "row", gap: 5, marginHorizontal: 22 },
+  page: { paddingHorizontal: 22, paddingBottom: 16 },
+  question: { fontFamily: fonts.headline, fontSize: 28, lineHeight: 33, letterSpacing: -0.55, marginVertical: 28 },
+  options: { gap: 10 },
+  option: {
+    flexDirection: "row",
+    alignItems: "center",
+    borderWidth: 1,
+    borderRadius: 14,
+    minHeight: 52,
+    paddingVertical: 12,
+    paddingHorizontal: 14,
+    gap: 12,
+  },
+  letter: { alignItems: "center", minWidth: 20 },
+  label: { ...sans.semibold, fontSize: 16, lineHeight: 22 },
+  optionText: { ...sans.medium, fontSize: 16, lineHeight: 22, flex: 1 },
+  explanation: { marginTop: 24, gap: 6 },
+  body: { fontSize: 16, lineHeight: 23 },
+  bottom: { paddingHorizontal: 22, paddingVertical: 12 },
+  action: { borderRadius: 15, paddingVertical: 14, minHeight: 50, alignItems: "center", justifyContent: "center" },
+  buttonText: { ...sans.semibold, fontSize: 16 },
+  review: { paddingHorizontal: 22, paddingTop: 18 },
 });
