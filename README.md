@@ -22,7 +22,7 @@ The full product and engineering brief is in [`CLAUDE.md`](CLAUDE.md).
 apps/worker          ingestion + AI pipeline, run by pg-boss
   src/tick.ts          one 5-minute tick (steps 1–12)
   src/nightly.ts       02:30 IST job: twin merge, body purge, dormant Stories, alerts
-  src/quiz.ts          07:00 IST job: the daily 5-question quiz from the most-covered cards
+  src/quiz.ts          07:00 IST job: five learning-focused questions with source explanations
   src/start.ts         long-running worker: schedules tick, nightly and quiz with pg-boss
   src/ingest/          feed fetch (conditional GET), page extraction, URL normalisation, filters
   src/pipeline/        embed, near-duplicate, assign Events, cards, Stories, summaries, material change, budget
@@ -39,11 +39,11 @@ apps/api             Fastify: public /v1 API + server-rendered admin
 apps/mobile          Expo (SDK 58) + expo-router app; the UI follows packages/designs/home-redesign
   app/(tabs)/          Explore (search, trending topics, developing stories, most covered) · Home · Account
   app/story/[id].tsx   a storyline opened from Explore: latest story-so-far + timeline
-  app/quiz.tsx         the daily quiz: one question at a time, then the score and a shareable result
+  app/quiz.tsx         the daily quiz: a cover, one question at a time with a short explanation, then the score, a review and a shareable result
   src/components/      card, perspective swipe, action bar, category strip, feed pager, bottom bar; explore/ for the Explore tab
   src/lib/             pure helpers (relative time, image height, progress, share text), unit-tested
   src/theme/tokens.ts  colours, fonts and sizes taken from the design mockups
-packages/designs     design mockups (reference, not code); home-redesign is the current one
+packages/designs     design mockups (reference, not code); home-redesign is the current one, daily-quiz the quiz screens
 packages/db          Drizzle schema, migrations, client, sources seed, Event/Story ops shared by worker and admin
 packages/shared      config.ts (every threshold, window, limit and model ID) and api.ts (zod schemas of the public API)
 docker/              Postgres init (creates the fr_test database)
@@ -290,7 +290,7 @@ The containers read the same root `.env`, but compose points `DATABASE_URL` at t
 | `pnpm api:start`                                  | API on port 3000: `/v1/*` and the admin at `/admin` (needs `ADMIN_USER`/`ADMIN_PASSWORD`) |
 | `pnpm mobile`                                     | Expo dev server for the app (see "Mobile app" below)                                              |
 | `pnpm worker:nightly`                             | Run the nightly job now (waits for a running tick)                                                |
-| `pnpm worker:quiz`                                | Write today's quiz now if there is none (needs 5+ cards from the last 24 h)                       |
+| `pnpm worker:quiz`                                | Write today's quiz now if there is none (needs 5 qualifying stories across 3+ subjects from the last 24 h)                       |
 | `pnpm label:pairs`                                | Label article pairs (same event?) → `data/labels.csv`                                          |
 | `pnpm label:pairs --events`                       | Label Event pairs (same storyline?) → `data/story-labels.csv`                                  |
 | `pnpm label:report [--events]`                    | Precision/recall per threshold, with suggested `EVENT_*` / `STORY_*` values                   |
@@ -317,7 +317,7 @@ Public, read-only, `Cache-Control: public, s-maxage=60`:
 | `GET /privacy`, `GET /terms`               | Privacy policy (with `#delete-account`) and terms of use, static HTML; contact `info@firstreport.news` |
 | `GET /v1/explore`                           | Explore tab: `developing` (active Stories with 3+ Events updated in the last 72 h), `mostCovered` (today's Events by number of outlets, 2+), `topics` (entities in 2+ of today's Events) |
 | `GET /v1/tour`                              | Quick tour: `{ card, timeline, summary }` for the newest Event of an active Story that has a story-so-far as of it (3+ Events in 72 h, else 2+ in 72 h, else 2+ in 7 days); 404 if none |
-| `GET /v1/quiz/today`                        | Today's quiz (or yesterday's until 07:00 IST): `{ date, questions: [{ eventId, question, options, answerIndex }] }`; 404 if none |
+| `GET /v1/quiz/today`                        | Latest edition from today or yesterday (IST): `{ date, questions: [{ eventId, question, options, answerIndex, topic?, reviewTitle?, explanation? }] }`; 404 if none |
 | `GET /v1/search?q=&limit=20`                | Full-text search (`events.search_doc`, GIN-indexed) over published cards from the last 30 days, best match first; 400 if `q` is under 2 characters |
 
 Per user, `Cache-Control: private, no-store` (a separate Fastify plugin, so the public cache header never reaches them):
@@ -368,7 +368,7 @@ The app reads the public `/v1` API, plus the sign-in routes above, and holds no 
 
 App icons and splash logos live in `apps/mobile/assets/images`. `scripts/build-icons.py` makes the icons from `assets/first-report-icon-light.png`: iOS light, dark and tinted, and the Android adaptive icon with a monochrome layer for themed icons. `scripts/build-splash-logo.py` makes the light and dark splash wordmarks from `assets/first-report-logo-light.png`. The command is in each script's header. Android 12+ shows the splash logo inside a 192dp circle, so it is 184dp wide there and 260dp on iOS. After changing them, regenerate the native project: `npx expo prebuild -p android --clean`.
 
-The UI follows the home redesign in [`packages/designs/home-redesign`](packages/designs/home-redesign) (open `index.html`: the audit of the old screen, the principles, and dark and light mockups). Its colours, type sizes and spacing are copied into `src/theme/tokens.ts`. The headline font is a static cut of Newsreader at optical size 26 (`assets/fonts`), because the Google Fonts package only ships optical size 16; Story so far uses Newsreader 400 from `@expo-google-fonts/newsreader`, and everything else uses the phone's own font. The splash colours in `app.json` match the page colours; they take effect after `npx expo prebuild --clean`.
+The UI follows the home redesign in [`packages/designs/home-redesign`](packages/designs/home-redesign) (open `index.html`: the audit of the old screen, the principles, and dark and light mockups). Its colours, type sizes and spacing are copied into `src/theme/tokens.ts`. The headline font is a static cut of Newsreader at optical size 26 (`assets/fonts`), because the Google Fonts package only ships optical size 16; Story so far uses Newsreader 400 from `@expo-google-fonts/newsreader`, and everything else uses the phone's own font. The daily quiz follows [`packages/designs/daily-quiz`](packages/designs/daily-quiz) (cover, question with explanation, review and share). The splash colours in `app.json` match the page colours; they take effect after `npx expo prebuild --clean`.
 
 ## Deploy (VPS)
 
