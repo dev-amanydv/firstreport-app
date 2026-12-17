@@ -385,10 +385,12 @@ Postgres listens on `127.0.0.1:5432` only. Compose overrides `DATABASE_URL` to p
 
 ## How a tick works
 
-1. **Ingest:** conditional GET on every active feed, filtering, URL normalisation, Readability extraction when the RSS text is under 60 words, and a content hash. Unique constraints drop repeats.
+The worker ticks every 5 minutes.
+
+1. **Ingest:** conditional GET on every active feed, filtering, URL normalisation, Readability extraction when the RSS text is under 60 words, and a content hash. Unique constraints drop repeats. A batched Gemini headline triage then drops soft news before anything is embedded.
 2. **Embed:** `title + lede` with `gemini-embedding-2` (768 dimensions, normalised), then fold same-source near-duplicates (≥ 0.97) into the older article.
 3. **Assign:** one article at a time, against Event centroids from the last 72 h. ≥ 0.94 joins, 0.86–0.94 asks Gemini, anything lower starts a new Event.
-4. **Cards:** Events that waited one tick get a card from `gemini-3.1-flash-lite`, which is validated in code. Valid cards are published; one failed retry marks the Event `failed`.
+4. **Cards:** Events get a card once they have settled 10 minutes, or at once when 2 outlets cover them, from `gemini-3.1-flash-lite`, which is validated in code. Valid cards are published; one failed retry marks the Event `failed`.
 5. **Stories → summaries → material-change rewrites:** at most 3 rewrites per Event, only within 24 h.
 
 The budget brake skips rewrites above $1.50/day and pauses card writing above $3.00/day. Every Gemini call is logged to `llm_calls` with its cost at paid prices.
