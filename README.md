@@ -352,7 +352,7 @@ To turn it on:
 2. The client IDs are public and already set (2026-12-14). While the consent screen is in "Testing", only its listed test users can sign in; publish it before the beta.
 3. Rebuild the development build (step 7b, `npx expo prebuild --clean` first so the URL scheme reaches `Info.plist`) and restart Metro with `--clear`.
 
-The terms and privacy links in the popup's fine print (and the Privacy policy and Terms rows on the Account page, which read "Soon" until then) are plain text until `LEGAL` in `apps/mobile/src/auth/copy.ts` gets URLs (M7). The popup's and Account page's words are in `COPY` in the same file.
+The terms and privacy links in the popup's fine print and the Privacy policy and Terms rows on the Account page open the API's `/terms` and `/privacy` pages in the in-app browser (`LEGAL` in `apps/mobile/src/auth/copy.ts`). The popup's and Account page's words are in `COPY` in the same file.
 
 ## Quick tour
 
