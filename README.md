@@ -13,7 +13,7 @@ The full product and engineering brief is in [`CLAUDE.md`](CLAUDE.md).
 | M3 Cards                                         | ✅ prompt v2 (perspectives); v3 facts-only while they are paused                       |
 | M4 Stories, summaries, nightly job, budget brake | ✅ (R2 backup and alert webhook moved to M7)                                         |
 | M5 API + admin                                   | ✅ built; gate pending (7 days unattended under $1.50/day)                           |
-| M6 Mobile app                                    | in progress: home screen, History, Story so far, optional Google sign-in (M6b), Account page, Appearance, saved stories and the quick tour built |
+| M6 Mobile app                                    | in progress: home screen, Timeline / Story so far, Explore, optional Google sign-in (M6b), Account page and Edit profile, Appearance, saved stories, quick tour, daily quiz, reading streak and tab swipe built |
 | M7 Hardening, M8 Closed beta                     | not started                                                                          |
 
 ## Repo layout
