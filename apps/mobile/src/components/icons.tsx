@@ -133,6 +133,27 @@ export function BookmarkIcon({ color, size = 22, filled = false }: IconProps & {
   );
 }
 
+// Read aloud: a speaker with sound waves.
+export function SpeakerIcon({ color, size = 22 }: IconProps) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" {...stroke(color)}>
+      <Path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" />
+      <Path d="M15.5 9a4 4 0 0 1 0 6" />
+      <Path d="M18 6.5a7.5 7.5 0 0 1 0 11" />
+    </Svg>
+  );
+}
+
+// Read aloud while speaking: two bars.
+export function PauseIcon({ color, size = 22 }: IconProps) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" {...stroke(color)} fill={color}>
+      <Rect x="6.5" y="5" width="3.5" height="14" rx="1" />
+      <Rect x="14" y="5" width="3.5" height="14" rx="1" />
+    </Svg>
+  );
+}
+
 export function BellIcon({ color, size = 22 }: IconProps) {
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24" {...stroke(color)}>

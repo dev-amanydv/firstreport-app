@@ -1,0 +1,54 @@
+import { useEffect } from "react";
+import { ActivityIndicator, Pressable, StyleSheet } from "react-native";
+import * as Haptics from "expo-haptics";
+import type { CardPayload } from "@fr/shared";
+import { stopReadingCard, toggleReading, useReading } from "../readAloud";
+import type { Palette } from "../theme/tokens";
+import { PauseIcon, SpeakerIcon } from "./icons";
+
+const ICON = 26;
+// A 44 pt target around the icon, like the bookmark beside it.
+const SLOP = (44 - ICON) / 2;
+
+// Reads the card's headline and text aloud, in the byline beside the bookmark. `canPlay` is false once the
+// card is not the one in front of the reader (swiped away, another tab or screen, a sheet open): it stops then.
+export function SpeakerButton({ palette, card, canPlay }: { palette: Palette; card: CardPayload; canPlay: boolean }) {
+  const { phase, unavailable } = useReading(card.id);
+
+  useEffect(() => {
+    if (!canPlay) stopReadingCard(card.id);
+  }, [canPlay, card.id]);
+  useEffect(() => () => stopReadingCard(card.id), [card.id]);
+
+  // No voice is better than a broken one: the speaker hides when this card's audio could not be had.
+  if (unavailable) return null;
+
+  const speaking = phase === "playing";
+  const onPress = () => {
+    void Haptics.selectionAsync();
+    void toggleReading(card);
+  };
+
+  return (
+    <Pressable
+      onPress={onPress}
+      hitSlop={SLOP}
+      accessibilityRole="button"
+      accessibilityLabel={speaking ? "Pause reading" : phase === "paused" ? "Resume reading" : "Read aloud"}
+      accessibilityState={{ busy: phase === "loading" }}
+      style={({ pressed }) => [styles.button, pressed && { opacity: 0.6 }]}
+    >
+      {phase === "loading" ? (
+        <ActivityIndicator size="small" color={palette.ink} />
+      ) : speaking ? (
+        <PauseIcon color={palette.ink} size={ICON - 4} />
+      ) : (
+        <SpeakerIcon color={palette.ink} size={ICON} />
+      )}
+    </Pressable>
+  );
+}
+
+const styles = StyleSheet.create({
+  button: { width: ICON, height: ICON, alignItems: "center", justifyContent: "center" },
+});

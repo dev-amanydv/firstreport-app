@@ -14,7 +14,7 @@ import {
 } from "@fr/shared";
 import { keepPreviousData, useInfiniteQuery, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { Image } from "expo-image";
-import type { z } from "zod";
+import { z } from "zod";
 
 const BASE_URL = (process.env.EXPO_PUBLIC_API_BASE_URL ?? "http://localhost:3000").replace(/\/+$/, "");
 const PAGE_SIZE = 20;
@@ -86,6 +86,14 @@ export function useFeed(category: Category | null) {
 
 export function useAppConfig() {
   return useQuery({ queryKey: ["config"], queryFn: () => get("/v1/config", appConfigSchema), staleTime: Infinity });
+}
+
+const audioSchema = z.object({ url: z.string() });
+
+// Read aloud: the card's MP3 address, voiced by the API on the first tap anyone makes. A 503 (switched off,
+// over the month's cap, or an error) throws, and the card's speaker hides.
+export async function fetchAudioUrl(eventId: string) {
+  return (await get(`/v1/events/${eventId}/audio`, audioSchema)).url;
 }
 
 // Fetched only while the sheet is open; the cache keeps it for the closing animation.

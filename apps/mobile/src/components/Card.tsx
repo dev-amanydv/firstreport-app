@@ -1,11 +1,13 @@
 import { memo, useCallback, useEffect, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { GestureDetector, useTapGesture } from "react-native-gesture-handler";
-import { router } from "expo-router";
+import { router, useIsFocused } from "expo-router";
 import * as WebBrowser from "expo-web-browser";
 import type { CardPayload } from "@fr/shared";
+import { useAppConfig } from "../api/client";
 import { markHintShown, shouldHint } from "../hints";
 import { kicker } from "../lib/kicker";
+import { useAnyOverlayOpen } from "../overlays";
 import { imageHeight } from "../lib/layout";
 import { relativeTime } from "../lib/time";
 import { useTour } from "../tour";
@@ -15,6 +17,7 @@ import { CardImage } from "./CardImage";
 import { Perspective, type Pane } from "./Perspective";
 import { SaveButton } from "./SaveButton";
 import { ShareCard } from "./ShareCard";
+import { SpeakerButton } from "./SpeakerButton";
 import { SourceLogos } from "./SourceLogos";
 import { StorySheet, type StoryTab } from "./StorySheet";
 
@@ -76,6 +79,14 @@ export const Card = memo(function Card({ card, palette, width, height, active, s
   };
   const doneSharing = useCallback(() => setSharing(null), []);
 
+  // Read aloud, when the server offers it; not in the tour, which teaches the other controls. It plays only
+  // while this card is the one in front of the reader: not swiped away, not under a sheet, another tab or screen.
+  const config = useAppConfig();
+  const focused = useIsFocused();
+  const overlayOpen = useAnyOverlayOpen();
+  const readAloud = config.data?.tts === true && !tour;
+  const canPlay = active && focused && !overlayOpen && sharing === null;
+
   return (
     <View style={[styles.card, { height, backgroundColor: palette.card }]}>
       <GestureDetector gesture={tap}>
@@ -118,6 +129,7 @@ export const Card = memo(function Card({ card, palette, width, height, active, s
             </Text>
           </View>
         </GestureDetector>
+        {readAloud ? <SpeakerButton palette={palette} card={card} canPlay={canPlay} /> : null}
         <SaveButton palette={palette} card={card} />
       </View>
 
