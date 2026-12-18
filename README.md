@@ -13,7 +13,7 @@ The full product and engineering brief is in [`CLAUDE.md`](CLAUDE.md).
 | M3 Cards                                         | ✅ prompt v2 (perspectives); v3 facts-only while they are paused                       |
 | M4 Stories, summaries, nightly job, budget brake | ✅ (R2 backup and alert webhook moved to M7)                                         |
 | M5 API + admin                                   | ✅ built; gate pending (7 days unattended under $1.50/day)                           |
-| M6 Mobile app                                    | in progress: home screen, Timeline / Story so far, Explore, optional Google sign-in (M6b), Account page and Edit profile, Appearance, saved stories, quick tour, daily quiz, reading streak and tab swipe built |
+| M6 Mobile app                                    | in progress: home screen, Timeline / Story so far, Explore, optional Google sign-in (M6b), Account page and Edit profile, Appearance, saved stories, quick tour, daily quiz, reading streak, tab swipe and read aloud built |
 | M7 Hardening, M8 Closed beta                     | not started                                                                          |
 
 ## Repo layout
@@ -104,7 +104,8 @@ Edit the root `.env`. Every app (worker, API, db scripts) loads it with `--env-f
 | `PERSPECTIVES_ENABLED`                        | `false`                                                 | Left/right perspectives; paused (see "Perspectives (paused)" below)    |
 | `ADMIN_USER`, `ADMIN_PASSWORD`              | anything, e.g. `admin` / `admin`                      | The admin at `/admin` is turned off while either is empty             |
 | `GOOGLE_WEB_CLIENT_ID`                        | the Web OAuth client ID (see Sign-in)                   | Google sign-in; the API answers 503 to sign-in while it is a placeholder |
-| `R2_*`, `ALERT_WEBHOOK_URL`, `SENTRY_DSN` | leave empty                                               | Not used until M7                                                       |
+| `GOOGLE_TTS_API_KEY`, `R2_*`                  | leave as they are, or set them (see Read aloud)           | Read aloud; the speaker stays hidden until all of them are set          |
+| `ALERT_WEBHOOK_URL`, `SENTRY_DSN`         | leave empty                                               | Not used until M7                                                       |
 | `EXPO_PUBLIC_API_BASE_URL`                    | leave empty here                                          | The app reads its own `apps/mobile/.env` instead (step 7)             |
 
 `.env` is git-ignored. Never commit it.
@@ -295,6 +296,7 @@ The containers read the same root `.env`, but compose points `DATABASE_URL` at t
 | `pnpm label:pairs --events`                       | Label Event pairs (same storyline?) → `data/story-labels.csv`                                  |
 | `pnpm label:report [--events]`                    | Precision/recall per threshold, with suggested `EVENT_*` / `STORY_*` values                   |
 | `pnpm cards:report [--n 30] [--from <report.md>]` | Generate cards for recent Events without saving them → `data/cards-<date>-v<prompt>.md`        |
+| `pnpm tts:sample [--event <id>] [--voices a,b] [--rates 0.95,1]` | Read one card in several Chirp voices and speeds → `apps/api/tts-samples/` (to pick `TTS_VOICE` by ear) |
 | `pnpm events:reset`                               | Dev only: clear Events, Stories and summaries so articles are reassigned                          |
 | `pnpm test`                                       | Vitest for every package, one package at a time (they share the `fr_test` database)             |
 | `pnpm typecheck`                                  | `tsc` across all packages                                                                       |
@@ -313,7 +315,8 @@ Public, read-only, `Cache-Control: public, s-maxage=60`:
 | `GET /v1/events/:id`                        | One card. A merged Event answers 301 to the Event it was merged into                                                                                                                   |
 | `GET /v1/stories/:id/timeline`              | The Story's published Events, oldest first                                                                                                                                             |
 | `GET /v1/stories/:id/summary?asOf=:eventId` | The story-so-far as of that Event, or 404                                                                                                                                              |
-| `GET /v1/categories`, `GET /v1/config`    | Category labels; `{ showAiLabel, minAppVersion }`                                                                                                                                    |
+| `GET /v1/categories`, `GET /v1/config`    | Category labels; `{ showAiLabel, minAppVersion, tts }` (`tts`: whether read aloud is offered)                                                                                         |
+| `GET /v1/events/:id/audio`                  | Read aloud: `{ url }` of the card's MP3 in R2, voicing it first if no one has yet; 503 `no-store` when off, over the month's cap or on an error. Cards carry `audioUrl` once voiced |
 | `GET /privacy`, `GET /terms`               | Privacy policy (with `#delete-account`) and terms of use, static HTML; contact `info@firstreport.news` |
 | `GET /v1/explore`                           | Explore tab: `developing` (active Stories with 3+ Events updated in the last 72 h), `mostCovered` (today's Events by number of outlets, 2+), `topics` (entities in 2+ of today's Events) |
 | `GET /v1/tour`                              | Quick tour: `{ card, timeline, summary }` for the newest Event of an active Story that has a story-so-far as of it (3+ Events in 72 h, else 2+ in 72 h, else 2+ in 7 days); 404 if none |
@@ -361,6 +364,22 @@ New readers get a three-step tour once, a moment after the first card shows: a s
 ## Saved stories
 
 Every card has a bookmark at the end of its byline (age · outlet logos · bookmark), outside the tap areas that toggle the action bar. Saves are kept on the phone for everyone (`apps/mobile/src/saved.ts`, AsyncStorage), so saving works signed out and offline. Once signed in, the phone uploads what it has (`POST /v1/saved`) and from then on keeps in step with the account (`saved_events` table): changes not yet sent wait in `toAdd`/`toRemove` and go on the next tap, app start, sign-in or visit to the Saved screen. Signing out or deleting the account clears the phone's copy. At most `SAVED_MAX` (500); past it the oldest go. The list is under Account → Saved stories; press and hold a row to remove it.
+
+## Read aloud
+
+Each card has a speaker beside its bookmark. A tap reads the headline and the card text in an Indian-English voice: Google Cloud Text-to-Speech, **Chirp 3 HD** `en-IN` (the one service outside Gemini; it makes no text). The first tap anyone makes on a card voices it (`GET /v1/events/:id/audio`, about 1–2 s): the API writes the MP3 to Cloudflare R2 at `audio/<eventId>/<hash>.mp3` (cached for a year) and remembers its URL on the event, so every later play streams that file and no card is paid for twice. The hash covers the spoken text, voice, rate and pronunciations, so a rewritten card or a new voice gets a new file on its next tap and nothing needs purging.
+
+- **Sounding natural** (`apps/api/src/tts/speech.ts`): the text is rewritten the way an Indian newsreader says it: "₹500 crore" → "500 crore rupees", "%" → "per cent", "km" → "kilometres", "vs" → "versus", "Dec 3" → "December 3", and acronyms in `TTS_SPELLED_ACRONYMS` letter by letter ("C B I"); a pause follows the headline. `TTS_PRONUNCIATIONS` takes IPA fixes for words the voice gets wrong.
+- **Choosing the voice:** `pnpm tts:sample` reads one real card in six en-IN voices at three speeds; listen and set `TTS_VOICE` and `TTS_SPEAKING_RATE` in `config.ts`.
+- **Cost:** calls are logged in `tts_calls` (not `llm_calls`, so the Gemini budget brake never counts them) and stop at `TTS_MONTHLY_CHAR_CAP` (950k characters, under Chirp's free 1M a month); past it new cards answer 503 and hide their speaker until the 1st. The admin cost page shows the month's usage.
+- **Switches:** read aloud is off while `GOOGLE_TTS_API_KEY` or any `R2_*` value is unset; `TTS_ENABLED=false` turns it off with the keys in place. `/v1/config.tts` tells the app.
+- **In the app** (`src/readAloud.ts`, `src/components/SpeakerButton.tsx`): one player for the whole app; reading stops when the card is swiped away, under a sheet, on another tab or screen, or when the app goes to the background. It plays with the ringer on silent and lowers other apps' sound. Hidden in the tour. `expo-audio` is a native module: rebuild the development build after pulling this.
+
+To turn it on:
+
+1. Google Cloud: enable the Cloud Text-to-Speech API in a project with billing, create an API key restricted to that API (`GOOGLE_TTS_API_KEY`), and add a budget alert (e.g. $5).
+2. Cloudflare R2: create a bucket (`R2_BUCKET`), attach a custom domain to it (`R2_PUBLIC_BASE_URL`, e.g. `https://audio.firstreport.news`; `r2.dev` is rate-limited), and create an R2 API token with Object Read & Write on that bucket (`R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`; the account ID is `R2_ACCOUNT_ID`).
+3. Add a Cloudflare rate-limit rule on `/v1/events/*/audio`, so a scraper can't spend the month's characters.
 
 ## Mobile app
 

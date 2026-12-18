@@ -7,7 +7,7 @@ You are the engineering partner on **FirstReport**, a mobile-first Indian news a
 ## 0\. Current status (keep this section up to date)
 
 - **Done:** M1 (ingest), M2 (embeddings + Events, thresholds tuned from labelled data), M3 (cards, prompt v2), M4 (Stories, summaries, material-change rewrites, budget brake, nightly job). M5 is built (`apps/api`: public `/v1` API, admin, cost page), and the worker and API run under Docker Compose (`--profile app`).
-- **In progress:** M6. The home screen and the History and Story-so-far sheets are built in `apps/mobile` (Expo SDK 58), following the design in `packages/designs`. **M6b (optional Google sign-in) is built**: the sign-in sheet after cards 3, 5, 7 then every 7th, the settings-style Account page (Log in / Sign up or the profile, Appearance System/Light/Dark, Sign out, Delete account), and `/v1/auth/*`; the Google OAuth client IDs (web, iOS; Android by package + SHA-1) are set (2026-12-14); each new signing key (EAS, Play app signing) needs its own Android client. **Privacy policy and terms** are served at `/privacy` and `/terms` (2026-11-26). **Explore is built** (2026-11-26): search, trending topics, developing stories (opening a Story screen) and most covered today, from `/v1/explore` and `/v1/search`, with no extra Gemini calls. **Saved stories are built** (2026-11-26): a bookmark at the end of each card's byline, kept on the phone for everyone and synced to the account once signed in (`saved_events`, `/v1/saved`), listed under Account → Saved stories. **The quick tour is rebuilt** (2026-11-30): a three-step spotlight over a real developing card (Timeline, Story so far, bookmark), opened once for new readers only when its data is already on the phone, with Skip, and Replay the tour under Account → About. **The daily quiz, the "all caught up" page and the reading streak are built** (2026-12-02, moved forward from v1.1 by the developer): a 5-question quiz written at 07:00 IST from the most-covered cards (one Gemini call), served at `/v1/quiz/today` and played in `app/quiz.tsx`; a finish page after the past 24 h's last card; a streak kept on the phone. Follow-story pushes, milestones and leaderboards are not built. **The home screen is redesigned** (2026-12-12, design and audit in `packages/designs/home-redesign`): warm paper/ink colours with one vermilion accent, edge-to-edge cards, a kicker line, the outlets in the byline, one Timeline / Story so far sheet and the system font instead of Public Sans. On 2026-12-14 the developer brought back the older icon-only action pill (with the update-count badge), the icon-only tab bar and the rounded card framed on a grey page (`feedCanvas`). **Tab swipe and Edit profile** (2026-12-14; the swipe rebuilt 2026-12-15 as a native pager that follows the finger): a sideways drag moves between Explore, Today and You; signed-in readers can change their name and photo (Account → Edit profile, `app/profile.tsx`; `PATCH /v1/me`, `PUT /v1/me/avatar`, `user_avatars`). Still to do on Account: the About perspectives entry, only when `/v1/config.perspectives` is true. The M5 gate (7 days unattended under $1.50/day) still has to be run.
+- **In progress:** M6. The home screen and the History and Story-so-far sheets are built in `apps/mobile` (Expo SDK 58), following the design in `packages/designs`. **M6b (optional Google sign-in) is built**: the sign-in sheet after cards 3, 5, 7 then every 7th, the settings-style Account page (Log in / Sign up or the profile, Appearance System/Light/Dark, Sign out, Delete account), and `/v1/auth/*`; the Google OAuth client IDs (web, iOS; Android by package + SHA-1) are set (2026-12-14); each new signing key (EAS, Play app signing) needs its own Android client. **Privacy policy and terms** are served at `/privacy` and `/terms` (2026-11-26). **Explore is built** (2026-11-26): search, trending topics, developing stories (opening a Story screen) and most covered today, from `/v1/explore` and `/v1/search`, with no extra Gemini calls. **Saved stories are built** (2026-11-26): a bookmark at the end of each card's byline, kept on the phone for everyone and synced to the account once signed in (`saved_events`, `/v1/saved`), listed under Account → Saved stories. **The quick tour is rebuilt** (2026-11-30): a three-step spotlight over a real developing card (Timeline, Story so far, bookmark), opened once for new readers only when its data is already on the phone, with Skip, and Replay the tour under Account → About. **The daily quiz, the "all caught up" page and the reading streak are built** (2026-12-02, moved forward from v1.1 by the developer): a 5-question quiz written at 07:00 IST from the most-covered cards (one Gemini call), served at `/v1/quiz/today` and played in `app/quiz.tsx`; a finish page after the past 24 h's last card; a streak kept on the phone. Follow-story pushes, milestones and leaderboards are not built. **The home screen is redesigned** (2026-12-12, design and audit in `packages/designs/home-redesign`): warm paper/ink colours with one vermilion accent, edge-to-edge cards, a kicker line, the outlets in the byline, one Timeline / Story so far sheet and the system font instead of Public Sans. On 2026-12-14 the developer brought back the older icon-only action pill (with the update-count badge), the icon-only tab bar and the rounded card framed on a grey page (`feedCanvas`). **Tab swipe and Edit profile** (2026-12-14; the swipe rebuilt 2026-12-15 as a native pager that follows the finger): a sideways drag moves between Explore, Today and You; signed-in readers can change their name and photo (Account → Edit profile, `app/profile.tsx`; `PATCH /v1/me`, `PUT /v1/me/avatar`, `user_avatars`). **Read aloud is built** (2026-12-18): a speaker beside each card's bookmark reads the headline and card text in a Google Cloud TTS Chirp 3 HD `en-IN` voice, voiced by the API on the first tap anyone makes, stored in Cloudflare R2 and streamed from there afterwards (`GET /v1/events/:id/audio`, `tts_calls`, `pnpm tts:sample` to pick the voice by ear); it needs `GOOGLE_TTS_API_KEY` and the `R2_*` values, and the voice is still the starting one until the developer picks. Still to do on Account: the About perspectives entry, only when `/v1/config.perspectives` is true. The M5 gate (7 days unattended under $1.50/day) still has to be run.
 - **Still open from M4:** the nightly `pg_dump` → R2 upload and the alert webhook are deferred to M7. Alerts are only logged (`ALERT:` lines) for now.
 - **Faster, harder news (2026-11-26):** the tick runs every 5 minutes; a card is written once its Event has settled 10 minutes, or at once when 2 outlets cover it; a batched Gemini headline triage (step 1b) skips soft news (launches, reviews, lifestyle, gossip) before embedding; the article cap is free-tier only and paced hourly; the cost page shows freshness (report → card minutes) and each outlet's feed lag. Gadgets 360 is retired. Dev data so far says nothing about real lag, because the dev worker ran about once a day; read the cost page after the M5 gate run.
 - **Still yours:** the 13 `TODO` feed URLs in the seed, and hard-news section feeds (city, crime, politics) for the active outlets.
@@ -40,7 +40,7 @@ FirstReport shows news as full-screen cards:
 - **Daily quiz** (2026-12-02): 5 multiple-choice questions on the day's most-covered cards, the same for everyone, with a spoiler-free shareable score. Reached from the top of Explore, the "all caught up" page and Account.
 - **All caught up + reading streak** (2026-12-02): a page after the last card of the past 24 h, and a daily streak (`STREAK_MIN_CARDS` cards or a finished quiz; one free freeze a week), kept on the phone.
 
-**Deferred to v1.1. Do NOT build these now:** polls, hands-free text-to-speech with auto-swipe, PDF export, follow-story push notifications, milestones and leaderboards. Leave room for them in the design, but write no code for them.
+**Deferred to v1.1. Do NOT build these now:** polls, hands-free text-to-speech with auto-swipe (tap-to-play read aloud is built, 2026-12-18: no auto-advance, no queue), PDF export, follow-story push notifications, milestones and leaderboards. Leave room for them in the design, but write no code for them.
 
 ---
 
@@ -53,6 +53,7 @@ FirstReport shows news as full-screen cards:
 | Freshness | Worker runs every **5 minutes** (changed 2026-11-26); breaking stories should appear within \~30 min of the outlet publishing, measured on the admin cost page |
 | Coverage | **Hard news only** (changed 2026-11-26): politics, crime, accidents, courts, economy, world, big sports results; Technology and Entertainment keep their tabs but only for hard news (outages, breaches, deaths, arrests). Soft news is dropped by URL/title rules, then by the step-1b Gemini triage |
 | AI provider | **Google Gemini only** (embeddings \+ text generation). No other paid AI. |
+| Read aloud | **Google Cloud Text-to-Speech, Chirp 3 HD `en-IN`** (2026-12-18), the one exception to "Gemini only" (it writes no text). Voiced on the first tap, by the API; MP3s stored in **Cloudflare R2** and never made twice for the same text and voice. Capped at `TTS_MONTHLY_CHAR_CAP` (under the free 1M characters a month). |
 | Perspectives | **Fully AI-generated** by Gemini from the Event's merged facts. Fact-locked: no facts, numbers or quotes beyond the sources. **Paused** behind `PERSPECTIVES_ENABLED` (default off). |
 | AI label | **Not shown at launch**, behind config flag `SHOW_AI_LABEL` (default `false`) |
 | Uncontested news | Neutral only, swipe disabled, no tabs or badge |
@@ -120,7 +121,7 @@ FirstReport shows news as full-screen cards:
 
 ## 5\. Data model (drizzle schema in `packages/db`)
 
-All ids are `uuid` (`defaultRandom()`). Migrations live in `packages/db/migrations` (`0000_enable_pgvector.sql` … `0009_profile.sql`; `0004_search_doc_fn.sql` is a custom migration from `drizzle-kit generate --custom`, because drizzle cannot declare SQL functions); change the schema with `pnpm db:generate`, never by hand-editing applied migrations.
+All ids are `uuid` (`defaultRandom()`). Migrations live in `packages/db/migrations` (`0000_enable_pgvector.sql` … `0010_tts.sql`; `0004_search_doc_fn.sql` is a custom migration from `drizzle-kit generate --custom`, because drizzle cannot declare SQL functions); change the schema with `pnpm db:generate`, never by hand-editing applied migrations.
 
 ### `sources` — filled by the developer (seed script / admin); lightly updated by the worker
 
@@ -185,6 +186,7 @@ Unique constraints: `(source_id, canonical_url)`, `(source_id, guid)` where guid
 | gen\_version | int | prompt version used, so prompt fixes can be re-run |
 | merged\_into\_id | fk null | set by the nightly merge on the losing twin |
 | card\_generated\_at | timestamptz null |  |
+| audio\_url, audio\_text\_hash, audio\_generated\_at | text / text / timestamptz, null | read aloud: the card's MP3 in R2 and the hash (spoken text \+ voice \+ rate \+ pronunciations) it was made from; served only while the hash matches the current card |
 | search\_doc | tsvector, generated | `events_search_doc(headline, neutral, entities)` (migration 0004), stored; GIN-indexed for Explore search |
 
 ### `stories` — created in step 10, updated when Events join
@@ -218,6 +220,10 @@ Unique constraints: `(source_id, canonical_url)`, `(source_id, guid)` where guid
 ### `quizzes` — the daily quiz, one row per IST day
 
 `id, quiz_date (date, unique), questions (jsonb: [{ eventId, question, options[4], answerIndex }]), gen_version, created_at`. Written once by the quiz job; never updated. Readers' answers and scores stay on the phone.
+
+### `tts_calls` — append-only, one row per Text-to-Speech call
+
+`id, event_id (fk, on delete set null), provider, voice (name@rate), chars, cost_usd (list price, for the log), latency_ms, ok, error, created_at`, index on `created_at`. Kept apart from `llm_calls` so the Gemini budget brake never counts it; the monthly cap sums `chars` of ok rows since the 1st.
 
 ### `admin_actions` — append-only
 
@@ -327,7 +333,8 @@ Public, read-only, cacheable:
 - `GET /v1/quiz/today`: `{ date, questions }` for today's quiz, or yesterday's until today's is written; 404 if none. Cacheable; answers are included because scores stay on the phone.
 - `GET /v1/search?q=&limit=20`: `websearch_to_tsquery('english', q)` against `events.search_doc`, published Events from the last `SEARCH_WINDOW_DAYS` (30), ranked by `ts_rank` then recency; 400 if `q` is under 2 characters.  
 - Sign-in (per user, `Cache-Control: private, no-store`, in their own Fastify plugin `apps/api/src/auth/routes.ts` so the public cache header never reaches them): `POST /v1/auth/google { idToken }` → `{ token, user }` (the ID token is checked with `google-auth-library` against `GOOGLE_WEB_CLIENT_ID`; 401 if rejected, 503 while it is unset or `REPLACE_ME`), `GET /v1/me`, `POST /v1/auth/signout`, `DELETE /v1/account` (store policy: in-app deletion; takes the saved stories and uploaded photo with it), Edit profile: `PATCH /v1/me { name?, picture? }` (name 1–`PROFILE_NAME_MAX` characters, normalised by `normaliseProfileName`; `null` goes back to Google's; `picture`: `google | none`) and `PUT /v1/me/avatar { jpegBase64 }` (400 unless it starts like a JPEG, 413 over the size limit); both answer with the user, whose `pictureUrl` for an upload is the API path `/v1/avatars/:userId/:time.jpg`, served publicly (its own plugin, `nosniff`, `immutable` for `AVATAR_CACHE_SECONDS`; an old address answers 404), and saved stories: `GET /v1/saved`, `POST /v1/saved { items: [{ eventId, savedAt }] }` (adds, keeps the earliest time, caps `savedAt` at now, skips ids that are not a card, answers with the full list), `DELETE /v1/saved/:eventId`. All take `Authorization: Bearer <token>`.
-- `GET /v1/config`: `{ showAiLabel, perspectives: true, minAppVersion }` with perspectives on; `{ minAppVersion }` with them off. Cards leave out `contested`/`left`/`right` entirely while perspectives are off, and the admin hides its perspective controls (`flip-contested` answers 404).
+- `GET /v1/events/:id/audio` (read aloud, its own plugin `apps/api/src/tts/routes.ts`): `{ url }` of the card's MP3 in R2 (`public, s-maxage=60`). If the stored `audio_text_hash` matches the card's current spoken text it answers at once; otherwise it checks the month's characters against `TTS_MONTHLY_CHAR_CAP`, calls Chirp (`input.markup`, text rewritten for an Indian newsreader in `apps/api/src/tts/speech.ts`), uploads to `audio/<eventId>/<hash>.mp3` (`immutable`), saves the URL and hash on the event and logs `tts_calls`. Two taps at once share one call. 503 `no-store` (`tts_off`, `tts_cap`, `tts_failed`) while it is off (no `GOOGLE_TTS_API_KEY`/`R2_*`, or `TTS_ENABLED=false`), over the cap, or on an error; 404 unless published; a merged Event answers 301 to its survivor's audio. Chirp and R2 are injected into `buildServer` (`tts`), so tests pass fakes. `pnpm tts:sample` reads one card in several voices and rates to local files, to pick `TTS_VOICE`/`TTS_SPEAKING_RATE` by ear.
+- `GET /v1/config`: `{ showAiLabel, perspectives: true, minAppVersion, tts }` with perspectives on; `{ minAppVersion, tts }` with them off (`tts`: read aloud is offered). Cards leave out `contested`/`left`/`right` entirely while perspectives are off, and the admin hides its perspective controls (`flip-contested` answers 404).
 
 Card payload:
 
@@ -341,7 +348,9 @@ Card payload:
 
   sources: { name: string; url: string }\[\], // max 5, newest first
 
-  story: { id: string; eventCount: number; label?: string } | null  // label: the Story's story_label
+  story: { id: string; eventCount: number; label?: string } | null, // label: the Story's story_label
+
+  audioUrl: string | null                   // read aloud: the card's MP3, null until first voiced or after a rewrite
 
 }
 
@@ -372,6 +381,7 @@ The UI follows `packages/designs/home-redesign` (2026-12-12; it replaced the fir
 - **Reading streak** (`src/streak.ts`, logic in `src/lib/streak.ts`): every card the reader rests on counts, signed in or not. An India-time day counts after `STREAK_MIN_CARDS` (5) distinct cards or a finished quiz; one missed day a week is covered by a free freeze; a longer gap starts again. Phone only, no notifications. Shown on the finish page, the quiz result and Account → Your reading.
 - **Daily quiz** (`app/quiz.tsx`, answers in `src/quiz.ts`): one question at a time; the answer shows at once with "Read the story" (opens the Event modal); then the score, a review list and Share ("FirstReport Daily Quiz · 2 Dec / 4/5 🟩🟩🟥🟩🟩" + app link, no spoilers). A played quiz opens on its result. Finishing it counts for the streak.
 - **Quick tour** (`app/tour.tsx`, `src/components/TourOverlay.tsx`, steps in `src/lib/tour.ts`): a full-screen modal over the `/v1/tour` card. One spotlight glides from Timeline to Story so far to the bookmark, then opens up to the whole card ("You're all set" · Start reading); one glass coach panel above the control cross-fades its title and line, with step dots and Next. Using the real control also moves it on (a sheet once it closes; the bookmark after its pop), and everything else is blocked. Skip sits in the header; Android back skips too. The app fetches the tour at launch, which also fills the timeline and summary caches and downloads the photo, so the sheets open instantly. A new reader gets it once, 600 ms after the first card shows, only if that data is already on the phone; otherwise it stays due for the next launch. It counts as seen once its card shows (`fr.tourDone`, `TOUR_VERSION`). Account → About → Replay the tour runs it again.
+- **Read aloud** (`src/readAloud.ts`, `src/components/SpeakerButton.tsx`): a speaker in the byline, just before the bookmark, shown only when `/v1/config.tts` is true and not in the tour. Tap: spinner while the first voicing runs, then a pause icon while speaking; tap again pauses, then resumes. One `expo-audio` player for the whole app, so only one card speaks; it uses `card.audioUrl` or asks `/v1/events/:id/audio`. It stops when the card is no longer the one in front of the reader (swiped away, a sheet or share open, another tab or screen) and when the app goes to the background. It plays with the ringer on silent and ducks other apps. A card whose audio fails hides its speaker for the session; there is no device-voice fallback. The `expo-audio` plugin is set with no microphone, recording or background playback.
 - **Images:** expo-image with a per-category placeholder on error.  
 - The app makes **no AI calls** and holds **no secrets**. The session token lives in `expo-secure-store`; the Google SDK is used only in `apps/mobile/src/auth/google.ts`.
 
@@ -389,7 +399,13 @@ ADMIN\_PASSWORD=
 
 GOOGLE\_WEB\_CLIENT\_ID=       \# OAuth web client ID; REPLACE\_ME = sign-in off
 
+GOOGLE\_TTS\_API\_KEY=         \# read aloud: Cloud Text-to-Speech key; unset or REPLACE\_ME = read aloud off
+
+TTS\_ENABLED=                \# read aloud on unless "false"
+
 R2\_ACCOUNT\_ID= R2\_ACCESS\_KEY\_ID= R2\_SECRET\_ACCESS\_KEY= R2\_BUCKET=
+
+R2\_PUBLIC\_BASE\_URL=         \# custom domain on the bucket, serves the read-aloud MP3s
 
 ALERT\_WEBHOOK\_URL=          \# optional
 
@@ -425,7 +441,7 @@ Work **one milestone at a time**. At the start of each, post a short plan (files
 
 - Keep it simple. Prefer one plain function over an abstraction until a second use exists. This is a solo project and the developer must be able to read all of it.  
 - **Do not add:** Redis, Kafka, Kubernetes, LangChain/LlamaIndex, a separate vector database, an ORM other than Drizzle, GraphQL, or microservices. Ask first if you believe one is needed.  
-- Every Gemini call goes through the single wrapper (cost logging, retries, budget). No direct SDK calls elsewhere.  
+- Every Gemini call goes through the single wrapper (cost logging, retries, budget). No direct SDK calls elsewhere. Text-to-Speech calls go through `synthesizeLogged` in `apps/api/src/tts/generate.ts` (cap, `tts_calls`).  
 - No magic numbers: thresholds, windows and model IDs come from `config.ts`.  
 - Pipeline steps are idempotent and safe to re-run. A crashed tick must not leave half-written cards visible (only `published` Events are served).  
 - Treat all fetched web content as untrusted data: never execute it, strip HTML before sending it to Gemini, and cap lengths.  

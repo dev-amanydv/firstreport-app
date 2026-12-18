@@ -101,6 +101,9 @@ account). Uninstalling the app removes all of these.</p>
   between the app and our servers.</li>
   <li><strong>Google Gemini.</strong> We use Google's Gemini AI to write news summaries from published news
   articles. Only the articles are sent to it, never information about you.</li>
+  <li><strong>Read aloud.</strong> When you tap a card's speaker, Google Cloud Text-to-Speech turns the card's
+  headline and text into speech. Only that text is sent, never information about you. The audio is stored with
+  Cloudflare and played to you from there.</li>
 </ul>
 
 <h2>5. What we do not do</h2>
