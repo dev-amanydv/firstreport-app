@@ -22,6 +22,7 @@
     "worker:nightly": "pnpm --filter @fr/worker nightly",
     "worker:quiz": "pnpm --filter @fr/worker quiz",
     "api:start": "pnpm --filter @fr/api start",
+    "tts:sample": "pnpm --filter @fr/api tts:sample",
     "mobile": "pnpm --filter @fr/mobile start",
     "mobile:apk": "pnpm --filter @fr/mobile build:apk"
   }

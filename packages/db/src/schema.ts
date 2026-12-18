@@ -107,6 +107,11 @@ export const events = pgTable(
     genVersion: integer("gen_version"),
     mergedIntoId: uuid("merged_into_id").references((): AnyPgColumn => events.id),
     cardGeneratedAt: tz("card_generated_at"),
+    // Read aloud: the R2 address of the card's MP3 and the hash of the text it speaks (apps/api/src/tts).
+    // The API serves the URL only while the hash still matches the card, so a rewrite is voiced again.
+    audioUrl: text("audio_url"),
+    audioTextHash: text("audio_text_hash"),
+    audioGeneratedAt: tz("audio_generated_at"),
     // Explore search; events_search_doc() is defined in migration 0004.
     searchDoc: tsvector("search_doc").generatedAlwaysAs(sql`events_search_doc(headline, neutral, entities)`),
   },
@@ -177,6 +182,25 @@ export const llmCalls = pgTable("llm_calls", {
   error: text("error"),
   createdAt: createdAt(),
 });
+
+// One row per Text-to-Speech call (read aloud). Apart from llm_calls, so Chirp's list price never counts
+// toward the Gemini budget brake. The monthly character cap sums ok rows.
+export const ttsCalls = pgTable(
+  "tts_calls",
+  {
+    id: id(),
+    eventId: uuid("event_id").references(() => events.id, { onDelete: "set null" }),
+    provider: text("provider").notNull(),
+    voice: text("voice").notNull(),
+    chars: integer("chars").notNull(),
+    costUsd: numeric("cost_usd", { precision: 12, scale: 6, mode: "number" }).notNull().default(0),
+    latencyMs: integer("latency_ms").notNull(),
+    ok: boolean("ok").notNull(),
+    error: text("error"),
+    createdAt: createdAt(),
+  },
+  (t) => [index("tts_calls_created_idx").on(t.createdAt)],
+);
 
 export const adminActions = pgTable("admin_actions", {
   id: id(),

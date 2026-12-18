@@ -3,6 +3,7 @@ import { createDb, databaseUrl } from "@fr/db";
 import { API_PORT, REGEN_EXPIRE_SECONDS, REGEN_QUEUE } from "@fr/shared";
 import { configuredClientId, googleVerifier } from "./auth/google.js";
 import { buildServer } from "./server.js";
+import { ttsClientsFromEnv } from "./tts/clients.js";
 
 const database = createDb(databaseUrl());
 const boss = new PgBoss(databaseUrl());
@@ -19,6 +20,7 @@ const app = buildServer({
   queue: boss,
   admin: user && password ? { user, password } : null,
   verifyGoogle: googleClientId ? googleVerifier(googleClientId) : null,
+  tts: ttsClientsFromEnv(),
   logger: true,
 });
 

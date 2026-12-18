@@ -18,6 +18,7 @@ import {
   startOfToday,
   stories,
   storySummaries,
+  ttsCalls,
 } from "@fr/db";
 import {
   ADMIN_PAGE_SIZE,
@@ -30,6 +31,7 @@ import {
   geminiFreeTier,
   perspectivesEnabled,
   TIMEZONE,
+  TTS_MONTHLY_CHAR_CAP,
 } from "@fr/shared";
 import { button, html, layout, time, type Html } from "./html.js";
 import type { AdminDeps } from "./routes.js";
@@ -321,6 +323,12 @@ export async function pageRoutes(app: FastifyInstance, { db }: AdminDeps) {
     const lagDays = await cardLagByDay(db, FRESHNESS_PAGE_DAYS);
     const feedLag = await rssLagBySource(db, FRESHNESS_PAGE_DAYS);
     const minutes = (value: number | null) => (value === null ? "-" : value.toFixed(0));
+    const [tts] = await db.execute<{ chars: number; voiced: number; failed: number; cost: number }>(sql`
+      select coalesce(sum(chars) filter (where ok), 0)::int as chars, (count(*) filter (where ok))::int as voiced,
+        (count(*) filter (where not ok))::int as failed, coalesce(sum(cost_usd), 0)::float as cost
+      from ${ttsCalls}
+      where created_at >= date_trunc('month', now())
+    `);
 
     const totals = new Map<string, number>();
     for (const row of days) totals.set(row.day, (totals.get(row.day) ?? 0) + row.cost);
@@ -347,6 +355,9 @@ export async function pageRoutes(app: FastifyInstance, { db }: AdminDeps) {
             return html`${row.model}: ${row.calls}${freeTier && cap ? ` / ${cap} (free tier)` : ""}; `;
           })}
         </p>
+        <p><b>Read aloud this month:</b> ${tts?.chars ?? 0} / ${TTS_MONTHLY_CHAR_CAP} characters ·
+          ${tts?.voiced ?? 0} voiced · ${tts?.failed ?? 0} failed · $${(tts?.cost ?? 0).toFixed(2)} at list price
+          (Chirp 3 HD is free up to 1M characters a month; not counted in the budget above)</p>
       </div>
       <h2>Freshness, last ${FRESHNESS_PAGE_DAYS} days</h2>
       <p class="muted">Minutes from the first outlet's publish time to our card. Rewritten cards are left out.</p>

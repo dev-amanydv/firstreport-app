@@ -14,6 +14,7 @@ import {
   SEARCH_QUERY_MAX,
   SEARCH_QUERY_MIN,
   SHOW_AI_LABEL,
+  ttsSwitchedOn,
 } from "@fr/shared";
 import { decodeCursor, eventCard, explore, feed, latestQuiz, search, summary, timeline, tour } from "./queries.js";
 
@@ -30,7 +31,7 @@ const searchQuery = z.object({
 });
 
 // Read-only and cacheable, so Cloudflare can absorb traffic.
-export async function publicRoutes(app: FastifyInstance, { db }: { db: Db }) {
+export async function publicRoutes(app: FastifyInstance, { db, ttsAvailable = false }: { db: Db; ttsAvailable?: boolean }) {
   app.addHook("onSend", async (_request, reply) => {
     reply.header("Cache-Control", `public, s-maxage=${PUBLIC_CACHE_SECONDS}`);
   });
@@ -79,9 +80,11 @@ export async function publicRoutes(app: FastifyInstance, { db }: { db: Db }) {
   }));
 
   // Perspective keys are left out while perspectives are disabled, so the app shows nothing about them.
-  app.get("/config", async () =>
-    perspectivesEnabled()
-      ? { showAiLabel: SHOW_AI_LABEL, perspectives: true, minAppVersion: MIN_APP_VERSION }
-      : { minAppVersion: MIN_APP_VERSION },
-  );
+  // tts: whether the app shows the read-aloud speaker at all.
+  app.get("/config", async () => {
+    const tts = ttsAvailable && ttsSwitchedOn();
+    return perspectivesEnabled()
+      ? { showAiLabel: SHOW_AI_LABEL, perspectives: true, minAppVersion: MIN_APP_VERSION, tts }
+      : { minAppVersion: MIN_APP_VERSION, tts };
+  });
 }

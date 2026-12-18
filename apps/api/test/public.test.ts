@@ -177,7 +177,7 @@ describe("static endpoints", () => {
   it("serves categories and app config", async () => {
     const categories = (await get("/v1/categories")).json();
     expect(categories.items).toHaveLength(6);
-    expect((await get("/v1/config")).json()).toEqual({ showAiLabel: false, perspectives: true, minAppVersion: "1.0.0" });
+    expect((await get("/v1/config")).json()).toEqual({ showAiLabel: false, perspectives: true, minAppVersion: "1.0.0", tts: false });
   });
 });
 
@@ -199,6 +199,6 @@ describe("with perspectives disabled", () => {
     expect(item).toMatchObject({ id: event.id });
     for (const key of ["contested", "left", "right"]) expect(item).not.toHaveProperty(key);
 
-    expect((await get("/v1/config")).json()).toEqual({ minAppVersion: "1.0.0" });
+    expect((await get("/v1/config")).json()).toEqual({ minAppVersion: "1.0.0", tts: false });
   });
 });

@@ -22,6 +22,9 @@ export const cardPayloadSchema = z.object({
   sources: z.array(z.object({ name: z.string(), url: z.string() })),
   // label: the Story's hashtag-style label ("ConstitutionDay"); optional so cards saved on a phone before it existed still parse.
   story: z.object({ id: z.uuid(), eventCount: z.number().int(), label: z.string().optional() }).nullable(),
+  // Read aloud: the card's MP3 in R2, null until a reader first taps its speaker (then GET /v1/events/:id/audio).
+  // Optional so cards saved on a phone before it existed still parse.
+  audioUrl: z.string().nullable().optional(),
 });
 export type CardPayload = z.infer<typeof cardPayloadSchema>;
 
@@ -59,6 +62,8 @@ export const appConfigSchema = z.object({
   showAiLabel: z.boolean().optional(),
   perspectives: z.boolean().optional(),
   minAppVersion: z.string(),
+  // Read aloud is offered (the server has its keys and TTS_ENABLED is not "false").
+  tts: z.boolean().optional(),
 });
 export type AppConfig = z.infer<typeof appConfigSchema>;
 

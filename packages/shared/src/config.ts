@@ -273,3 +273,38 @@ export const QUIZ_ANSWER_MIN_OVERLAP = 0.6;
 export const STREAK_MIN_CARDS = 5;
 // TIMEZONE's offset from UTC; India has no daylight saving. The app counts streak days with it.
 export const TIMEZONE_UTC_OFFSET_MINUTES = 330;
+
+// Read aloud (2026-12-18): Google Cloud Text-to-Speech, Chirp 3 HD, Indian English. The one exception to
+// "Gemini only" (CLAUDE.md §2). A card is voiced the first time any reader taps its speaker, stored as an MP3 in
+// Cloudflare R2, and served from there to everyone after; a rewritten card gets a new file on its next tap.
+// Pick the voice and rate by ear with `pnpm tts:sample`. Changing either re-voices cards on their next tap.
+export const TTS_PROVIDER = "google-chirp3-hd";
+export const TTS_LANGUAGE = "en-IN";
+export const TTS_VOICE = "en-IN-Chirp3-HD-Aoede";
+export const TTS_SPEAKING_RATE = 1.0;
+// Chirp markup tag between the headline and the card text ([pause short] | [pause] | [pause long]).
+export const TTS_HEADLINE_PAUSE = "[pause]";
+// Voices `pnpm tts:sample` tries when none are named: female then male en-IN Chirp 3 HD voices.
+export const TTS_SAMPLE_VOICES = ["Aoede", "Kore", "Leda", "Charon", "Orus", "Puck"].map((v) => `${TTS_LANGUAGE}-Chirp3-HD-${v}`);
+export const TTS_SAMPLE_RATES = [0.95, 1.0, 1.08];
+// Characters a month; just under Chirp 3 HD's 1M free. Past it new cards answer 503 and hide their speaker.
+export const TTS_MONTHLY_CHAR_CAP = 950_000;
+// Chirp 3 HD list price, for tts_calls.cost_usd only (the free tier makes the real bill $0 under the cap).
+export const TTS_USD_PER_MILLION_CHARS = 30;
+export const TTS_TIMEOUT_MS = 15_000;
+// The MP3's address never changes (it carries the text hash), so it is cached for a year.
+export const TTS_AUDIO_CACHE_SECONDS = 365 * 24 * 60 * 60;
+// Acronyms an Indian newsreader says letter by letter. Others (ISRO, NITI, SEBI, NEET) are read as words,
+// which is what the voice already does with an all-capitals word it can pronounce.
+export const TTS_SPELLED_ACRONYMS = [
+  "BJP", "CBI", "ED", "NIA", "RBI", "AAP", "TMC", "DMK", "CPI", "CPM", "NDA", "UPA", "IPL", "ICC", "BCCI", "GST",
+  "UPI", "FIR", "PIL", "IAS", "IPS", "CRPF", "BSF", "NDRF", "SDRF", "IMD", "IIT", "IIM", "AIIMS", "UAE", "UK", "US",
+  "UN", "EU", "GDP", "MLA", "MP", "CM", "PM", "SC", "HC", "LoC", "LAC", "EVM", "NHAI", "DGCA", "SBI", "LIC", "PSU",
+];
+// Words Chirp gets wrong, with their sound in IPA (input.customPronunciations). Add one only after hearing it.
+export const TTS_PRONUNCIATIONS: { phrase: string; ipa: string }[] = [];
+
+// On unless TTS_ENABLED=false. The API also needs GOOGLE_TTS_API_KEY and the R2_* settings to offer it.
+export function ttsSwitchedOn() {
+  return process.env.TTS_ENABLED !== "false";
+}
