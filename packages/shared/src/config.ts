@@ -280,8 +280,8 @@ export const TIMEZONE_UTC_OFFSET_MINUTES = 330;
 // Pick the voice and rate by ear with `pnpm tts:sample`. Changing either re-voices cards on their next tap.
 export const TTS_PROVIDER = "google-chirp3-hd";
 export const TTS_LANGUAGE = "en-IN";
-export const TTS_VOICE = "en-IN-Chirp3-HD-Aoede";
-export const TTS_SPEAKING_RATE = 1.0;
+export const TTS_VOICE = "en-IN-Chirp3-HD-Kore"; // picked by ear 2026-12-18 from pnpm tts:sample
+export const TTS_SPEAKING_RATE = 0.95;
 // Chirp markup tag between the headline and the card text ([pause short] | [pause] | [pause long]).
 export const TTS_HEADLINE_PAUSE = "[pause]";
 // Voices `pnpm tts:sample` tries when none are named: female then male en-IN Chirp 3 HD voices.
