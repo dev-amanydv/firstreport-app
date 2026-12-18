@@ -1,5 +1,5 @@
 import { AwsClient } from "aws4fetch";
-import { GoogleAuth } from "google-auth-library";
+import { JWT } from "google-auth-library";
 import { TTS_AUDIO_CACHE_SECONDS, TTS_LANGUAGE, TTS_PRONUNCIATIONS, TTS_TIMEOUT_MS } from "@fr/shared";
 import type { Voice } from "./speech.js";
 
@@ -30,9 +30,13 @@ export function parseServiceAccount(base64: string): ServiceAccount {
 // Google Cloud Text-to-Speech, Chirp 3 HD, synchronous REST call. The API refuses API keys, so it signs in as a
 // service account; google-auth-library caches the access token and renews it before it expires.
 export function googleSynthesize(serviceAccount: ServiceAccount): Synthesize {
-  const auth = new GoogleAuth({ credentials: serviceAccount, scopes: ["https://www.googleapis.com/auth/cloud-platform"] });
+  const auth = new JWT({
+    email: serviceAccount.client_email,
+    key: serviceAccount.private_key,
+    scopes: ["https://www.googleapis.com/auth/cloud-platform"],
+  });
   return async (markup, voice) => {
-    const token = await auth.getAccessToken();
+    const { token } = await auth.getAccessToken();
     if (!token) throw new Error("google tts: no access token for the service account");
     const input: Record<string, unknown> = { markup };
     if (TTS_PRONUNCIATIONS.length) {

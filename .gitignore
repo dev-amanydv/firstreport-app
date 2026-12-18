@@ -10,3 +10,6 @@ apps/mobile/android
 apps/mobile/ios
 apps/mobile/expo-env.d.ts
 tts-samples
+
+# Google service account key files (keep them out of git; the key lives base64 in .env)
+first-report-*.json
