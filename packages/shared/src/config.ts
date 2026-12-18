@@ -304,7 +304,7 @@ export const TTS_SPELLED_ACRONYMS = [
 // Words Chirp gets wrong, with their sound in IPA (input.customPronunciations). Add one only after hearing it.
 export const TTS_PRONUNCIATIONS: { phrase: string; ipa: string }[] = [];
 
-// On unless TTS_ENABLED=false. The API also needs GOOGLE_TTS_API_KEY and the R2_* settings to offer it.
+// On unless TTS_ENABLED=false. The API also needs GOOGLE_TTS_CREDENTIALS and the R2_* settings to offer it.
 export function ttsSwitchedOn() {
   return process.env.TTS_ENABLED !== "false";
 }

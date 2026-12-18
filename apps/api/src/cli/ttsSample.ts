@@ -3,7 +3,7 @@ import { resolve } from "node:path";
 import { parseArgs } from "node:util";
 import { and, createDb, databaseUrl, desc, eq, events, sql } from "@fr/db";
 import { TTS_SAMPLE_RATES, TTS_SAMPLE_VOICES } from "@fr/shared";
-import { googleSynthesize } from "../tts/clients.js";
+import { googleSynthesize, parseServiceAccount } from "../tts/clients.js";
 import { synthesizeLogged } from "../tts/generate.js";
 import { spokenMarkup } from "../tts/speech.js";
 
@@ -20,8 +20,9 @@ const { values } = parseArgs({
   },
 });
 
-const apiKey = process.env.GOOGLE_TTS_API_KEY;
-if (!apiKey || apiKey === "REPLACE_ME") throw new Error("GOOGLE_TTS_API_KEY is not set in .env");
+const credentials = process.env.GOOGLE_TTS_CREDENTIALS;
+if (!credentials || credentials === "REPLACE_ME") throw new Error("GOOGLE_TTS_CREDENTIALS is not set in .env");
+const serviceAccount = parseServiceAccount(credentials);
 
 const fullVoice = (v: string) => (v.includes("-Chirp3-HD-") ? v : TTS_SAMPLE_VOICES[0]!.replace(/[^-]+$/, v));
 const voices = values.voices ? values.voices.split(",").map((v) => fullVoice(v.trim())) : TTS_SAMPLE_VOICES;
@@ -48,7 +49,7 @@ try {
   await writeFile(resolve(outDir, "card.txt"), `${card.headline}\n\n${card.neutral}\n\n--- spoken as ---\n\n${markup}\n`);
   console.log(`card ${card.id}\n${markup}\n`);
 
-  const synthesize = googleSynthesize(apiKey);
+  const synthesize = googleSynthesize(serviceAccount);
   for (const name of voices) {
     for (const speakingRate of rates) {
       const mp3 = await synthesizeLogged(db, synthesize, { markup, voice: { name, speakingRate }, eventId: card.id });

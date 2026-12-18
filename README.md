@@ -104,7 +104,7 @@ Edit the root `.env`. Every app (worker, API, db scripts) loads it with `--env-f
 | `PERSPECTIVES_ENABLED`                        | `false`                                                 | Left/right perspectives; paused (see "Perspectives (paused)" below)    |
 | `ADMIN_USER`, `ADMIN_PASSWORD`              | anything, e.g. `admin` / `admin`                      | The admin at `/admin` is turned off while either is empty             |
 | `GOOGLE_WEB_CLIENT_ID`                        | the Web OAuth client ID (see Sign-in)                   | Google sign-in; the API answers 503 to sign-in while it is a placeholder |
-| `GOOGLE_TTS_API_KEY`, `R2_*`                  | leave as they are, or set them (see Read aloud)           | Read aloud; the speaker stays hidden until all of them are set          |
+| `GOOGLE_TTS_CREDENTIALS`, `R2_*`              | leave as they are, or set them (see Read aloud)           | Read aloud; the speaker stays hidden until all of them are set          |
 | `ALERT_WEBHOOK_URL`, `SENTRY_DSN`         | leave empty                                               | Not used until M7                                                       |
 | `EXPO_PUBLIC_API_BASE_URL`                    | leave empty here                                          | The app reads its own `apps/mobile/.env` instead (step 7)             |
 
@@ -372,12 +372,12 @@ Each card has a speaker beside its bookmark. A tap reads the headline and the ca
 - **Sounding natural** (`apps/api/src/tts/speech.ts`): the text is rewritten the way an Indian newsreader says it: "₹500 crore" → "500 crore rupees", "%" → "per cent", "km" → "kilometres", "vs" → "versus", "Dec 3" → "December 3", and acronyms in `TTS_SPELLED_ACRONYMS` letter by letter ("C B I"); a pause follows the headline. `TTS_PRONUNCIATIONS` takes IPA fixes for words the voice gets wrong.
 - **Choosing the voice:** `pnpm tts:sample` reads one real card in six en-IN voices at three speeds; listen and set `TTS_VOICE` and `TTS_SPEAKING_RATE` in `config.ts`.
 - **Cost:** calls are logged in `tts_calls` (not `llm_calls`, so the Gemini budget brake never counts them) and stop at `TTS_MONTHLY_CHAR_CAP` (950k characters, under Chirp's free 1M a month); past it new cards answer 503 and hide their speaker until the 1st. The admin cost page shows the month's usage.
-- **Switches:** read aloud is off while `GOOGLE_TTS_API_KEY` or any `R2_*` value is unset; `TTS_ENABLED=false` turns it off with the keys in place. `/v1/config.tts` tells the app.
+- **Switches:** read aloud is off while `GOOGLE_TTS_CREDENTIALS` or any `R2_*` value is unset (or the key is not a valid service account, which the API logs as `read aloud off:`); `TTS_ENABLED=false` turns it off with the keys in place. `/v1/config.tts` tells the app.
 - **In the app** (`src/readAloud.ts`, `src/components/SpeakerButton.tsx`): one player for the whole app; reading stops when the card is swiped away, under a sheet, on another tab or screen, or when the app goes to the background. It plays with the ringer on silent and lowers other apps' sound. Hidden in the tour. `expo-audio` is a native module: rebuild the development build after pulling this.
 
 To turn it on:
 
-1. Google Cloud: enable the Cloud Text-to-Speech API in a project with billing, create an API key restricted to that API (`GOOGLE_TTS_API_KEY`), and add a budget alert (e.g. $5).
+1. Google Cloud: in the project that bills Gemini, enable the **Cloud Text-to-Speech API**, create a service account (no roles needed) with a **JSON key**, and put the key in `.env` as `GOOGLE_TTS_CREDENTIALS=$(base64 -i tts-key.json | tr -d '\n')`. Chirp refuses API keys, the Gemini key included. Add a budget alert (e.g. $5). If key creation is blocked by the organisation policy `iam.disableServiceAccountKeyCreation` (on by default for organisations made since May 2024), exempt this project.
 2. Cloudflare R2: create a bucket (`R2_BUCKET`), attach a custom domain to it (`R2_PUBLIC_BASE_URL`, e.g. `https://audio.firstreport.news`; `r2.dev` is rate-limited), and create an R2 API token with Object Read & Write on that bucket (`R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`; the account ID is `R2_ACCOUNT_ID`).
 3. Add a Cloudflare rate-limit rule on `/v1/events/*/audio`, so a scraper can't spend the month's characters.
 

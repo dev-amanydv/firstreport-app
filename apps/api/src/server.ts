@@ -14,7 +14,7 @@ import { audioRoutes } from "./tts/routes.js";
 export type Queue = { send(name: string, data: object): Promise<unknown> };
 
 // verifyGoogle is null while GOOGLE_WEB_CLIENT_ID is unset: sign-in then answers 503.
-// tts is null while GOOGLE_TTS_API_KEY or an R2_* setting is unset: read aloud is then off.
+// tts is null while GOOGLE_TTS_CREDENTIALS or an R2_* setting is unset: read aloud is then off.
 type ServerOptions = {
   db: Db;
   queue: Queue;
