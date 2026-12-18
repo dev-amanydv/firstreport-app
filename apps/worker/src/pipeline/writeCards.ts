@@ -1,5 +1,5 @@
 import { and, articles, cardLagMinutes, desc, eq, events, gte, lte, or, sql, type Db } from "@fr/db";
-import { CARD_FAST_SOURCES, CARD_MAX_AGE_HOURS, CARD_MODEL, CARD_SETTLE_MINUTES, CARDS_PER_TICK } from "@fr/shared";
+import { CARD_FAST_SOURCES, CARD_MAX_AGE_HOURS, CARD_MODEL, CARD_SETTLE_MINUTES, modeLimits } from "@fr/shared";
 import type { Gemini } from "../gemini/client.js";
 import {
   cardPrompt,
@@ -92,7 +92,7 @@ export async function writeCards(db: Db, gemini: Gemini, now: Date) {
       ),
     )
     .orderBy(desc(outlets), desc(events.firstSeenAt))
-    .limit(CARDS_PER_TICK);
+    .limit(modeLimits().cardsPerTick);
 
   const publishedIds: string[] = [];
   for (const [index, event] of pending.entries()) {

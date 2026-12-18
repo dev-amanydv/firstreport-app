@@ -3,13 +3,12 @@ import { GoogleGenAI } from "@google/genai";
 import { and, count, eq, gte, llmCalls, startOfToday, sql, type Db } from "@fr/db";
 import {
   EMBED_MODEL,
-  FREE_TIER_DAILY_REQUESTS,
-  geminiFreeTier,
   EMBED_TASK_PREFIX,
   EMBEDDING_DIMENSIONS,
   GEMINI_BASE_DELAY_MS,
   GEMINI_MAX_DELAY_MS,
   GEMINI_MAX_RETRIES,
+  modeLimits,
   TEXT_MODEL,
 } from "@fr/shared";
 import { normalize } from "../vector.js";
@@ -20,11 +19,17 @@ export type LlmPurpose = (typeof llmCalls.$inferInsert)["purpose"];
 export type Gemini = ReturnType<typeof createGemini>;
 
 type CallResult<T> = { result: T; inputTokens: number; outputTokens: number };
-type GeminiOptions = { dailyRequestCaps?: Record<string, number> };
+type GeminiOptions = { dailyRequestCaps?: Record<string, number>; dailySpendStopUsd?: number | null };
 
 export class DailyQuotaReached extends Error {
   constructor(model: string, cap: number) {
     super(`daily request cap of ${cap} reached for ${model}`);
+  }
+}
+
+export class DailySpendReached extends Error {
+  constructor(stopUsd: number) {
+    super(`daily spend stop of $${stopUsd} reached (testing mode)`);
   }
 }
 
@@ -51,12 +56,19 @@ function quotaGoneForNow(error: unknown) {
   return (retryHintMs(error) ?? 0) > GEMINI_MAX_DELAY_MS;
 }
 
-export function createGemini(db: Db, models: GeminiModels, { dailyRequestCaps = {} }: GeminiOptions = {}) {
+export function createGemini(
+  db: Db,
+  models: GeminiModels,
+  { dailyRequestCaps = {}, dailySpendStopUsd = null }: GeminiOptions = {},
+) {
   async function logCall(row: typeof llmCalls.$inferInsert) {
     await db.insert(llmCalls).values(row);
   }
 
   async function checkDailyCap(model: string) {
+    if (dailySpendStopUsd !== null && (await spentToday(db)) >= dailySpendStopUsd) {
+      throw new DailySpendReached(dailySpendStopUsd);
+    }
     const cap = dailyRequestCaps[model];
     if (cap === undefined) return;
     if ((await requestsToday(db, model)) >= cap) throw new DailyQuotaReached(model, cap);
@@ -137,11 +149,6 @@ export async function requestsToday(db: Db, model: string) {
   return row?.requests ?? 0;
 }
 
-// Caps are on unless GEMINI_FREE_TIER=false, which production sets.
-export function dailyRequestCapsFromEnv() {
-  return geminiFreeTier() ? FREE_TIER_DAILY_REQUESTS : {};
-}
-
 export async function spentToday(db: Db) {
   const [row] = await db
     .select({ total: sql<string>`coalesce(sum(${llmCalls.costUsd}), 0)` })
@@ -153,5 +160,6 @@ export async function spentToday(db: Db) {
 export function geminiFromEnv(db: Db) {
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey) return null;
-  return createGemini(db, new GoogleGenAI({ apiKey }).models, { dailyRequestCaps: dailyRequestCapsFromEnv() });
+  const { dailyRequests, dailySpendStopUsd } = modeLimits();
+  return createGemini(db, new GoogleGenAI({ apiKey }).models, { dailyRequestCaps: dailyRequests, dailySpendStopUsd });
 }

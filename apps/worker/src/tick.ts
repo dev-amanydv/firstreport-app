@@ -1,6 +1,6 @@
 import { and, articles, count, eq, gte, ne, sources, startOfToday, type Database, type Db } from "@fr/db";
-import { geminiFreeTier, MAX_NEW_ARTICLES_PER_DAY, MAX_NEW_ARTICLES_PER_HOUR, TICK_LOCK_ID } from "@fr/shared";
-import { dailyRequestCapsFromEnv, type Gemini } from "./gemini/client.js";
+import { appMode, modeLimits, TICK_LOCK_ID } from "@fr/shared";
+import type { Gemini } from "./gemini/client.js";
 import { ingestSource } from "./ingest/ingestSource.js";
 import { assignArticles } from "./pipeline/assignEvents.js";
 import { budgetBrake } from "./pipeline/budget.js";
@@ -14,10 +14,12 @@ import { writeCards } from "./pipeline/writeCards.js";
 export type ArticleCaps = { perDay: number; perHour: number };
 type TickOptions = { dryRun: boolean; gemini: Gemini | null; articleCaps?: ArticleCaps | null };
 
-// The free tier caps new articles per day, paced per hour so evening news still gets in. Production has no cap:
+// Testing mode caps new articles per day, paced per hour so evening news still gets in. Production has no cap:
 // the budget brake guards cost. Articles the triage skipped do not count.
-function defaultArticleCaps(): ArticleCaps | null {
-  return geminiFreeTier() ? { perDay: MAX_NEW_ARTICLES_PER_DAY, perHour: MAX_NEW_ARTICLES_PER_HOUR } : null;
+export function defaultArticleCaps(): ArticleCaps | null {
+  const { articlesPerDay, articlesPerHour } = modeLimits();
+  if (articlesPerDay === null || articlesPerHour === null) return null;
+  return { perDay: articlesPerDay, perHour: articlesPerHour };
 }
 
 async function insertedSince(db: Db, since: Date | ReturnType<typeof startOfToday>) {
@@ -61,6 +63,7 @@ async function runStep<T>(name: string, step: () => Promise<T>) {
 
 async function runSteps(db: Db, { dryRun, gemini, articleCaps = defaultArticleCaps() }: TickOptions) {
   const startedAt = new Date();
+  console.log(`mode: ${appMode()}`);
   const ingest = await ingestAll(db, dryRun, articleCaps);
   let triage = null;
   let embed = null;
@@ -78,7 +81,7 @@ async function runSteps(db: Db, { dryRun, gemini, articleCaps = defaultArticleCa
     triage = await runStep("triage", () => triageArticles(db, gemini));
     embed = await runStep("embed", () => embedArticles(db, gemini));
     assign = await runStep("assign", () => assignArticles(db, gemini));
-    const brake = await budgetBrake(db, dailyRequestCapsFromEnv());
+    const brake = await budgetBrake(db);
     console.log(`budget: $${brake.spentUsd.toFixed(3)} today${brake.skipMaterial ? ", material check skipped" : ""}`);
     if (!brake.pauseCards) cards = await runStep("cards", () => writeCards(db, gemini, new Date()));
     stories = await runStep("stories", () => linkStories(db, gemini));

@@ -1,11 +1,9 @@
 import { and, articles, desc, eq, inArray, isNull, lt, type Db } from "@fr/db";
 import {
-  geminiFreeTier,
+  modeLimits,
   TEXT_MODEL,
   TRIAGE_BATCH,
-  TRIAGE_FLUSH_MINUTES,
   TRIAGE_MAX_WAIT_MINUTES,
-  TRIAGE_MIN_BATCH,
 } from "@fr/shared";
 import type { Gemini } from "../gemini/client.js";
 import { parseTriage, triagePrompt, triageSchema } from "../prompts/triage.js";
@@ -25,8 +23,8 @@ export async function triageArticles(db: Db, gemini: Gemini, now = new Date()) {
     .returning({ id: articles.id });
   counts.keptUnread = timedOut.length;
 
-  const tier = geminiFreeTier() ? "free" : "paid";
-  const flushBefore = new Date(now.getTime() - TRIAGE_FLUSH_MINUTES[tier] * 60_000);
+  const { triageMinBatch, triageFlushMinutes } = modeLimits();
+  const flushBefore = new Date(now.getTime() - triageFlushMinutes * 60_000);
 
   while (true) {
     const batch = await db
@@ -37,7 +35,7 @@ export async function triageArticles(db: Db, gemini: Gemini, now = new Date()) {
       .limit(TRIAGE_BATCH);
     if (batch.length === 0) break;
     const oldestWaiting = batch.some((article) => article.fetchedAt <= flushBefore);
-    if (batch.length < TRIAGE_MIN_BATCH[tier] && !oldestWaiting) break;
+    if (batch.length < triageMinBatch && !oldestWaiting) break;
 
     let keep: boolean[];
     try {

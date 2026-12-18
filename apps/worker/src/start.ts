@@ -1,6 +1,8 @@
 import { PgBoss } from "pg-boss";
 import { createDb, databaseUrl } from "@fr/db";
 import {
+  appMode,
+  modeLimits,
   NIGHTLY_CRON,
   NIGHTLY_EXPIRE_SECONDS,
   QUIZ_CRON,
@@ -61,6 +63,8 @@ await boss.work<RegenJob>(REGEN_QUEUE, async ([job]) => {
 });
 
 console.log(`worker started, tick schedule: ${TICK_CRON}, nightly: ${NIGHTLY_CRON}, quiz: ${QUIZ_CRON} ${TIMEZONE}`);
+const { dailySpendStopUsd } = modeLimits();
+console.log(`mode: ${appMode()}${dailySpendStopUsd === null ? "" : ` (Gemini stops at $${dailySpendStopUsd}/day)`}`);
 
 async function shutdown() {
   await boss.stop();

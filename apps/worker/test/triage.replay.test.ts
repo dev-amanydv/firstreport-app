@@ -1,6 +1,6 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { articles, eq, sources, sql, type Database } from "@fr/db";
-import { TRIAGE_MAX_WAIT_MINUTES } from "@fr/shared";
+import { MODE_LIMITS, TRIAGE_MAX_WAIT_MINUTES } from "@fr/shared";
 import type { Gemini } from "../src/gemini/client.js";
 import { embedArticles } from "../src/pipeline/embed.js";
 import { triageArticles } from "../src/pipeline/triage.js";
@@ -53,7 +53,7 @@ beforeEach(async () => {
   sourceId = source!.id;
   gemini.askJson.mockReset();
   gemini.embed.mockClear();
-  vi.stubEnv("GEMINI_FREE_TIER", "false");
+  vi.stubEnv("APP_MODE", "production");
 });
 
 afterEach(() => {
@@ -117,15 +117,15 @@ describe("triageArticles", () => {
     expect(await row(id)).toMatchObject({ status: "new", triagedAt: later });
   });
 
-  it("on the free tier, waits for a fuller batch unless an article has waited long enough", async () => {
-    vi.stubEnv("GEMINI_FREE_TIER", "true");
+  it("in testing mode, waits for a fuller batch unless an article has waited long enough", async () => {
+    vi.stubEnv("APP_MODE", "testing");
     const fresh = await addArticle("Bridge collapses", 1);
     gemini.askJson.mockResolvedValue({ items: [{ i: 0, keep: true }] });
 
     expect(await triageArticles(db, gemini, now)).toMatchObject({ calls: 0 });
     expect((await row(fresh)).triagedAt).toBeNull();
 
-    await db.update(articles).set({ fetchedAt: new Date(now.getTime() - 11 * 60_000) }).where(eq(articles.id, fresh));
+    await db.update(articles).set({ fetchedAt: new Date(now.getTime() - (MODE_LIMITS.testing.triageFlushMinutes + 1) * 60_000) }).where(eq(articles.id, fresh));
     expect(await triageArticles(db, gemini, now)).toMatchObject({ kept: 1, calls: 1 });
   });
 });

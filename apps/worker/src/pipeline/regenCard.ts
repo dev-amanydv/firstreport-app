@@ -1,6 +1,6 @@
 import { and, eq, events, inArray, type Db } from "@fr/db";
 import { perspectivesEnabled } from "@fr/shared";
-import { dailyRequestCapsFromEnv, type Gemini } from "../gemini/client.js";
+import type { Gemini } from "../gemini/client.js";
 import { budgetBrake } from "./budget.js";
 import { loadCardReports } from "./cardInput.js";
 import { cardFields, generateCard } from "./writeCards.js";
@@ -14,7 +14,7 @@ export async function regenCard(db: Db, gemini: Gemini, { eventId, forceConteste
   if (forceContested && !perspectivesEnabled()) return "skipped";
   const [event] = await db.select({ status: events.status }).from(events).where(eq(events.id, eventId));
   if (!event || !["published", "failed", "hidden"].includes(event.status)) return "skipped";
-  if ((await budgetBrake(db, dailyRequestCapsFromEnv())).pauseCards) return "paused";
+  if ((await budgetBrake(db)).pauseCards) return "paused";
 
   const attempt = await generateCard(gemini, await loadCardReports(db, eventId), { forceContested });
   if (!attempt.card || attempt.errors.length) {

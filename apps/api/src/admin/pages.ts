@@ -27,8 +27,8 @@ import {
   FRESHNESS_PAGE_DAYS,
   DAILY_BUDGET_HARD,
   DAILY_BUDGET_SOFT,
-  FREE_TIER_DAILY_REQUESTS,
-  geminiFreeTier,
+  appMode,
+  modeLimits,
   perspectivesEnabled,
   TIMEZONE,
   TTS_MONTHLY_CHAR_CAP,
@@ -319,7 +319,8 @@ export async function pageRoutes(app: FastifyInstance, { db }: AdminDeps) {
       .where(gte(llmCalls.createdAt, startOfToday()))
       .groupBy(llmCalls.model);
     const spentToday = today.reduce((sum, row) => sum + row.cost, 0);
-    const freeTier = geminiFreeTier();
+    const mode = appMode();
+    const limits = modeLimits();
     const lagDays = await cardLagByDay(db, FRESHNESS_PAGE_DAYS);
     const feedLag = await rssLagBySource(db, FRESHNESS_PAGE_DAYS);
     const minutes = (value: number | null) => (value === null ? "-" : value.toFixed(0));
@@ -348,11 +349,15 @@ export async function pageRoutes(app: FastifyInstance, { db }: AdminDeps) {
       <div class="card">
         <p><b>Today (IST):</b> $${spentToday.toFixed(4)} · soft budget $${DAILY_BUDGET_SOFT.toFixed(2)} (skips rewrites) ·
           hard budget $${DAILY_BUDGET_HARD.toFixed(2)} (pauses cards)</p>
-        <p class="muted">Costs are at paid prices, also on the free tier.</p>
+        <p><b>Mode:</b> ${mode}${limits.dailySpendStopUsd === null
+          ? " · no caps"
+          : ` · every Gemini call stops at $${limits.dailySpendStopUsd.toFixed(2)} today · ${limits.articlesPerDay} articles/day · ${limits.cardsPerTick} cards/tick · no rewrites`}
+          <span class="muted">(APP_MODE in .env)</span></p>
+        <p class="muted">Costs are estimated at paid prices.</p>
         <p><b>Requests today:</b>
           ${today.map((row) => {
-            const cap = FREE_TIER_DAILY_REQUESTS[row.model];
-            return html`${row.model}: ${row.calls}${freeTier && cap ? ` / ${cap} (free tier)` : ""}; `;
+            const cap = limits.dailyRequests[row.model];
+            return html`${row.model}: ${row.calls}${cap ? ` / ${cap}` : ""}; `;
           })}
         </p>
         <p><b>Read aloud this month:</b> ${tts?.chars ?? 0} / ${TTS_MONTHLY_CHAR_CAP} characters ·

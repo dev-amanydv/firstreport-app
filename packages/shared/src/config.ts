@@ -80,12 +80,6 @@ export const MODEL_PRICES: Record<string, { inputPerMillion: number; outputPerMi
   "gemini-3.1-flash-lite": { inputPerMillion: 0.25, outputPerMillion: 1.5 },
 };
 
-// Dev runs on the Gemini free tier (GEMINI_FREE_TIER=true). Google shows the real limits only in AI Studio;
-// these are guesses kept ~10% under ~500 requests/day.
-export const FREE_TIER_DAILY_REQUESTS: Record<string, number> = {
-  "gemini-3.1-flash-lite": 450,
-};
-
 export const GEMINI_MAX_RETRIES = 5;
 export const GEMINI_BASE_DELAY_MS = 2_000;
 export const GEMINI_MAX_DELAY_MS = 65_000;
@@ -104,17 +98,11 @@ export const LABEL_BAND_WIDTH = 0.05;
 export const LABEL_TARGET_PRECISION = 0.95;
 export const LABEL_TARGET_RECALL = 0.95;
 
-// Free tier only (production has no article cap). The hourly cap spreads the daily one across the day.
-export const MAX_NEW_ARTICLES_PER_DAY = 250;
-export const MAX_NEW_ARTICLES_PER_HOUR = 20;
-
 // Step 1b: one Flash-Lite call sorts up to TRIAGE_BATCH new headlines into hard news (kept) and soft news (skipped).
-// On the free tier it waits for TRIAGE_MIN_BATCH headlines or for the oldest to wait TRIAGE_FLUSH_MINUTES, to save
-// requests; paid, it runs every tick. Articles still untriaged after TRIAGE_MAX_WAIT_MINUTES are kept unread,
+// In testing mode it waits for triageMinBatch headlines or for the oldest to wait triageFlushMinutes (MODE_LIMITS),
+// to save requests; in production it runs every tick. Articles still untriaged after TRIAGE_MAX_WAIT_MINUTES are kept unread,
 // so a Gemini outage never loses breaking news.
 export const TRIAGE_BATCH = 50;
-export const TRIAGE_MIN_BATCH = { free: 10, paid: 1 };
-export const TRIAGE_FLUSH_MINUTES = { free: 10, paid: 0 };
 export const TRIAGE_MAX_WAIT_MINUTES = 20;
 export const EVENT_ASK_MAX_WAIT_HOURS = 2;
 
@@ -147,8 +135,6 @@ export const MAX_REGENS = 3;
 // Paid-price USD per day. Soft skips the material-change step; hard also pauses card writing.
 export const DAILY_BUDGET_SOFT = 1.5;
 export const DAILY_BUDGET_HARD = 3.0;
-// On the free tier, the material-change step also stops once a model has used this share of its daily cap.
-export const FREE_TIER_SOFT_SHARE = 0.8;
 
 export const NIGHTLY_CRON = "30 2 * * *"; // 02:30 in TIMEZONE
 export const NIGHTLY_EXPIRE_SECONDS = 60 * 60;
@@ -200,9 +186,55 @@ export const SEARCH_LIMIT_MAX = 50;
 export function perspectivesEnabled() {
   return process.env.PERSPECTIVES_ENABLED === "true";
 }
-// Dev runs on the Gemini free tier unless GEMINI_FREE_TIER=false, which production sets. Read at call time.
-export function geminiFreeTier() {
-  return process.env.GEMINI_FREE_TIER !== "false";
+// APP_MODE switches Gemini spend between testing (the dev server before launch: thin news, a hard daily spend
+// stop) and production (no caps; only the budget brake above). Anything but "production" is testing, so a missing
+// value is the cheap mode. Read at call time so tests can flip it.
+export type AppMode = "testing" | "production";
+export function appMode(): AppMode {
+  return process.env.APP_MODE === "production" ? "production" : "testing";
+}
+export type ModeLimits = {
+  // USD at estimated paid prices (llm_calls.cost_usd, IST day); every Gemini call is refused past it. null = none.
+  dailySpendStopUsd: number | null;
+  // Gemini requests per model per IST day; a model left out has no cap.
+  dailyRequests: Record<string, number>;
+  // New (non-skipped) articles per IST day and per rolling hour; null = no cap.
+  articlesPerDay: number | null;
+  articlesPerHour: number | null;
+  cardsPerTick: number;
+  triageMinBatch: number;
+  triageFlushMinutes: number;
+  // Step 12 (material-change rewrites) runs at all, and stops once a model has used this share of its daily cap.
+  materialChecks: boolean;
+  materialStopShare: number;
+};
+export const MODE_LIMITS: Record<AppMode, ModeLimits> = {
+  // Starting values for about ₹20–30 a day; compare the admin cost page with the Google bill and tune.
+  testing: {
+    dailySpendStopUsd: 0.25,
+    dailyRequests: { [TEXT_MODEL]: 200, [EMBED_MODEL]: 150 },
+    articlesPerDay: 80,
+    articlesPerHour: 6,
+    cardsPerTick: 5,
+    triageMinBatch: 20,
+    triageFlushMinutes: 15, // keep under TRIAGE_MAX_WAIT_MINUTES, or articles skip the triage unread
+    materialChecks: false,
+    materialStopShare: 0.8,
+  },
+  production: {
+    dailySpendStopUsd: null,
+    dailyRequests: {},
+    articlesPerDay: null,
+    articlesPerHour: null,
+    cardsPerTick: CARDS_PER_TICK,
+    triageMinBatch: 1,
+    triageFlushMinutes: 0,
+    materialChecks: true,
+    materialStopShare: 0.8,
+  },
+};
+export function modeLimits(): ModeLimits {
+  return MODE_LIMITS[appMode()];
 }
 export const MIN_APP_VERSION = "1.0.0";
 

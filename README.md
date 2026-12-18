@@ -27,7 +27,7 @@ apps/worker          ingestion + AI pipeline, run by pg-boss
   src/ingest/          feed fetch (conditional GET), page extraction, URL normalisation, filters
   src/pipeline/        embed, near-duplicate, assign Events, cards, Stories, summaries, material change, budget
   src/prompts/         Gemini prompts and JSON schemas (card.ts is versioned)
-  src/gemini/          the single Gemini wrapper: retries, llm_calls logging, cost, free-tier caps
+  src/gemini/          the single Gemini wrapper: retries, llm_calls logging, cost, testing-mode caps
   src/labels/          pair sampling and precision/recall for threshold tuning
   src/cli/             command-line entry points (see below)
   src/pipeline/regenCard.ts  admin regenerate / flip to contested (pg-boss `regen` jobs from the API)
@@ -68,7 +68,7 @@ This walks through the whole stack on one Mac: Postgres in Docker, then the work
 | Node.js        | ≥ 24                                              | `node -v`                | `nvm install 24` or `brew install node@24`                                                                                                                                        |
 | pnpm           | 12 (pinned to `pnpm@12.8.1` in `package.json`) | `pnpm -v`                | `corepack enable`. Corepack then uses the pinned version automatically                                                                                                              |
 | Docker         | Docker Desktop (or OrbStack / Colima)              | `docker compose version` | Must be running before step 3                                                                                                                                                         |
-| Gemini API key | free tier is fine                                  |                            | Create one at [aistudio.google.com/apikey](https://aistudio.google.com/apikey). Without it the worker only ingests (no Events beyond step 6, no cards), so the app has nothing to show |
+| Gemini API key | free key is fine                                   |                            | Create one at [aistudio.google.com/apikey](https://aistudio.google.com/apikey). Without it the worker only ingests (no Events beyond step 6, no cards), so the app has nothing to show |
 
 For the mobile app you also need one of these:
 
@@ -100,7 +100,7 @@ Edit the root `.env`. Every app (worker, API, db scripts) loads it with `--env-f
 | `DATABASE_URL`                                | `postgres://fr:fr@localhost:5432/fr` (already set)      | Dev database created by compose                                         |
 | `TEST_DATABASE_URL`                           | `postgres://fr:fr@localhost:5432/fr_test` (already set) | Used only by `pnpm test`, which truncates it                          |
 | `GEMINI_API_KEY`                              | your key                                                  | Embeddings, cards, Stories, summaries                                   |
-| `GEMINI_FREE_TIER`                            | `true`                                                  | Keeps you under the free-tier daily caps (see "Gemini free tier" below) |
+| `APP_MODE`                                    | `testing`                                               | Caps Gemini spend; `production` removes the caps (see "Testing and production mode" below) |
 | `PERSPECTIVES_ENABLED`                        | `false`                                                 | Left/right perspectives; paused (see "Perspectives (paused)" below)    |
 | `ADMIN_USER`, `ADMIN_PASSWORD`              | anything, e.g. `admin` / `admin`                      | The admin at `/admin` is turned off while either is empty             |
 | `GOOGLE_WEB_CLIENT_ID`                        | the Web OAuth client ID (see Sign-in)                   | Google sign-in; the API answers 503 to sign-in while it is a placeholder |
@@ -156,7 +156,7 @@ pnpm worker:tick              # 1st: ingest → triage → embed → assign; Eve
 pnpm worker:tick              # 10+ minutes later: single-outlet Events have settled and get cards too
 ```
 
-Cards wait up to 10 minutes on purpose (pipeline step 7) so sibling articles can arrive; Events that 2 outlets already cover skip the wait. On the free tier the headline triage waits for 10 headlines or 10 minutes, so a first tick may embed nothing. Each tick also logs `triage: {kept, dropped, …}` and `freshness: … p50 … p90`. Each step logs a line like `cards: {...} in 4.2s`, and the tick ends with `tick finished in …s`. The first tick on an empty database takes a few minutes: it fetches every feed and, for thin RSS items, the article page (at most one request every 3 s per domain). Check what came out:
+Cards wait up to 10 minutes on purpose (pipeline step 7) so sibling articles can arrive; Events that 2 outlets already cover skip the wait. In testing mode the headline triage waits for 20 headlines or 15 minutes, so a first tick may embed nothing. Each tick also logs `triage: {kept, dropped, …}` and `freshness: … p50 … p90`. Each step logs a line like `cards: {...} in 4.2s`, and the tick ends with `tick finished in …s`. The first tick on an empty database takes a few minutes: it fetches every feed and, for thin RSS items, the article page (at most one request every 3 s per domain). Check what came out:
 
 ```sh
 docker compose exec postgres psql -U fr -c 'select status, count(*) from events group by 1'
@@ -170,7 +170,7 @@ pnpm worker:start             # "worker started, tick schedule: */15 * * * *, ni
 
 It ticks on every quarter hour, runs the nightly job at 02:30 IST, and runs admin regenerate jobs from the API. A manual `pnpm worker:tick` while it runs is safe: the advisory lock makes one of them log `tick already running, skipping`. Stop it with Ctrl-C.
 
-On the free tier the day's quota can run out. Look for `DailyQuotaReached` in the log, or check the cost page in the admin. On the free tier, ingestion stops after 250 new articles per IST day and 20 per hour, so some ticks add nothing. Events older than 24 h are never carded or served, so a database left alone for a few days shows an empty feed until the worker runs again.
+In testing mode the day's allowance runs out. Look for `daily spend stop` or `DailyQuotaReached` in the log, or check the cost page in the admin. Testing mode also stops ingestion after 80 new articles per IST day and 6 per hour, so some ticks add nothing. Events older than 24 h are never carded or served, so a database left alone for a few days shows an empty feed until the worker runs again.
 
 ### 6. Run the API
 
@@ -394,7 +394,7 @@ The UI follows the home redesign in [`packages/designs/home-redesign`](packages/
 The `Dockerfile` builds one image for every app; `docker-compose.yml` picks the command. Running `docker compose up -d` starts Postgres, runs database migrations, and launches both worker and API services.
 
 ```sh
-cp .env.example .env          # GEMINI_API_KEY, GEMINI_FREE_TIER=false, ADMIN_USER/ADMIN_PASSWORD
+cp .env.example .env          # GEMINI_API_KEY, APP_MODE, ADMIN_USER/ADMIN_PASSWORD
 docker compose up -d --build   # postgres → migrate (one-off) → worker + api (:3000)
 docker compose run --rm migrate pnpm db:seed --all-feeds
 docker compose logs -f worker api
@@ -414,16 +414,19 @@ The worker ticks every 5 minutes.
 
 The budget brake skips rewrites above $1.50/day and pauses card writing above $3.00/day. Every Gemini call is logged to `llm_calls` with its cost at paid prices.
 
-## Gemini free tier (dev)
+## Testing and production mode
 
-`GEMINI_FREE_TIER` is on unless set to `false`. In that mode:
+`APP_MODE` decides how much Gemini may spend. Anything but `production` is **testing**, the mode for every server before launch (about ₹20–30 a day). The limits are in `MODE_LIMITS` in `packages/shared/src/config.ts`:
 
-- Flash-Lite calls stop at 450 a day (`FREE_TIER_DAILY_REQUESTS`).
-- Material-change rewrites stop at 80% of that cap.
-- Ingestion is capped at 250 new articles a day and 20 an hour (`MAX_NEW_ARTICLES_PER_DAY`, `MAX_NEW_ARTICLES_PER_HOUR`); production has no article cap.
-- The headline triage batches 10 headlines or waits 10 minutes; production triages every tick.
+- Every Gemini call is refused once today's (IST) estimated spend reaches $0.25 (`dailySpendStopUsd`); the tick picks up again after midnight IST.
+- Flash-Lite stops at 200 requests a day, embeddings at 150.
+- Ingestion is capped at 80 new articles a day and 6 an hour; at most 5 cards per tick.
+- The headline triage batches 20 headlines or waits 15 minutes.
+- No material-change rewrites.
 
-Set `GEMINI_FREE_TIER=false` in production.
+`APP_MODE=production` removes all of these; only the budget brake ($1.50 soft, $3.00 hard) remains. To switch on the VPS, edit `APP_MODE` in `.env`, then `docker compose --profile app up -d worker api`. The worker logs the mode when it starts and on every tick, and the admin cost page shows it.
+
+`cost_usd` is an estimate (embedding tokens are guessed from text length). After a day in testing mode, compare the cost page's total with the Google Cloud bill for the same day, and lower `dailySpendStopUsd` if the bill is higher.
 
 ## Perspectives (paused)
 

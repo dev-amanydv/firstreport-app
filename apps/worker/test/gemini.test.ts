@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { llmCalls, sql, type Database } from "@fr/db";
-import { createGemini, DailyQuotaReached, spentToday, type GeminiModels } from "../src/gemini/client.js";
+import { createGemini, DailyQuotaReached, DailySpendReached, spentToday, type GeminiModels } from "../src/gemini/client.js";
 import { openTestDb } from "@fr/db/testing";
 
 vi.mock("node:timers/promises", () => ({ setTimeout: async () => {} }));
@@ -103,6 +103,21 @@ describe("gemini wrapper", () => {
 
     expect(models.generateContent).toHaveBeenCalledTimes(2);
     expect(await database.db.select().from(llmCalls)).toHaveLength(2);
+  });
+
+  it("stops every call once today's spend reaches the stop", async () => {
+    const models = fakeModels();
+    models.generateContent.mockResolvedValue({ text: '{"same": false}' });
+    await database.db.insert(llmCalls).values({ purpose: "card", model: "gemini-3.1-flash-lite", costUsd: 0.3, latencyMs: 1, ok: true });
+
+    const capped = createGemini(database.db, models, { dailySpendStopUsd: 0.25 });
+    await expect(capped.askJson("same_event", "prompt", {})).rejects.toBeInstanceOf(DailySpendReached);
+    await expect(capped.embed(["text"])).rejects.toBeInstanceOf(DailySpendReached);
+    expect(models.generateContent).not.toHaveBeenCalled();
+    expect(models.embedContent).not.toHaveBeenCalled();
+
+    await createGemini(database.db, models, { dailySpendStopUsd: null }).askJson("same_event", "prompt", {});
+    expect(models.generateContent).toHaveBeenCalledTimes(1);
   });
 
   it("does not cap models without a configured limit", async () => {
