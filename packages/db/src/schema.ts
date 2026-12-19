@@ -59,6 +59,8 @@ export const adminActionType = pgEnum("admin_action_type", [
   "merge_stories",
   "rename_story",
   "toggle_source",
+  "push_breaking",
+  "block_push",
 ]);
 
 export const sources = pgTable("sources", {
@@ -112,6 +114,8 @@ export const events = pgTable(
     audioUrl: text("audio_url"),
     audioTextHash: text("audio_text_hash"),
     audioGeneratedAt: tz("audio_generated_at"),
+    // Admin's "Never push": the breaking-news step leaves this Event alone.
+    pushBlocked: boolean("push_blocked").notNull().default(false),
     // Explore search; events_search_doc() is defined in migration 0004.
     searchDoc: tsvector("search_doc").generatedAlwaysAs(sql`events_search_doc(headline, neutral, entities)`),
   },
@@ -280,3 +284,60 @@ export const quizzes = pgTable("quizzes", {
   genVersion: integer("gen_version").notNull(),
   createdAt: createdAt(),
 });
+
+// Push notifications (Expo Push Service). One row per phone that allowed notifications, signed in or not;
+// signing in only links user_id. Turning notifications off, or Expo answering DeviceNotRegistered, deletes it.
+export const pushPlatform = pgEnum("push_platform", ["android", "ios"]);
+export const pushKind = pgEnum("push_kind", ["breaking", "quiz"]);
+export const pushDevices = pgTable(
+  "push_devices",
+  {
+    id: id(),
+    token: text("token").notNull().unique(),
+    platform: pushPlatform("platform").notNull(),
+    userId: uuid("user_id").references(() => users.id, { onDelete: "set null" }),
+    breaking: boolean("breaking").notNull().default(true),
+    quiz: boolean("quiz").notNull().default(true),
+    appVersion: text("app_version"),
+    createdAt: createdAt(),
+    lastSeenAt: tz("last_seen_at").notNull().defaultNow(),
+  },
+  (t) => [index("push_devices_user_id_idx").on(t.userId)],
+);
+
+// One row per push sent (append-only). The unique indexes make sure a card or a day's quiz is pushed once.
+export const pushSends = pgTable(
+  "push_sends",
+  {
+    id: id(),
+    kind: pushKind("kind").notNull(),
+    eventId: uuid("event_id").references(() => events.id, { onDelete: "set null" }),
+    storyId: uuid("story_id").references(() => stories.id, { onDelete: "set null" }),
+    quizDate: date("quiz_date", { mode: "string" }),
+    // Sent from the admin ("Send as breaking") rather than picked by the tick.
+    manual: boolean("manual").notNull().default(false),
+    recipients: integer("recipients").notNull().default(0),
+    okCount: integer("ok_count").notNull().default(0),
+    errorCount: integer("error_count").notNull().default(0),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    uniqueIndex("push_sends_event_key").on(t.kind, t.eventId).where(sql`${t.eventId} is not null`),
+    uniqueIndex("push_sends_quiz_date_key").on(t.kind, t.quizDate).where(sql`${t.quizDate} is not null`),
+    index("push_sends_created_idx").on(t.createdAt),
+  ],
+);
+
+// Expo ticket ids waiting for their receipt (checked after PUSH_RECEIPT_DELAY_MINUTES), so tokens of
+// uninstalled apps are pruned. Deleted once checked.
+export const pushTickets = pgTable(
+  "push_tickets",
+  {
+    ticketId: text("ticket_id").primaryKey(),
+    deviceId: uuid("device_id")
+      .notNull()
+      .references(() => pushDevices.id, { onDelete: "cascade" }),
+    createdAt: createdAt(),
+  },
+  (t) => [index("push_tickets_created_idx").on(t.createdAt)],
+);

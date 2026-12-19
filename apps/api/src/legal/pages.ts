@@ -63,6 +63,12 @@ tracking tools.</div>
 which includes your device's IP address and basic technical details (such as app version and the time of the
 request). We use these only to deliver the news, keep the service secure and fix problems, and we do not link them
 to a person.</p>
+<p id="notifications">If you allow notifications, we store your phone's push token (a random address for sending
+notifications to this copy of the app), whether it is an Android phone or an iPhone, the app version, which
+notifications you chose (breaking news, daily quiz) and when the app last checked in. If you are signed in, the
+token is linked to your account. We use it only to send the notifications you chose. Turning notifications off in
+the app deletes the token from our servers, and a token from an uninstalled app is deleted the next time a
+notification to it fails. The streak reminder is set on your phone by the app itself and tells us nothing.</p>
 
 <h2>2. If you sign in with Google</h2>
 <p>Signing in is optional. If you sign in, Google shares with us, and we store:</p>
@@ -104,6 +110,9 @@ account). Uninstalling the app removes all of these.</p>
   <li><strong>Read aloud.</strong> When you tap a card's speaker, Google Cloud Text-to-Speech turns the card's
   headline and text into speech. Only that text is sent, never information about you. The audio is stored with
   Cloudflare and played to you from there.</li>
+  <li><strong>Notifications.</strong> Notifications are delivered by Expo's push service, which passes them to
+  Google (Firebase Cloud Messaging) on Android or Apple (Apple Push Notification service) on iPhone. They receive
+  your push token and the notification's text and link, nothing else about you.</li>
 </ul>
 
 <h2>5. What we do not do</h2>
@@ -120,7 +129,8 @@ needed to run the service securely and fix problems. Copies in backups are remov
 
 <h2 id="delete-account">7. Deleting your account</h2>
 <p>You can delete your account at any time in the app: <strong>Account → Delete account</strong>. This removes
-your account, your saved stories and any photo you uploaded, and signs you out on every device straight away. You can also ask us to delete it by emailing ${mail}
+your account, your saved stories and any photo you uploaded, and signs you out on every device straight away.
+If notifications are on, your phone keeps receiving the ones you chose, no longer linked to any account. You can also ask us to delete it by emailing ${mail}
 from the email address on your account. We will do so within 30 days and confirm by email.</p>
 
 <h2>8. Your rights</h2>

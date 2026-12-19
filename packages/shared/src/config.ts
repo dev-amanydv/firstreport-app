@@ -240,7 +240,7 @@ export const MIN_APP_VERSION = "1.0.0";
 
 // Privacy policy and terms, served by the API at /privacy and /terms (apps/api/src/legal).
 export const CONTACT_EMAIL = "info@firstreport.news";
-export const LEGAL_UPDATED = "18 December 2026";
+export const LEGAL_UPDATED = "19 December 2026";
 export const LEGAL_CACHE_SECONDS = 3600;
 export const CATEGORY_LABELS = {
   national: "National & Politics",
@@ -340,3 +340,46 @@ export const TTS_PRONUNCIATIONS: { phrase: string; ipa: string }[] = [];
 export function ttsSwitchedOn() {
   return process.env.TTS_ENABLED !== "false";
 }
+
+// Push notifications (2026-12-19), through the Expo Push Service (FCM V1 for Android, APNs for iOS).
+// Off unless PUSH_ENABLED=true, so a dev server never pushes to testers by accident. Read at call time so tests can flip it.
+export function pushEnabled() {
+  return process.env.PUSH_ENABLED === "true";
+}
+// Android channels; the app creates them at launch and the server names one in every message.
+export const PUSH_CHANNEL_BREAKING = "breaking";
+export const PUSH_CHANNEL_DAILY = "daily";
+// Breaking news, picked by the tick with no Gemini call: a published card that ≥ BREAKING_MIN_OUTLETS outlets
+// covered within BREAKING_MAX_AGE_MINUTES of its first report. Starting values; the admin cost page shows how many
+// cards qualified each day, so tune them on real data.
+export const BREAKING_MIN_OUTLETS = 4;
+export const BREAKING_MAX_AGE_MINUTES = 60;
+export const BREAKING_DAILY_MAX = 3;
+export const BREAKING_MIN_GAP_MINUTES = 90;
+// No second push for the same Story within this long.
+export const BREAKING_STORY_COOLDOWN_HOURS = 12;
+// Quiet hours in TIMEZONE, as hours of the day: nothing is pushed from QUIET_START until QUIET_END. A breaking push
+// held by quiet hours is dropped, not queued (by morning it is old news).
+export const PUSH_QUIET_START_HOUR = 22;
+export const PUSH_QUIET_END_HOUR = 7;
+// How long Expo/FCM/APNs keep trying to deliver: stale breaking news is noise.
+export const PUSH_TTL_BREAKING_SECONDS = 3 * 60 * 60;
+export const PUSH_TTL_QUIZ_SECONDS = 12 * 60 * 60;
+// The notification body: the card's first sentence, cut to this many characters.
+export const PUSH_BODY_MAX_CHARS = 110;
+// Expo keeps receipts 24 h; checking after 15 min is what it advises.
+export const PUSH_RECEIPT_DELAY_MINUTES = 15;
+export const PUSH_RECEIPT_MAX_AGE_HOURS = 24;
+// Admin "Send as breaking" is a pg-boss job the worker runs, like regen.
+export const PUSH_QUEUE = "push";
+export const PUSH_EXPIRE_SECONDS = 15 * 60;
+// The phone's own streak reminder (a local notification), at this time in TIMEZONE, only when the streak is at
+// least STREAK_REMINDER_MIN_DAYS and today does not count yet.
+export const STREAK_REMINDER_HOUR = 20;
+export const STREAK_REMINDER_MINUTE = 30;
+export const STREAK_REMINDER_MIN_DAYS = 2;
+// The soft ask for notification permission: a sheet after this many cards in a visit on a later day than the
+// first, at most PUSH_ASK_MAX times, PUSH_ASK_GAP_DAYS apart.
+export const PUSH_ASK_AFTER_CARDS = 10;
+export const PUSH_ASK_MAX = 2;
+export const PUSH_ASK_GAP_DAYS = 3;

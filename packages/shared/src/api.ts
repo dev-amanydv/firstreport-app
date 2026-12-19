@@ -176,3 +176,20 @@ export const quizSchema = z.object({
   questions: z.array(quizQuestionSchema),
 });
 export type Quiz = z.infer<typeof quizSchema>;
+
+// Push notifications: the phone's Expo push token and what it wants to receive. Sent at every launch and on
+// every change; the server upserts on the token. The streak reminder is local and never reaches the server.
+export const EXPO_PUSH_TOKEN_PATTERN = /^(ExponentPushToken|ExpoPushToken)\[[A-Za-z0-9_-]{8,200}\]$/;
+export const pushTokenSchema = z.string().max(256).regex(EXPO_PUSH_TOKEN_PATTERN);
+export const pushDeviceSchema = z.object({
+  token: pushTokenSchema,
+  platform: z.enum(["android", "ios"]),
+  appVersion: z.string().max(32).optional(),
+  breaking: z.boolean(),
+  quiz: z.boolean(),
+});
+export type PushDevice = z.infer<typeof pushDeviceSchema>;
+export const pushDeviceDeleteSchema = z.object({ token: pushTokenSchema });
+// What a notification carries in `data`; the app opens `url` when it is tapped.
+export const pushDataSchema = z.object({ kind: z.enum(["breaking", "quiz", "streak"]), url: z.string() });
+export type PushData = z.infer<typeof pushDataSchema>;

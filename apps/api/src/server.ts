@@ -7,6 +7,7 @@ import type { GoogleVerifier } from "./auth/google.js";
 import { authRoutes, avatarRoutes } from "./auth/routes.js";
 import { legalRoutes } from "./legal/routes.js";
 import { publicRoutes } from "./public/routes.js";
+import { pushRoutes } from "./push/routes.js";
 import type { TtsClients } from "./tts/clients.js";
 import { audioRoutes } from "./tts/routes.js";
 
@@ -40,6 +41,8 @@ export function buildServer({ db, queue, admin, verifyGoogle = null, tts = null,
   app.register(legalRoutes);
   // A separate plugin, so the public routes' cache header never reaches per-user answers.
   app.register(authRoutes, { prefix: "/v1", db, verifyGoogle });
+  // Push notification devices: per-device, never cached, and open to signed-out readers.
+  app.register(pushRoutes, { prefix: "/v1", db });
   // Uploaded profile photos: public, with their own long cache header.
   app.register(avatarRoutes, { prefix: "/v1", db });
   if (admin) {
