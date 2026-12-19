@@ -16,7 +16,7 @@ import {
   storySummaries,
   type Tx,
 } from "@fr/db";
-import { perspectivesEnabled, REGEN_QUEUE } from "@fr/shared";
+import { perspectivesEnabled, PUSH_QUEUE, REGEN_QUEUE } from "@fr/shared";
 import type { AdminDeps } from "./routes.js";
 
 type Action = (typeof adminActions.$inferInsert)["action"];
@@ -80,6 +80,34 @@ export async function actionRoutes(app: FastifyInstance, { db, queue }: AdminDep
     await queue.send(REGEN_QUEUE, { eventId: id });
     await db.transaction((tx) => record(tx, "regen", id));
     return back(reply, `/admin/events/${id}`, "Regeneration queued. The worker writes the new card shortly; reload to see it.");
+  });
+
+  // "Send as breaking": the worker pushes it (quiet hours and the once-per-card rule still apply).
+  app.post("/events/:id/push", async (request, reply) => {
+    const { id } = idParams.parse(request.params);
+    const [event] = await db.select({ status: events.status, pushBlocked: events.pushBlocked }).from(events).where(eq(events.id, id));
+    if (!event || event.status !== "published") return back(reply, `/admin/events/${id}`, "Only a published card can be pushed.");
+    if (event.pushBlocked) return back(reply, `/admin/events/${id}`, "This card is set to never push. Allow pushes first.");
+    await queue.send(PUSH_QUEUE, { eventId: id });
+    await db.transaction((tx) => record(tx, "push_breaking", id));
+    return back(reply, `/admin/events/${id}`, "Push queued. The worker sends it shortly (not between 22:00 and 07:00); reload to see it.");
+  });
+
+  // "Never push" / "Allow pushes": the breaking-news step skips a blocked card.
+  app.post("/events/:id/block-push", async (request, reply) => {
+    const { id } = idParams.parse(request.params);
+    const blocked = await db.transaction(async (tx) => {
+      const [row] = await tx
+        .update(events)
+        .set({ pushBlocked: sql`not ${events.pushBlocked}` })
+        .where(eq(events.id, id))
+        .returning({ pushBlocked: events.pushBlocked });
+      if (!row) return null;
+      await record(tx, "block_push", id, row.pushBlocked ? "never push" : "pushes allowed");
+      return row.pushBlocked;
+    });
+    if (blocked === null) return reply.code(404).send("not found");
+    return back(reply, `/admin/events/${id}`, blocked ? "This card will never be pushed." : "Pushes allowed again.");
   });
 
   // To facts-only: drop the perspectives now. To contested: the worker rewrites the card with both perspectives.

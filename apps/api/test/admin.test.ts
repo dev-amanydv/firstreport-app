@@ -1,7 +1,7 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { adminActions, articles, eq, events, llmCalls, sources, sql, stories, storySummaries, type Database } from "@fr/db";
+import { adminActions, articles, eq, events, llmCalls, pushDevices, pushSends, sources, sql, stories, storySummaries, type Database } from "@fr/db";
 import { openTestDb } from "@fr/db/testing";
-import { REGEN_QUEUE } from "@fr/shared";
+import { PUSH_QUEUE, REGEN_QUEUE } from "@fr/shared";
 import { buildServer } from "../src/server.js";
 import { addEvent, addSource, addStory } from "./seed.js";
 
@@ -237,3 +237,48 @@ describe("pages", () => {
     expect(page.body).toMatch(/<td>Slow Times<\/td><td>1<\/td><td>30<\/td>/);
   });
 });
+
+describe("push actions", () => {
+  beforeEach(async () => {
+    await db.execute(sql`truncate push_sends, push_devices cascade`);
+  });
+
+  it("queues Send as breaking for a published card and records it", async () => {
+    const event = await addEvent(db);
+    const response = await post(`/admin/events/${event.id}/push`);
+    expect(response.statusCode).toBe(303);
+    expect(queue.send).toHaveBeenCalledWith(PUSH_QUEUE, { eventId: event.id });
+    expect((await actions())[0]).toMatchObject({ action: "push_breaking", targetId: event.id });
+  });
+
+  it("refuses to push a card that is not published or is blocked", async () => {
+    const hidden = await addEvent(db, { status: "hidden" });
+    const blocked = await addEvent(db, { pushBlocked: true });
+    await post(`/admin/events/${hidden.id}/push`);
+    await post(`/admin/events/${blocked.id}/push`);
+    expect(queue.send).not.toHaveBeenCalled();
+  });
+
+  it("toggles Never push", async () => {
+    const event = await addEvent(db);
+    await post(`/admin/events/${event.id}/block-push`);
+    expect((await eventRow(event.id)).pushBlocked).toBe(true);
+    await post(`/admin/events/${event.id}/block-push`);
+    expect((await eventRow(event.id)).pushBlocked).toBe(false);
+    expect((await actions()).map((a) => a.note)).toEqual(["never push", "pushes allowed"]);
+  });
+
+  it("shows push status on the event page and push totals on the cost page", async () => {
+    const event = await addEvent(db);
+    expect((await get(`/admin/events/${event.id}`)).body).toContain("Send as breaking");
+    await db.insert(pushSends).values({ kind: "breaking", eventId: event.id, recipients: 3, okCount: 2, errorCount: 1 });
+    await db.insert(pushDevices).values({ token: "ExponentPushToken[abc12345678]", platform: "ios" });
+    const page = (await get(`/admin/events/${event.id}`)).body;
+    expect(page).toContain("to 3 phones");
+    expect(page).not.toContain("Send as breaking");
+    const cost = (await get("/admin/cost")).body;
+    expect(cost).toContain("Pushes, last");
+    expect(cost).toContain("1 phones registered (1 iPhone)");
+  });
+});
+

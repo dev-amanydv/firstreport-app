@@ -12,6 +12,8 @@ import {
   events,
   gte,
   llmCalls,
+  pushDevices,
+  pushSends,
   rssLagBySource,
   sources,
   sql,
@@ -28,8 +30,10 @@ import {
   DAILY_BUDGET_HARD,
   DAILY_BUDGET_SOFT,
   appMode,
+  BREAKING_MIN_OUTLETS,
   modeLimits,
   perspectivesEnabled,
+  pushEnabled,
   TIMEZONE,
   TTS_MONTHLY_CHAR_CAP,
 } from "@fr/shared";
@@ -148,7 +152,24 @@ export async function pageRoutes(app: FastifyInstance, { db }: AdminDeps) {
       .where(eq(articles.eventId, id))
       .orderBy(asc(articles.publishedAt));
 
+    const pushes = await db
+      .select({ createdAt: pushSends.createdAt, manual: pushSends.manual, recipients: pushSends.recipients, ok: pushSends.okCount, errors: pushSends.errorCount })
+      .from(pushSends)
+      .where(eq(pushSends.eventId, id));
+
     const base = `/admin/events/${id}`;
+    const pushCard = html`
+      <div class="card">
+        <p><b>Push:</b>
+          ${pushes.length
+            ? pushes.map((p) => html`sent ${time(p.createdAt)}${p.manual ? " (by hand)" : ""} to ${p.recipients} phones · ${p.ok} ok · ${p.errors} errors`)
+            : e.pushBlocked
+              ? "never pushed (blocked)"
+              : "not pushed"}
+          ${pushEnabled() ? "" : html` <span class="muted">· pushes are off (PUSH_ENABLED)</span>`}</p>
+        ${e.status === "published" && !pushes.length && !e.pushBlocked ? button(`${base}/push`, "Send as breaking") : ""}
+        ${!pushes.length ? button(`${base}/block-push`, e.pushBlocked ? "Allow pushes" : "Never push") : ""}
+      </div>`;
     const actions = html`
       <div class="card">
         ${e.status === "published" ? button(`${base}/hide`, "Hide") : ""}
@@ -182,6 +203,7 @@ export async function pageRoutes(app: FastifyInstance, { db }: AdminDeps) {
       </p>
       <p class="muted">id ${e.id}</p>
       ${actions}
+      ${pushCard}
       <div class="card">
         <h3>${e.headline ?? "(no card yet)"}</h3>
         ${perspectives
@@ -331,6 +353,32 @@ export async function pageRoutes(app: FastifyInstance, { db }: AdminDeps) {
       where created_at >= date_trunc('month', now())
     `);
 
+    const pushDays = await db.execute<{ day: string; kind: string; sends: number; recipients: number; ok: number; errors: number }>(sql`
+      select to_char(created_at at time zone ${TIMEZONE}, 'YYYY-MM-DD') as day, kind::text,
+        count(*)::int as sends, sum(recipients)::int as recipients, sum(ok_count)::int as ok, sum(error_count)::int as errors
+      from ${pushSends}
+      where created_at >= ${startOfToday()} - (${FRESHNESS_PAGE_DAYS - 1}::int * interval '1 day')
+      group by 1, 2
+      order by 1 desc, 2
+    `);
+    const [devices] = await db
+      .select({
+        total: count(),
+        breaking: sql<number>`(count(*) filter (where ${pushDevices.breaking}))::int`,
+        quiz: sql<number>`(count(*) filter (where ${pushDevices.quiz}))::int`,
+        ios: sql<number>`(count(*) filter (where ${pushDevices.platform} = 'ios'))::int`,
+      })
+      .from(pushDevices);
+    // How many cards a day reached the breaking threshold (by their final outlet count), to tune it.
+    const qualified = await db.execute<{ day: string; cards: number }>(sql`
+      select to_char(e.first_seen_at at time zone ${TIMEZONE}, 'YYYY-MM-DD') as day, count(*)::int as cards
+      from ${events} e
+      where e.status = 'published' and e.first_seen_at >= ${startOfToday()} - (${FRESHNESS_PAGE_DAYS - 1}::int * interval '1 day')
+        and (select count(distinct a.source_id) from ${articles} a where a.event_id = e.id) >= ${BREAKING_MIN_OUTLETS}
+      group by 1
+      order by 1 desc
+    `);
+
     const totals = new Map<string, number>();
     for (const row of days) totals.set(row.day, (totals.get(row.day) ?? 0) + row.cost);
 
@@ -374,6 +422,16 @@ export async function pageRoutes(app: FastifyInstance, { db }: AdminDeps) {
       <table>
         <tr><th>Outlet</th><th>Articles</th><th>p50</th><th>p90</th></tr>
         ${feedLag.map((row) => html`<tr><td>${row.name}</td><td>${row.articles}</td><td>${minutes(row.p50)}</td><td>${minutes(row.p90)}</td></tr>`)}
+      </table>
+      <h2>Pushes, last ${FRESHNESS_PAGE_DAYS} days</h2>
+      <p>${pushEnabled() ? "Pushes are on." : "Pushes are off (PUSH_ENABLED is not true)."}
+        ${devices?.total ?? 0} phones registered (${devices?.ios ?? 0} iPhone) · ${devices?.breaking ?? 0} want breaking news ·
+        ${devices?.quiz ?? 0} want the quiz</p>
+      <p class="muted">Cards with ${BREAKING_MIN_OUTLETS}+ outlets by day (any time, so more than were pushable):
+        ${qualified.length ? qualified.map((row) => html`${row.day}: ${row.cards}; `) : "none"}</p>
+      <table>
+        <tr><th>Day</th><th>Kind</th><th>Pushes</th><th>Phones</th><th>Ok</th><th>Errors</th></tr>
+        ${pushDays.map((row) => html`<tr><td>${row.day}</td><td>${row.kind}</td><td>${row.sends}</td><td>${row.recipients}</td><td>${row.ok}</td><td>${row.errors}</td></tr>`)}
       </table>
       <h2>Last ${COST_PAGE_DAYS} days</h2>
       <table>
