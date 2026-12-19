@@ -1,0 +1,637 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FirstReport · Notifications design v1</title>
+<meta name="claude:search" content="Design mockup of a news app's push notifications: breaking-news alerts in the Android shade and iOS lock screen, a daily quiz and streak reminder, a soft permission sheet, a notification settings page and an in-app banner. Phone frames in light and dark, paper and ink colours with a vermilion accent.">
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,400;6..72,500;6..72,600&family=Roboto:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", Roboto, "Helvetica Neue", sans-serif;
+    --roboto: Roboto, var(--sans);
+    --serif: "Newsreader", Georgia, serif;
+    --brand: #D2401E;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: var(--sans); background: #E9E6E1; color: #1A1714; -webkit-font-smoothing: antialiased; }
+  .doc { max-width: 1400px; margin: 0 auto; padding: 56px 32px 120px; }
+  .doc h1 { font-family: var(--serif); font-weight: 600; font-size: 44px; letter-spacing: -0.02em; line-height: 1.05; }
+  .doc h2 { font-family: var(--serif); font-weight: 600; font-size: 30px; letter-spacing: -0.015em; margin: 6px 0 8px; }
+  .doc .lede { font-size: 17px; line-height: 1.55; color: #4A443D; max-width: 760px; margin-top: 14px; }
+  .doc .step { font-size: 12px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: #9A5B3E; margin-top: 80px; }
+  .doc p.note { font-size: 14.5px; line-height: 1.55; color: #5B544C; max-width: 780px; }
+  .principles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1px; background: rgba(0,0,0,.09); border: 1px solid rgba(0,0,0,.09); margin-top: 28px; }
+  .principles div { background: #F3F0EB; padding: 18px 20px; }
+  .principles h3 { font-size: 14.5px; font-weight: 600; margin-bottom: 4px; }
+  .principles p { font-size: 13.5px; line-height: 1.5; color: #4A443D; }
+
+  .row { display: flex; flex-wrap: wrap; gap: 36px; margin-top: 30px; align-items: flex-start; }
+  .frame { display: flex; flex-direction: column; gap: 14px; }
+  .caption { font-size: 13px; color: #5B544C; max-width: 390px; line-height: 1.5; }
+  .caption b { color: #1A1714; font-weight: 600; }
+
+  .phone { width: 390px; height: 844px; border-radius: 48px; overflow: hidden; position: relative; display: flex; flex-direction: column;
+           background: var(--bg); color: var(--ink); box-shadow: 0 0 0 10px #111, 0 40px 80px -24px rgba(0,0,0,.45); margin: 10px; }
+  .dark  { --bg:#100F0E; --surface:#1E1C1A; --ink:#F2EEE8; --body:#CFC9BF; --muted:#8C857B; --line:rgba(242,238,232,.10); --fill:rgba(242,238,232,.06); --accent:#FF6B47; --canvas2:#0B0B0B; }
+  .light { --bg:#FAF8F4; --surface:#FFFFFF; --ink:#17140F; --body:#3D3832; --muted:#7A7268; --line:rgba(23,20,15,.10); --fill:rgba(23,20,15,.045); --accent:#D2401E; --canvas2:#E6E6E6; }
+  .status { height: 54px; flex: none; display: flex; align-items: center; justify-content: space-between; padding: 6px 32px 0 40px; font: 600 16px var(--sans); position: relative; z-index: 3; }
+  .status .island { width: 120px; height: 34px; border-radius: 20px; background: #000; position: absolute; left: 135px; top: 12px; }
+  .status.and { padding: 8px 26px 0 30px; font: 500 14px var(--roboto); height: 40px; }
+  .status.and .cam { width: 12px; height: 12px; border-radius: 50%; background: #000; position: absolute; left: 189px; top: 14px; }
+  .home-ind { position: absolute; bottom: 8px; left: 50%; width: 134px; height: 5px; margin-left: -67px; border-radius: 3px; background: var(--ink); opacity: .9; z-index: 5; }
+  .home-ind.w { background: #fff; }
+
+  /* ---------- the "photo": an illustration standing in for a hotlinked og:image ---------- */
+  .art { background: #3C4B57; position: relative; overflow: hidden; }
+  .art svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+
+  /* ---------- Android shade ---------- */
+  .wall-and { background: radial-gradient(120% 70% at 20% 0%, #4A3A33 0%, #241C19 45%, #120E0C 100%); color: #fff; }
+  .wall-and.lightwall { background: radial-gradient(120% 70% at 20% 0%, #E9DFD4 0%, #D6CABD 50%, #BFB2A4 100%); color: #1B1B1B; }
+  .qs { padding: 6px 18px 0; }
+  .qs .clock { font: 400 40px/1 var(--roboto); letter-spacing: -0.5px; }
+  .qs .date { font: 400 14px var(--roboto); opacity: .8; margin-top: 6px; }
+  .tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 18px; }
+  .tiles i { height: 56px; border-radius: 18px; background: rgba(255,255,255,.12); }
+  .tiles i.on { background: #E9C9BC; }
+  .lightwall .tiles i { background: rgba(0,0,0,.07); }
+  .lightwall .tiles i.on { background: #8C3A22; }
+  .stack { margin: 18px 10px 0; display: flex; flex-direction: column; gap: 2px; }
+  .an { background: #2B2321; color: #ECE0DC; border-radius: 6px; padding: 14px 14px 14px 14px; font-family: var(--roboto); position: relative; }
+  .stack .an:first-child { border-radius: 26px 26px 6px 6px; }
+  .stack .an:last-child { border-radius: 6px 6px 26px 26px; }
+  .stack .an:only-child { border-radius: 26px; }
+  .lightwall .an { background: #FFF8F5; color: #231917; }
+  .an .top { display: flex; align-items: center; gap: 8px; font-size: 12px; color: #D8C2BC; }
+  .lightwall .an .top { color: #53433F; }
+  .an .ic { width: 26px; height: 26px; border-radius: 50%; background: var(--brand); display: grid; place-items: center; flex: none; }
+  .an .ic svg { width: 14px; height: 14px; }
+  .an .app { font-weight: 500; color: inherit; }
+  .an .top .meta { opacity: .85; }
+  .an .chev { margin-left: auto; width: 24px; height: 24px; border-radius: 50%; background: rgba(255,255,255,.1); display: grid; place-items: center; }
+  .lightwall .an .chev { background: rgba(0,0,0,.06); }
+  .an .cols { display: grid; grid-template-columns: 1fr auto; gap: 12px; margin: 6px 0 0 34px; }
+  .an .t { font: 500 15.5px/1.3 var(--roboto); color: #F6EDEA; }
+  .lightwall .an .t { color: #231917; }
+  .an .b { font: 400 14px/1.4 var(--roboto); color: #D8C2BC; margin-top: 2px; }
+  .lightwall .an .b { color: #53433F; }
+  .an .thumb { width: 44px; height: 44px; border-radius: 10px; }
+  .an .big { margin: 12px 0 2px 34px; height: 168px; border-radius: 14px; }
+  .an .clamp1 { display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; }
+  .an .clamp2 { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .shade-foot { display: flex; justify-content: space-between; margin: 12px 18px 0; font: 500 13px var(--roboto); opacity: .85; }
+  .shade-foot span { padding: 8px 14px; border-radius: 18px; background: rgba(255,255,255,.1); }
+  .lightwall .shade-foot span { background: rgba(0,0,0,.06); }
+
+  /* ---------- iOS lock screen ---------- */
+  .wall-ios { background: linear-gradient(170deg, #2C3A44 0%, #1D2328 45%, #3A2A24 100%); color: #fff; }
+  .lock { text-align: center; padding-top: 18px; }
+  .lock .d { font: 600 19px var(--sans); opacity: .85; }
+  .lock .tm { font: 700 92px/1 var(--sans); letter-spacing: -2px; margin-top: 2px; opacity: .92; }
+  .ios-stack { margin: auto 10px 96px; display: flex; flex-direction: column; gap: 8px; }
+  .in { display: grid; grid-template-columns: 38px 1fr; gap: 10px; padding: 12px 14px 13px 12px; border-radius: 22px;
+        background: rgba(245,245,245,.62); color: #000; backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); }
+  .in.dk { background: rgba(40,40,40,.55); color: #fff; }
+  .in .ai { width: 38px; height: 38px; border-radius: 9px; background: #FAF8F4; display: grid; place-items: center; }
+  .in .ai svg { width: 22px; height: 22px; }
+  .in .hd { display: flex; justify-content: space-between; font: 600 15px/1.25 var(--sans); }
+  .in .hd span { font-weight: 400; font-size: 13px; opacity: .6; }
+  .in .sub { font: 600 15px/1.25 var(--sans); }
+  .in .bd { font: 400 15px/1.3 var(--sans); }
+  .in .muted { opacity: .62; font-weight: 400; font-size: 13.5px; margin-bottom: 1px; }
+  .in.ghost { transform: scale(.94); margin-top: -62px; opacity: .55; height: 64px; z-index: -1; }
+  .lock-foot { position: absolute; bottom: 38px; left: 46px; right: 46px; display: flex; justify-content: space-between; }
+  .lock-foot i { width: 50px; height: 50px; border-radius: 50%; background: rgba(255,255,255,.14); backdrop-filter: blur(10px); }
+
+  /* ---------- app: feed behind the sheet / banner ---------- */
+  .strip { flex: none; display: flex; gap: 22px; padding: 0 20px; height: 44px; align-items: stretch; position: relative; white-space: nowrap; overflow: hidden; background: var(--canvas2); }
+  .strip span { display: flex; align-items: center; font-size: 15px; color: var(--muted); position: relative; }
+  .strip span.on { color: var(--ink); font-weight: 600; }
+  .strip span.on::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: var(--ink); border-radius: 2px 2px 0 0; }
+  .feedwrap { flex: 1; background: var(--canvas2); padding: 8px; display: flex; min-height: 0; }
+  .fcard { flex: 1; background: var(--surface); border-radius: 20px; overflow: hidden; display: flex; flex-direction: column; }
+  .fcard .art { height: 210px; flex: none; }
+  .fcard .ct { padding: 16px 20px; }
+  .fcard .k { font-size: 12.5px; color: var(--muted); }
+  .fcard .k b { color: var(--ink); font-weight: 600; }
+  .fcard h4 { font-family: var(--serif); font-weight: 600; font-size: 26px; line-height: 1.13; letter-spacing: -0.018em; margin-top: 8px; }
+  .fcard p { font-size: 16.5px; line-height: 1.5; color: var(--body); margin-top: 14px; }
+  .nav { flex: none; height: 78px; display: flex; padding-bottom: 24px; background: var(--canvas2); }
+  .nav div { flex: 1; display: grid; place-items: center; color: var(--muted); }
+  .nav div.on { color: var(--ink); }
+
+  /* ---------- soft ask ---------- */
+  .dim { position: absolute; inset: 0; background: rgba(0,0,0,.55); z-index: 2; }
+  .light .dim { background: rgba(16,13,10,.38); }
+  .ask { position: absolute; left: 0; right: 0; bottom: 0; z-index: 4; background: var(--surface); border-radius: 22px 22px 0 0; padding: 8px 24px 40px; }
+  .light .ask { box-shadow: 0 -12px 40px rgba(0,0,0,.14); }
+  .grab { width: 36px; height: 5px; border-radius: 3px; margin: 0 auto 20px; background: color-mix(in srgb, var(--ink) 22%, transparent); }
+  .fan { position: relative; height: 178px; margin: 0 -4px 22px; }
+  .fan .pv { position: absolute; left: 0; right: 0; border-radius: 18px; background: var(--bg); box-shadow: 0 0 0 1px var(--line), 0 14px 30px -14px rgba(0,0,0,.35); padding: 12px 12px 12px 12px;
+             display: grid; grid-template-columns: 30px 1fr 48px; gap: 10px; align-items: start; }
+  .dark .fan .pv { background: #2A2825; }
+  .fan .pv.back { top: 0; transform: rotate(-2.6deg) translateX(-6px) scale(.96); opacity: .92; }
+  .fan .pv.front { top: 84px; transform: rotate(1.4deg) translateX(4px); }
+  .pv .ai { width: 30px; height: 30px; border-radius: 8px; background: #FAF8F4; display: grid; place-items: center; box-shadow: 0 0 0 1px var(--line); }
+  .pv .ai svg { width: 17px; height: 17px; }
+  .pv .l1 { font-size: 11.5px; color: var(--muted); display: flex; gap: 6px; align-items: center; }
+  .pv .l1 b { color: var(--accent); font-weight: 700; letter-spacing: .06em; font-size: 10.5px; }
+  .pv .l2 { font-family: var(--serif); font-weight: 600; font-size: 16px; line-height: 1.2; color: var(--ink); margin-top: 3px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .pv .th { width: 48px; height: 48px; border-radius: 10px; }
+  .pv .tiles4 { display: flex; gap: 3px; margin-top: 6px; }
+  .pv .tiles4 i { width: 14px; height: 14px; border-radius: 3px; background: #2E8B57; }
+  .pv .tiles4 i.x { background: color-mix(in srgb, var(--ink) 14%, transparent); }
+  .ask h5 { font-family: var(--serif); font-weight: 600; font-size: 27px; line-height: 1.1; letter-spacing: -0.018em; color: var(--ink); }
+  .ask .lead { font-size: 15.5px; line-height: 1.45; color: var(--body); margin-top: 8px; }
+  .promises { list-style: none; margin-top: 16px; display: flex; flex-direction: column; gap: 9px; }
+  .promises li { display: flex; gap: 10px; align-items: center; font-size: 14px; color: var(--body); }
+  .promises li i { width: 22px; height: 22px; border-radius: 50%; background: var(--fill); display: grid; place-items: center; color: var(--ink); flex: none; }
+  .btn { margin-top: 22px; height: 52px; border-radius: 26px; display: flex; align-items: center; justify-content: center; gap: 9px; background: var(--ink); color: var(--bg); font-size: 16px; font-weight: 600; }
+  .notnow { height: 46px; margin-top: 4px; display: grid; place-items: center; font-size: 15px; font-weight: 600; color: var(--ink); }
+
+  /* ---------- settings ---------- */
+  .navbar { flex: none; height: 52px; display: grid; grid-template-columns: 64px 1fr 64px; align-items: center; padding: 0 8px; }
+  .navbar .back { display: flex; align-items: center; color: var(--ink); padding-left: 6px; }
+  .navbar .ttl { text-align: center; font-size: 17px; font-weight: 600; }
+  .scroll { flex: 1; overflow: hidden; padding: 4px 16px 0; }
+  .hero { border-radius: 20px; background: var(--surface); padding: 18px 18px 16px; display: grid; grid-template-columns: 52px 1fr; gap: 14px; align-items: center; }
+  .light .hero { box-shadow: 0 0 0 1px var(--line); }
+  .hero .bell { width: 52px; height: 52px; border-radius: 16px; display: grid; place-items: center; background: color-mix(in srgb, var(--accent) 12%, transparent); color: var(--accent); position: relative; }
+  .hero .bell .on-dot { position: absolute; top: 12px; right: 12px; width: 9px; height: 9px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 2.5px var(--surface); }
+  .hero.off .bell { background: var(--fill); color: var(--muted); }
+  .hero h6 { font-size: 16.5px; font-weight: 600; color: var(--ink); }
+  .hero p { font-size: 13.5px; line-height: 1.4; color: var(--muted); margin-top: 2px; }
+  .hero .open { grid-column: 1 / -1; height: 42px; border-radius: 21px; background: var(--ink); color: var(--bg); display: grid; place-items: center; font-size: 15px; font-weight: 600; margin-top: 4px; }
+  .seclabel { font-size: 11px; font-weight: 600; letter-spacing: 1.2px; text-transform: uppercase; color: var(--muted); margin: 24px 0 8px; padding: 0 16px; }
+  .group { background: var(--surface); border-radius: 16px; overflow: hidden; }
+  .light .group { box-shadow: 0 0 0 1px var(--line); }
+  .srow { display: grid; grid-template-columns: 32px 1fr auto; gap: 12px; align-items: center; padding: 13px 16px; position: relative; }
+  .srow + .srow::before, .srow + .pvrow::before, .pvrow + .srow::before { content: ""; position: absolute; top: 0; left: 60px; right: 0; height: 1px; background: var(--line); }
+  .srow .ri { width: 32px; height: 32px; border-radius: 9px; background: var(--fill); display: grid; place-items: center; color: var(--ink); }
+  .srow .ri.hot { background: color-mix(in srgb, var(--accent) 13%, transparent); color: var(--accent); }
+  .srow b { display: block; font-size: 15.5px; font-weight: 500; color: var(--ink); }
+  .srow span.s { display: block; font-size: 12.5px; color: var(--muted); margin-top: 2px; }
+  .srow.dis b, .srow.dis .ri { opacity: .45; }
+  .sw { width: 51px; height: 31px; border-radius: 16px; background: color-mix(in srgb, var(--ink) 16%, transparent); position: relative; }
+  .sw::after { content: ""; position: absolute; top: 2px; left: 2px; width: 27px; height: 27px; border-radius: 50%; background: #fff; box-shadow: 0 2px 4px rgba(0,0,0,.2); }
+  .sw.on { background: var(--ink); }
+  .dark .sw.on { background: var(--accent); }
+  .sw.on::after { left: 22px; }
+  .sw.locked { opacity: .35; }
+  .soon { font-size: 10.5px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; color: var(--muted); border: 1px solid var(--line); border-radius: 4px; padding: 2px 6px; }
+  .pvrow { padding: 2px 16px 14px 60px; position: relative; }
+  .mini-n { border-radius: 14px; background: var(--bg); box-shadow: 0 0 0 1px var(--line); padding: 10px 10px 10px 12px; display: grid; grid-template-columns: 1fr 42px; gap: 10px; }
+  .dark .mini-n { background: #2A2825; }
+  .mini-n .l1 { font-size: 11px; color: var(--muted); }
+  .mini-n .l2 { font-size: 13.5px; font-weight: 600; color: var(--ink); line-height: 1.25; margin-top: 2px; }
+  .mini-n .l3 { font-size: 12.5px; color: var(--body); line-height: 1.3; margin-top: 1px; display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; }
+  .mini-n .th { width: 42px; height: 42px; border-radius: 9px; }
+  .fine { font-size: 12px; line-height: 1.5; color: var(--muted); padding: 10px 16px 0; }
+
+  /* ---------- in-app banner ---------- */
+  .banner { position: absolute; left: 10px; right: 10px; top: 52px; z-index: 6; border-radius: 22px; padding: 10px 12px 10px 10px;
+            display: grid; grid-template-columns: 52px 1fr 20px; gap: 12px; align-items: center;
+            background: rgba(252,250,246,.88); backdrop-filter: blur(24px) saturate(1.4); -webkit-backdrop-filter: blur(24px) saturate(1.4);
+            box-shadow: 0 0 0 1px rgba(23,20,15,.08), 0 18px 40px -16px rgba(0,0,0,.45); }
+  .dark .banner { background: rgba(42,40,37,.84); box-shadow: 0 0 0 1px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.08), 0 18px 40px -16px rgba(0,0,0,.7); }
+  .banner .th { width: 52px; height: 52px; border-radius: 13px; }
+  .banner .kk { font-size: 10.5px; font-weight: 700; letter-spacing: .1em; color: var(--accent); display: flex; align-items: center; gap: 6px; }
+  .banner .kk::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent); }
+  .banner .kk span { color: var(--muted); font-weight: 500; letter-spacing: 0; font-size: 11.5px; }
+  .banner .hh { font-family: var(--serif); font-weight: 600; font-size: 16.5px; line-height: 1.2; color: var(--ink); margin-top: 3px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .banner .go { color: var(--muted); }
+  .banner .timer { position: absolute; left: 22px; right: 22px; bottom: 5px; height: 2px; border-radius: 1px; background: var(--line); overflow: hidden; }
+  .banner .timer i { position: absolute; left: 0; top: 0; bottom: 0; width: 62%; background: color-mix(in srgb, var(--ink) 28%, transparent); }
+  .handle { position: absolute; left: 50%; top: 4px; width: 28px; height: 3px; margin-left: -14px; border-radius: 2px; background: color-mix(in srgb, var(--ink) 18%, transparent); }
+
+  table.spec { border-collapse: collapse; width: 100%; margin-top: 24px; font-size: 14px; background: #F3F0EB; border: 1px solid rgba(0,0,0,.09); }
+  table.spec th, table.spec td { text-align: left; padding: 11px 14px; border-top: 1px solid rgba(0,0,0,.09); vertical-align: top; line-height: 1.45; }
+  table.spec th { font-size: 11.5px; letter-spacing: .06em; text-transform: uppercase; color: #7A7268; font-weight: 600; border-top: 0; }
+  table.spec td:first-child { font-weight: 600; width: 170px; }
+  table.spec code { font: 12.5px ui-monospace, Menlo, monospace; background: rgba(0,0,0,.05); padding: 1px 5px; border-radius: 4px; }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute">
+  <defs>
+    <!-- FirstReport mark: two leaves of an open page -->
+    <symbol id="mark" viewBox="0 0 1024 1024">
+      <path d="M255 352 L466 232 Q492 220 492 248 L492 632 Q492 646 480 654 L268 774 Q232 790 232 752 L232 392 Q232 366 255 352 Z" fill="var(--l, #1C1D21)"/>
+      <path d="M560 236 L770 364 Q792 378 792 404 L792 774 Q792 806 762 790 L550 662 Q536 652 536 636 L536 258 Q536 222 560 236 Z" fill="var(--r, #C63F31)"/>
+    </symbol>
+    <symbol id="mark-w" viewBox="0 0 1024 1024">
+      <path d="M255 352 L466 232 Q492 220 492 248 L492 632 Q492 646 480 654 L268 774 Q232 790 232 752 L232 392 Q232 366 255 352 Z" fill="#fff"/>
+      <path d="M560 236 L770 364 Q792 378 792 404 L792 774 Q792 806 762 790 L550 662 Q536 652 536 636 L536 258 Q536 222 560 236 Z" fill="#fff"/>
+    </symbol>
+    <!-- Editorial illustration standing in for a hotlinked news photo -->
+    <symbol id="photo" viewBox="0 0 400 240" preserveAspectRatio="xMidYMid slice">
+      <defs>
+        <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8FA3AE"/><stop offset=".62" stop-color="#D9C7B0"/><stop offset="1" stop-color="#C9A98A"/></linearGradient>
+        <linearGradient id="riv" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6E7F86"/><stop offset="1" stop-color="#3E4C53"/></linearGradient>
+      </defs>
+      <rect width="400" height="240" fill="url(#sky)"/>
+      <circle cx="300" cy="92" r="26" fill="#F2DEC4" opacity=".8"/>
+      <path d="M0 150 Q60 128 120 142 T250 136 T400 140 L400 170 L0 170 Z" fill="#7C8A84" opacity=".6"/>
+      <rect y="160" width="400" height="80" fill="url(#riv)"/>
+      <g fill="#2B2F33">
+        <rect x="18" y="118" width="300" height="9"/>
+        <rect x="40" y="127" width="10" height="60"/><rect x="120" y="127" width="10" height="60"/><rect x="200" y="127" width="10" height="60"/>
+        <path d="M318 118 L352 150 L344 156 L312 127 Z"/>
+        <path d="M356 158 L396 168 L396 176 L352 166 Z"/>
+      </g>
+      <g stroke="#2B2F33" stroke-width="2" fill="none" opacity=".85">
+        <path d="M18 118 L45 96 L85 118 L125 96 L165 118 L205 96 L245 118 L285 96 L318 118"/>
+      </g>
+      <path d="M0 196 Q100 188 200 198 T400 194" stroke="#9FB0B5" stroke-width="1.5" fill="none" opacity=".5"/>
+      <path d="M0 214 Q120 206 240 216 T400 212" stroke="#9FB0B5" stroke-width="1.2" fill="none" opacity=".35"/>
+      <g fill="#E6532F"><rect x="330" y="200" width="4" height="12"/><rect x="342" y="203" width="4" height="10"/></g>
+    </symbol>
+    <symbol id="bell" viewBox="0 0 24 24"><path d="M6 16.5V11a6 6 0 1 1 12 0v5.5l1.5 2H4.5l1.5-2Z M10 20.5a2 2 0 0 0 4 0" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"/></symbol>
+    <symbol id="bolt" viewBox="0 0 24 24"><path d="M13 3 5 13.5h6L10 21l8-10.5h-6L13 3Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></symbol>
+    <symbol id="quiz" viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.7"/><rect x="13" y="4" width="7" height="7" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.7"/><rect x="4" y="13" width="7" height="7" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="m14 16.5 2 2 3.5-4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="flame" viewBox="0 0 24 24"><path d="M12 21c-3.9 0-6.5-2.6-6.5-6.1 0-3.3 2.4-5.4 3.6-7.6.3 1.6 1.2 2.7 2.3 3.2-.2-2.9 1-5.6 3.3-7.5.3 3 3.8 5.3 3.8 9.6 0 4-2.7 8.4-6.5 8.4Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></symbol>
+    <symbol id="follow" viewBox="0 0 24 24"><path d="M7 4h10v16l-5-3.5L7 20V4Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></symbol>
+    <symbol id="moon" viewBox="0 0 24 24"><path d="M19 14.5A7.5 7.5 0 0 1 9.5 5a7.5 7.5 0 1 0 9.5 9.5Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></symbol>
+    <symbol id="tune" viewBox="0 0 24 24"><path d="M5 7h9M18 7h1M5 17h1M10 17h9" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><circle cx="16" cy="7" r="2" fill="none" stroke="currentColor" stroke-width="1.7"/><circle cx="8" cy="17" r="2" fill="none" stroke="currentColor" stroke-width="1.7"/></symbol>
+    <symbol id="cap" viewBox="0 0 24 24"><path d="M5 12.5 9.5 17 19 7.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="chev" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="down" viewBox="0 0 24 24"><path d="m7 10 5 5 5-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="back" viewBox="0 0 24 24"><path d="m15 5-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  </defs>
+</svg>
+
+<div class="doc">
+  <div class="step" style="margin-top:0">FirstReport · Design · 19 December 2026</div>
+  <h1>Notifications</h1>
+  <p class="lede">Three kinds, each with a promise we keep: <b>breaking news</b> when four or more outlets are covering something within the hour, the <b>daily quiz</b> at 7 am, and a <b>streak reminder</b> at 8:30 pm only on days you haven't read. Same paper-and-ink look as the app, one vermilion accent, the card's own headline and photo.</p>
+
+  <div class="principles">
+    <div><h3>Few, and worth it</h3><p>Up to 3 breaking alerts a day, 90 minutes apart, never 10 pm–7 am. One per storyline in 12 hours.</p></div>
+    <div><h3>The card, not a teaser</h3><p>Title is the card's headline; body is its first sentence. No "You won't believe…", no emoji in news.</p></div>
+    <div><h3>Ask at the right time</h3><p>Never at first launch. A soft sheet on a later visit, or a quiet row after the quiz. The system dialog only follows a yes.</p></div>
+    <div><h3>Easy to tune</h3><p>One page with a switch per kind, a preview of each, and a clear path back when the phone has blocked us.</p></div>
+  </div>
+
+  <!-- ============ 1. System notifications ============ -->
+  <div class="step">1 · On the phone</div>
+  <h2>Breaking news in the shade and on the lock screen</h2>
+  <p class="note">Android shows the card photo, collapsed as a thumbnail and expanded as a big picture. The small icon is the FirstReport mark as a white silhouette, tinted vermilion. iOS shows text only for now (a picture needs a Notification Service Extension, later).</p>
+
+  <div class="row">
+    <div class="frame">
+      <div class="phone wall-and">
+        <div class="status and"><span>8:41</span><span class="cam"></span><span>5G ▮</span></div>
+        <div class="qs">
+          <div class="clock">8:41</div>
+          <div class="date">Sat, 19 Dec</div>
+          <div class="tiles"><i class="on"></i><i class="on"></i><i></i><i></i></div>
+        </div>
+        <div class="stack">
+          <div class="an">
+            <div class="top"><span class="ic"><svg><use href="#mark-w"/></svg></span><span class="app">FirstReport</span><span class="meta">· Breaking · now</span><span class="chev"><svg width="16" height="16" style="transform:rotate(180deg)"><use href="#down"/></svg></span></div>
+            <div style="margin-left:34px">
+              <div class="t" style="margin-top:6px">Kesarganj bridge collapses during evening rush; rescue under way</div>
+              <div class="b">A 40-year-old road bridge over the Gandak gave way at 7:10 pm with vehicles on it, police say.</div>
+            </div>
+            <div class="big art"><svg><use href="#photo"/></svg></div>
+          </div>
+        </div>
+        <div class="stack">
+          <div class="an">
+            <div class="top"><span class="ic"><svg><use href="#mark-w"/></svg></span><span class="app">FirstReport</span><span class="meta">· Daily quiz · 7:00</span><span class="chev"><svg width="16" height="16"><use href="#down"/></svg></span></div>
+            <div class="cols">
+              <div><div class="t clamp1">Today's quiz is ready</div><div class="b clamp1">5 questions on the stories every outlet covered.</div></div>
+            </div>
+          </div>
+        </div>
+        <div class="shade-foot"><span>Manage</span><span>Clear all</span></div>
+        <div class="home-ind w"></div>
+      </div>
+      <p class="caption"><b>Android, expanded.</b> Channel <i>Breaking news</i> (high importance, sound). Title and body never truncate the headline in expanded view; the photo is the card's hotlinked image.</p>
+    </div>
+
+    <div class="frame">
+      <div class="phone wall-and lightwall">
+        <div class="status and"><span>13:05</span><span class="cam"></span><span>5G ▮</span></div>
+        <div class="qs">
+          <div class="clock">13:05</div>
+          <div class="date">Sat, 19 Dec</div>
+          <div class="tiles"><i class="on"></i><i></i><i class="on"></i><i></i></div>
+        </div>
+        <div class="stack">
+          <div class="an">
+            <div class="top"><span class="ic"><svg><use href="#mark-w"/></svg></span><span class="app">FirstReport</span><span class="meta">· Breaking · 2m</span><span class="chev"><svg width="16" height="16"><use href="#down"/></svg></span></div>
+            <div class="cols">
+              <div><div class="t clamp2">RBI cuts repo rate by 25 basis points to 5.25%</div><div class="b clamp1">The cut is the second this year; EMIs on floating loans fall.</div></div>
+              <div class="thumb art"><svg><use href="#photo"/></svg></div>
+            </div>
+          </div>
+          <div class="an">
+            <div class="top"><span class="ic"><svg><use href="#mark-w"/></svg></span><span class="app">FirstReport</span><span class="meta">· Breaking · 2h</span><span class="chev"><svg width="16" height="16"><use href="#down"/></svg></span></div>
+            <div class="cols">
+              <div><div class="t clamp2">Supreme Court stays demolition drive in Nuh</div><div class="b clamp1">The bench asks the state to file a reply within two weeks.</div></div>
+              <div class="thumb art" style="filter:hue-rotate(160deg) saturate(.7)"><svg><use href="#photo"/></svg></div>
+            </div>
+          </div>
+        </div>
+        <div class="shade-foot"><span>Manage</span><span>Clear all</span></div>
+        <div class="home-ind"></div>
+      </div>
+      <p class="caption"><b>Android, collapsed, light.</b> Two lines of headline and a 44 dp thumbnail. A newer alert on the same card replaces the old one instead of stacking.</p>
+    </div>
+
+    <div class="frame">
+      <div class="phone wall-ios">
+        <div class="status"><span>9:41</span><span class="island"></span><span>▮▮▮</span></div>
+        <div class="lock"><div class="d">Saturday 19 December</div><div class="tm">8:42</div></div>
+        <div class="ios-stack">
+          <div class="in">
+            <span class="ai"><svg><use href="#mark"/></svg></span>
+            <div>
+              <div class="hd">FirstReport<span>now</span></div>
+              <div class="muted">Breaking · National</div>
+              <div class="sub">Kesarganj bridge collapses during evening rush; rescue under way</div>
+              <div class="bd">A 40-year-old road bridge over the Gandak gave way at 7:10 pm with vehicles on it.</div>
+            </div>
+          </div>
+          <div class="in">
+            <span class="ai"><svg><use href="#mark"/></svg></span>
+            <div>
+              <div class="hd">FirstReport<span>8:30 pm</span></div>
+              <div class="sub">Keep your 6-day streak</div>
+              <div class="bd">Read 5 stories before midnight to make it 7.</div>
+            </div>
+          </div>
+        </div>
+        <div class="lock-foot"><i></i><i></i></div>
+        <div class="home-ind w"></div>
+      </div>
+      <p class="caption"><b>iOS lock screen.</b> Subtitle carries "Breaking · {Category}"; the streak reminder is a local notification the phone schedules itself, so the server never learns your reading.</p>
+    </div>
+  </div>
+
+  <table class="spec">
+    <tr><th>Kind</th><th>Title</th><th>Body</th><th>Delivery</th></tr>
+    <tr><td>Breaking news</td><td>Card headline (≤ 12 words)</td><td>First sentence of the card, ≤ 110 characters</td><td>Channel <code>breaking</code>, high priority, photo, expires after 3 h, opens the card</td></tr>
+    <tr><td>Daily quiz</td><td>Today's quiz is ready</td><td>5 questions on the stories every outlet covered. Can you get 5/5?</td><td>Channel <code>daily</code>, normal priority, 7:00 IST, expires after 12 h, opens the quiz</td></tr>
+    <tr><td>Streak reminder</td><td>Keep your 6-day streak</td><td>Read 5 stories before midnight to make it 7. / …or your weekly freeze covers today.</td><td>Local, 20:30 IST, only if streak ≥ 2 and today doesn't count yet; opens Today</td></tr>
+  </table>
+
+  <!-- ============ 2. Soft ask ============ -->
+  <div class="step">2 · Asking</div>
+  <h2>The soft ask</h2>
+  <p class="note">A sheet over the dimmed feed, on a later visit after the 10th card, never on a card where the sign-in sheet is due and never twice in three days. It shows what we'd send, drawn in the app's own style, and what we promise. "Turn on" opens the system dialog; "Not now" and a drag down close it.</p>
+
+  <div class="row">
+    <div class="frame">
+      <div class="phone light">
+        <div class="status" style="background:var(--canvas2)"><span>9:41</span><span class="island"></span><span>▮▮▮</span></div>
+        <div class="strip"><span class="on">Top stories</span><span>National</span><span>Business</span><span>Technology</span></div>
+        <div class="feedwrap"><div class="fcard"><div class="art"><svg><use href="#photo"/></svg></div><div class="ct"><div class="k">National · 2h</div><h4>Monsoon session to open with farm credit bill</h4><p>The government lists 14 bills for the session.</p></div></div></div>
+        <div class="dim"></div>
+        <div class="ask">
+          <div class="grab"></div>
+          <div class="fan">
+            <div class="pv back">
+              <span class="ai"><svg><use href="#mark"/></svg></span>
+              <div><div class="l1">FirstReport · 7:00</div><div class="l2">Today's quiz is ready</div><div class="tiles4"><i></i><i></i><i class="x"></i><i></i><i></i></div></div>
+              <span></span>
+            </div>
+            <div class="pv front">
+              <span class="ai"><svg><use href="#mark"/></svg></span>
+              <div><div class="l1"><b>BREAKING</b> · now</div><div class="l2">Kesarganj bridge collapses during evening rush</div></div>
+              <span class="th art"><svg><use href="#photo"/></svg></span>
+            </div>
+          </div>
+          <h5>Know first when it matters</h5>
+          <p class="lead">Breaking news the moment several outlets confirm it, and your daily quiz at 7.</p>
+          <ul class="promises">
+            <li><i><svg width="14" height="14"><use href="#cap"/></svg></i>Up to 3 alerts a day</li>
+            <li><i><svg width="14" height="14"><use href="#moon"/></svg></i>Never between 10 pm and 7 am</li>
+            <li><i><svg width="14" height="14"><use href="#tune"/></svg></i>Choose what you get in Account</li>
+          </ul>
+          <div class="btn"><svg width="18" height="18"><use href="#bell"/></svg>Turn on notifications</div>
+          <div class="notnow">Not now</div>
+        </div>
+        <div class="home-ind" style="z-index:5"></div>
+      </div>
+      <p class="caption"><b>Light.</b> The two previews fan out gently, like cards in a hand: the breaking alert on top, with the card's photo.</p>
+    </div>
+
+    <div class="frame">
+      <div class="phone dark">
+        <div class="status" style="background:var(--canvas2)"><span>9:41</span><span class="island"></span><span>▮▮▮</span></div>
+        <div class="strip"><span class="on">Top stories</span><span>National</span><span>Business</span><span>Technology</span></div>
+        <div class="feedwrap"><div class="fcard"><div class="art"><svg><use href="#photo"/></svg></div><div class="ct"><div class="k">National · 2h</div><h4>Monsoon session to open with farm credit bill</h4></div></div></div>
+        <div class="dim"></div>
+        <div class="ask">
+          <div class="grab"></div>
+          <div class="fan">
+            <div class="pv back">
+              <span class="ai"><svg><use href="#mark"/></svg></span>
+              <div><div class="l1">FirstReport · 7:00</div><div class="l2">Today's quiz is ready</div><div class="tiles4"><i></i><i></i><i class="x"></i><i></i><i></i></div></div>
+              <span></span>
+            </div>
+            <div class="pv front">
+              <span class="ai"><svg><use href="#mark"/></svg></span>
+              <div><div class="l1"><b>BREAKING</b> · now</div><div class="l2">Kesarganj bridge collapses during evening rush</div></div>
+              <span class="th art"><svg><use href="#photo"/></svg></span>
+            </div>
+          </div>
+          <h5>Know first when it matters</h5>
+          <p class="lead">Breaking news the moment several outlets confirm it, and your daily quiz at 7.</p>
+          <ul class="promises">
+            <li><i><svg width="14" height="14"><use href="#cap"/></svg></i>Up to 3 alerts a day</li>
+            <li><i><svg width="14" height="14"><use href="#moon"/></svg></i>Never between 10 pm and 7 am</li>
+            <li><i><svg width="14" height="14"><use href="#tune"/></svg></i>Choose what you get in Account</li>
+          </ul>
+          <div class="btn"><svg width="18" height="18"><use href="#bell"/></svg>Turn on notifications</div>
+          <div class="notnow">Not now</div>
+        </div>
+        <div class="home-ind" style="z-index:5"></div>
+      </div>
+      <p class="caption"><b>Dark.</b> Same sheet on the raised dark surface; the "BREAKING" kicker uses the dark accent.</p>
+    </div>
+
+    <div class="frame">
+      <div class="phone light" style="height:560px">
+        <div class="status"><span>9:41</span><span class="island"></span><span>▮▮▮</span></div>
+        <div style="padding:20px 24px 0;text-align:center">
+          <div style="font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)">Daily quiz · 19 Dec</div>
+          <div style="font-family:var(--serif);font-weight:600;font-size:56px;letter-spacing:-.02em;margin-top:10px">4/5</div>
+          <div style="display:flex;gap:6px;justify-content:center;margin-top:10px"><i style="width:26px;height:26px;border-radius:6px;background:#2E8B57"></i><i style="width:26px;height:26px;border-radius:6px;background:#2E8B57"></i><i style="width:26px;height:26px;border-radius:6px;background:#C0442B"></i><i style="width:26px;height:26px;border-radius:6px;background:#2E8B57"></i><i style="width:26px;height:26px;border-radius:6px;background:#2E8B57"></i></div>
+          <div style="font-size:15px;color:var(--body);margin-top:14px">Sharp. You know the news better than most.</div>
+        </div>
+        <div style="margin:26px 16px 0" class="group">
+          <div class="srow">
+            <span class="ri hot"><svg width="18" height="18"><use href="#bell"/></svg></span>
+            <div><b>Get tomorrow's quiz at 7 am</b><span class="s">And breaking news, up to 3 a day</span></div>
+            <span style="font-size:15px;font-weight:600;color:var(--accent)">Turn on</span>
+          </div>
+        </div>
+        <div style="margin:14px 16px 0;height:50px;border-radius:25px;background:var(--ink);color:var(--bg);display:grid;place-items:center;font-weight:600">Share score</div>
+      </div>
+      <p class="caption"><b>The quiet ask.</b> On the quiz result and the "All caught up" page: one row, no sheet. It disappears once notifications are on.</p>
+    </div>
+  </div>
+
+  <!-- ============ 3. Settings ============ -->
+  <div class="step">3 · Choosing</div>
+  <h2>Account → Notifications</h2>
+  <p class="note">A status card says plainly whether we can reach you. Each kind has a switch, a one-line promise, and a preview of exactly what it looks like. When the phone has blocked us, the switches dim and the card offers a way back.</p>
+
+  <div class="row">
+    <div class="frame">
+      <div class="phone light">
+        <div class="status"><span>9:41</span><span class="island"></span><span>▮▮▮</span></div>
+        <div class="navbar"><span class="back"><svg width="24" height="24"><use href="#back"/></svg></span><span class="ttl">Notifications</span><span></span></div>
+        <div class="scroll">
+          <div class="hero">
+            <span class="bell"><svg width="26" height="26"><use href="#bell"/></svg><span class="on-dot"></span></span>
+            <div><h6>Notifications are on</h6><p>We'll only send what you pick below.</p></div>
+          </div>
+          <div class="seclabel">Send me</div>
+          <div class="group">
+            <div class="srow">
+              <span class="ri hot"><svg width="18" height="18"><use href="#bolt"/></svg></span>
+              <div><b>Breaking news</b><span class="s">Up to 3 a day · never 10 pm–7 am</span></div>
+              <span class="sw on"></span>
+            </div>
+            <div class="pvrow">
+              <div class="mini-n">
+                <div><div class="l1">FirstReport · Breaking · now</div><div class="l2">Kesarganj bridge collapses during evening rush</div><div class="l3">A 40-year-old road bridge over the Gandak gave way…</div></div>
+                <span class="th art"><svg><use href="#photo"/></svg></span>
+              </div>
+            </div>
+            <div class="srow">
+              <span class="ri"><svg width="18" height="18"><use href="#quiz"/></svg></span>
+              <div><b>Daily quiz</b><span class="s">7 am, when it's ready</span></div>
+              <span class="sw on"></span>
+            </div>
+            <div class="srow">
+              <span class="ri"><svg width="18" height="18"><use href="#flame"/></svg></span>
+              <div><b>Streak reminder</b><span class="s">8:30 pm, only if you haven't read yet</span></div>
+              <span class="sw"></span>
+            </div>
+            <div class="srow dis">
+              <span class="ri"><svg width="18" height="18"><use href="#follow"/></svg></span>
+              <div><b>Followed stories</b><span class="s">New developments in stories you follow</span></div>
+              <span class="soon">Soon</span>
+            </div>
+          </div>
+          <p class="fine">Breaking alerts go out when four or more outlets report the same thing within an hour. Tap a row to see what it looks like.</p>
+        </div>
+        <div class="home-ind"></div>
+      </div>
+      <p class="caption"><b>On.</b> The breaking row is expanded to show its preview; tapping another row moves the preview there.</p>
+    </div>
+
+    <div class="frame">
+      <div class="phone dark">
+        <div class="status"><span>9:41</span><span class="island"></span><span>▮▮▮</span></div>
+        <div class="navbar"><span class="back"><svg width="24" height="24"><use href="#back"/></svg></span><span class="ttl">Notifications</span><span></span></div>
+        <div class="scroll">
+          <div class="hero off">
+            <span class="bell"><svg width="26" height="26"><use href="#bell"/></svg></span>
+            <div><h6>Blocked in phone settings</h6><p>Your phone isn't letting FirstReport send notifications.</p></div>
+            <div class="open">Open phone settings</div>
+          </div>
+          <div class="seclabel">Send me</div>
+          <div class="group">
+            <div class="srow dis">
+              <span class="ri"><svg width="18" height="18"><use href="#bolt"/></svg></span>
+              <div><b>Breaking news</b><span class="s">Up to 3 a day · never 10 pm–7 am</span></div>
+              <span class="sw on locked"></span>
+            </div>
+            <div class="srow dis">
+              <span class="ri"><svg width="18" height="18"><use href="#quiz"/></svg></span>
+              <div><b>Daily quiz</b><span class="s">7 am, when it's ready</span></div>
+              <span class="sw on locked"></span>
+            </div>
+            <div class="srow dis">
+              <span class="ri"><svg width="18" height="18"><use href="#flame"/></svg></span>
+              <div><b>Streak reminder</b><span class="s">8:30 pm, only if you haven't read yet</span></div>
+              <span class="sw locked"></span>
+            </div>
+            <div class="srow dis">
+              <span class="ri"><svg width="18" height="18"><use href="#follow"/></svg></span>
+              <div><b>Followed stories</b><span class="s">New developments in stories you follow</span></div>
+              <span class="soon">Soon</span>
+            </div>
+          </div>
+          <p class="fine">Your choices are kept, and apply again as soon as notifications are allowed.</p>
+        </div>
+        <div class="home-ind"></div>
+      </div>
+      <p class="caption"><b>Blocked, dark.</b> Switches keep their positions but dim; the only action is the way back to the phone's settings.</p>
+    </div>
+
+    <div class="frame">
+      <div class="phone light" style="height:560px">
+        <div class="status"><span>9:41</span><span class="island"></span><span>▮▮▮</span></div>
+        <div style="padding:8px 16px 0">
+          <div style="font-family:var(--serif);font-weight:600;font-size:30px;letter-spacing:-.015em;padding:0 4px 8px">Account</div>
+          <div class="seclabel" style="margin-top:12px">Preferences</div>
+          <div class="group">
+            <div class="srow">
+              <span class="ri"><svg width="18" height="18"><use href="#bell"/></svg></span>
+              <div><b>Notifications</b></div>
+              <span style="display:flex;align-items:center;gap:4px;color:var(--muted);font-size:15px">Breaking, quiz <svg width="18" height="18"><use href="#chev"/></svg></span>
+            </div>
+            <div class="srow">
+              <span class="ri"><svg width="18" height="18"><use href="#moon"/></svg></span>
+              <div><b>Appearance</b></div>
+              <span style="display:flex;align-items:center;gap:4px;color:var(--muted);font-size:15px">System <svg width="18" height="18"><use href="#chev"/></svg></span>
+            </div>
+          </div>
+        </div>
+      </div>
+      <p class="caption"><b>Entry point.</b> Account → Preferences. The value says what's on ("Breaking, quiz", "Off", "Blocked").</p>
+    </div>
+  </div>
+
+  <!-- ============ 4. In-app ============ -->
+  <div class="step">4 · While reading</div>
+  <h2>The in-app banner</h2>
+  <p class="note">When a breaking alert arrives with the app open, the system banner is replaced by our own: frosted glass sliding down from the top, the photo, a "BREAKING" kicker and the headline in Newsreader. Tap opens the card; swipe up dismisses; a hairline timer shows it leaving after 6 seconds. It waits while a sheet, share flow or the tour is open.</p>
+
+  <div class="row">
+    <div class="frame">
+      <div class="phone light">
+        <div class="status" style="background:var(--canvas2)"><span>9:41</span><span class="island"></span><span>▮▮▮</span></div>
+        <div class="banner">
+          <span class="th art"><svg><use href="#photo"/></svg></span>
+          <div><div class="kk">BREAKING <span>· now</span></div><div class="hh">Kesarganj bridge collapses during evening rush; rescue under way</div></div>
+          <svg class="go" width="20" height="20"><use href="#chev"/></svg>
+          <span class="timer"><i></i></span><span class="handle"></span>
+        </div>
+        <div class="strip"><span class="on">Top stories</span><span>National</span><span>Business</span><span>Technology</span></div>
+        <div class="feedwrap"><div class="fcard"><div class="art" style="filter:hue-rotate(200deg) saturate(.6)"><svg><use href="#photo"/></svg></div><div class="ct"><div class="k"><b>MonsoonSession</b> · Ongoing</div><h4>Monsoon session to open with farm credit bill</h4><p>The government lists 14 bills for the session, including the farm credit bill and changes to the insolvency code.</p></div></div></div>
+        <div class="home-ind"></div>
+      </div>
+      <p class="caption"><b>Light.</b> The banner floats over the category strip, with room for the status bar.</p>
+    </div>
+    <div class="frame">
+      <div class="phone dark">
+        <div class="status" style="background:var(--canvas2)"><span>9:41</span><span class="island"></span><span>▮▮▮</span></div>
+        <div class="banner">
+          <span class="th art"><svg><use href="#photo"/></svg></span>
+          <div><div class="kk">BREAKING <span>· now</span></div><div class="hh">RBI cuts repo rate by 25 basis points to 5.25%</div></div>
+          <svg class="go" width="20" height="20"><use href="#chev"/></svg>
+          <span class="timer"><i></i></span><span class="handle"></span>
+        </div>
+        <div class="strip"><span class="on">Top stories</span><span>National</span><span>Business</span><span>Technology</span></div>
+        <div class="feedwrap"><div class="fcard"><div class="art" style="filter:hue-rotate(200deg) saturate(.6) brightness(.85)"><svg><use href="#photo"/></svg></div><div class="ct"><div class="k">National · 2h</div><h4>Monsoon session to open with farm credit bill</h4><p>The government lists 14 bills for the session.</p></div></div></div>
+        <div class="home-ind"></div>
+      </div>
+      <p class="caption"><b>Dark.</b> The same glass as the tour's coach panel, so it belongs to the app.</p>
+    </div>
+  </div>
+  <p class="note" style="margin-top:28px">All headlines here are placeholders, and the photo is an illustration standing in for an outlet's image.</p>
+</div>
+</body>
+</html>
