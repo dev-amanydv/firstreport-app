@@ -14,7 +14,8 @@
         "foregroundImage": "./assets/images/adaptive-icon.png",
         "monochromeImage": "./assets/images/adaptive-monochrome.png",
         "backgroundColor": "#FAF8F4"
-      }
+      },
+      "googleServicesFile": "./google-services.json"
     },
     "ios": {
       "bundleIdentifier": "in.firstreport.app",
@@ -73,6 +74,12 @@
     ],
     "experiments": {
       "typedRoutes": true
-    }
+    },
+    "extra": {
+      "eas": {
+        "projectId": "82bce42d-b581-4891-a8d8-ffd4671e1cbd"
+      }
+    },
+    "owner": "astromee"
   }
 }

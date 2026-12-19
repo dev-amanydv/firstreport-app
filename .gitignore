@@ -13,6 +13,8 @@ tts-samples
 
 # Google service account key files (keep them out of git; the key lives base64 in .env)
 first-report-*.json
+*firebase-adminsdk*.json
+*.p8
 
 # Feature-video asset pack (large images and video, kept locally)
 packages/designs/feature-video/assets/

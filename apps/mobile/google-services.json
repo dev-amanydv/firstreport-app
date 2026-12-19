@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "237779855175",
+    "project_id": "firstreport-news3120",
+    "storage_bucket": "firstreport-news3120.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:237779855175:android:528f101e48983817f04e62",
+        "android_client_info": {
+          "package_name": "in.firstreport.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCfdnO4rbXCvJEBaqgrgyIl83GHPT2iYyE"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
