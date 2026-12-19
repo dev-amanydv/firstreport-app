@@ -322,3 +322,39 @@ export function PencilIcon({ color, size = 14 }: IconProps) {
     </Svg>
   );
 }
+
+// The FirstReport mark (two leaves of an open page), in its own colours or one colour.
+export function MarkIcon({ size = 20, left = "#1C1D21", right = "#C63F31" }: { size?: number; left?: string; right?: string }) {
+  return (
+    <Svg width={size} height={size} viewBox="212 212 600 600">
+      <Path d="M255 352 L466 232 Q492 220 492 248 L492 632 Q492 646 480 654 L268 774 Q232 790 232 752 L232 392 Q232 366 255 352 Z" fill={left} />
+      <Path d="M560 236 L770 364 Q792 378 792 404 L792 774 Q792 806 762 790 L550 662 Q536 652 536 636 L536 258 Q536 222 560 236 Z" fill={right} />
+    </Svg>
+  );
+}
+
+export function BoltIcon({ color, size = 22 }: IconProps) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" {...stroke(color)}>
+      <Path d="M13 3 5 13.5h6L10 21l8-10.5h-6L13 3z" />
+    </Svg>
+  );
+}
+
+export function MoonIcon({ color, size = 22 }: IconProps) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" {...stroke(color)}>
+      <Path d="M19 14.5A7.5 7.5 0 0 1 9.5 5a7.5 7.5 0 1 0 9.5 9.5z" />
+    </Svg>
+  );
+}
+
+export function SlidersIcon({ color, size = 22 }: IconProps) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" {...stroke(color)}>
+      <Path d="M5 7h9M18 7h1M5 17h1M10 17h9" />
+      <Circle cx="16" cy="7" r="2" />
+      <Circle cx="8" cy="17" r="2" />
+    </Svg>
+  );
+}

@@ -21,6 +21,7 @@ import { QuizCover, QuizScore } from "../src/components/QuizCover";
 import { SheetMessage } from "../src/components/Sheet";
 import { isFinished, quizDateLabel, score } from "../src/lib/quiz";
 import { answerQuestion, loadQuizAnswers, useQuizAnswers } from "../src/quiz";
+import { NotifyRow } from "../src/components/NotifyRow";
 import { recordQuizDone } from "../src/streak";
 import { fonts, type Palette, sans } from "../src/theme/tokens";
 import { usePalette } from "../src/theme/useTheme";
@@ -231,6 +232,9 @@ function Result({ palette, quiz, answers }: { palette: Palette; quiz: Quiz; answ
       >
         <QuizScore palette={palette} points={score(quiz, answers)} total={quiz.questions.length} />
         <View style={s.review}>
+          <View style={s.notify}>
+            <NotifyRow palette={palette} />
+          </View>
           <Action palette={palette} busy={sharing} label="Share result" onPress={() => setSharing(true)} />
           <QuizReview onReveal={reveal} quiz={quiz} answers={answers} palette={palette} />
         </View>
@@ -268,4 +272,5 @@ const s = StyleSheet.create({
   action: { borderRadius: 15, paddingVertical: 14, minHeight: 50, alignItems: "center", justifyContent: "center" },
   buttonText: { ...sans.semibold, fontSize: 16 },
   review: { paddingHorizontal: 22, paddingTop: 18 },
+  notify: { marginBottom: 12 },
 });

@@ -36,6 +36,10 @@ function subscribe(listener: () => void) {
   return () => listeners.delete(listener);
 }
 
+// For the streak reminder (src/notifications.ts), which re-sets itself whenever the streak changes.
+export const getStreak = () => state;
+export const subscribeStreak = subscribe;
+
 export function useStreak() {
   return useSyncExternalStore(subscribe, () => state);
 }

@@ -52,7 +52,7 @@ describe("breakingMessage", () => {
       title: "Bridge collapses in Kesarganj",
       subtitle: "Breaking · National",
       body: "A bridge fell.",
-      data: { kind: "breaking", url: "/event/e1" },
+      data: { kind: "breaking", url: "/event/e1", image: "https://img.test/a.jpg" },
       channelId: PUSH_CHANNEL_BREAKING,
       priority: "high",
       collapseId: "e1",

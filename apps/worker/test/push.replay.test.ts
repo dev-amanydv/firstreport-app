@@ -154,7 +154,7 @@ describe("notifyBreaking", () => {
     const result = await notifyBreaking(db, client, noon);
     expect(result.sent).toMatchObject({ eventId: card.id, recipients: 2, ok: 1, errors: 1, unregistered: 1 });
     expect(sent.map((m) => m.to)).toEqual(["ExponentPushToken[alpha00000000]", "ExponentPushToken[gone00000000]"]);
-    expect(sent[0]).toMatchObject({ title: card.headline, data: { kind: "breaking", url: `/event/${card.id}` } });
+    expect(sent[0]).toMatchObject({ title: card.headline, data: { kind: "breaking", url: `/event/${card.id}`, image: "https://img.test/p.jpg" } });
     expect((await db.select().from(pushDevices)).map((d) => d.token).sort()).toEqual(["ExponentPushToken[alpha00000000]", "ExponentPushToken[quizonly00000000]"]);
     expect(await db.select().from(pushTickets)).toHaveLength(1);
     const [row] = await db.select().from(pushSends);

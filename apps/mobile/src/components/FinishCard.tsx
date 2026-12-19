@@ -7,6 +7,7 @@ import { useQuizAnswers } from "../quiz";
 import { fonts, metrics, type Palette, sans } from "../theme/tokens";
 import type { FeedCategory } from "./CategoryStrip";
 import { CheckIcon } from "./icons";
+import { NotifyRow } from "./NotifyRow";
 import { StreakBadge } from "./StreakBadge";
 
 type Props = { palette: Palette; category: FeedCategory | null; total: number; more: boolean };
@@ -51,6 +52,10 @@ export function FinishCard({ palette, category, total, more }: Props) {
             </Text>
           </Pressable>
         ) : null}
+
+        <View style={styles.notify}>
+          <NotifyRow palette={palette} />
+        </View>
       </View>
       {more ? <Text style={[styles.more, { color: palette.muted }]}>Older stories continue below</Text> : null}
     </View>
@@ -66,5 +71,6 @@ const styles = StyleSheet.create({
   badge: { alignSelf: "stretch", marginTop: 24 },
   button: { alignSelf: "stretch", marginTop: 12, borderRadius: 12, paddingVertical: 15, alignItems: "center" },
   buttonText: { ...sans.semibold, fontSize: 16, textAlign: "center", paddingHorizontal: 12 },
+  notify: { alignSelf: "stretch", marginTop: 12 },
   more: { position: "absolute", bottom: 20, alignSelf: "center", ...sans.medium, fontSize: 13 },
 });

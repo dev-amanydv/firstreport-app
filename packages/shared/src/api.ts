@@ -190,6 +190,7 @@ export const pushDeviceSchema = z.object({
 });
 export type PushDevice = z.infer<typeof pushDeviceSchema>;
 export const pushDeviceDeleteSchema = z.object({ token: pushTokenSchema });
-// What a notification carries in `data`; the app opens `url` when it is tapped.
-export const pushDataSchema = z.object({ kind: z.enum(["breaking", "quiz", "streak"]), url: z.string() });
+// What a notification carries in `data`; the app opens `url` when it is tapped. `image` is the card's photo, for the
+// in-app banner (the system notification gets it through richContent).
+export const pushDataSchema = z.object({ kind: z.enum(["breaking", "quiz", "streak"]), url: z.string(), image: z.string().optional() });
 export type PushData = z.infer<typeof pushDataSchema>;

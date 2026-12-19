@@ -9,11 +9,14 @@ import { useAppConfig, useFeed } from "../api/client";
 import { useSession } from "../auth/session";
 import { markCardSeen } from "../authPrompt";
 import { finishPosition, imageHeight, isRendered, progress, RENDER_AHEAD } from "../lib/layout";
+import { softAskDue } from "../lib/notifications";
+import { getNotifyState, markAsked } from "../notifications";
 import { useAnyOverlayOpen } from "../overlays";
 import { recordCardRead } from "../streak";
 import { fonts, metrics, type Palette, sans } from "../theme/tokens";
 import { Card } from "./Card";
 import { FinishCard } from "./FinishCard";
+import { NotifyPrompt } from "./NotifyPrompt";
 import { Bone, Shimmer } from "./Skeleton";
 import type { FeedCategory } from "./CategoryStrip";
 import { SignInPopup } from "./SignInPopup";
@@ -41,6 +44,10 @@ export function Feed({ palette, category }: Props) {
   // The first card of this visit (app opened, or back after a long absence): the sign-in prompt never
   // opens on it, so nobody is asked before they have read anything. A prompt due there waits a card.
   const visitFirstCard = useRef<string | null>(null);
+  // Cards seen in this visit, and whether the sign-in sheet opened in it: the notifications ask comes after
+  // PUSH_ASK_AFTER_CARDS of them, and never in the same visit as the sign-in sheet.
+  const visitCards = useRef(new Set<string>());
+  const signInShownThisVisit = useRef(false);
   useEffect(() => {
     const subscription = AppState.addEventListener("change", (state) => {
       if (state !== "active") {
@@ -54,6 +61,8 @@ export function Feed({ palette, category }: Props) {
         setIndex(0);
         setGeneration((n) => n + 1);
         visitFirstCard.current = null;
+        visitCards.current = new Set();
+        signInShownThisVisit.current = false;
       }
     });
     return () => subscription.remove();
@@ -109,9 +118,37 @@ export function Feed({ palette, category }: Props) {
     const timer = setTimeout(() => {
       setPromptDue(false);
       setPromptOpen(true);
+      signInShownThisVisit.current = true;
     }, PROMPT_SETTLE_MS);
     return () => clearTimeout(timer);
   }, [promptDue, signedOut, focused, overlayOpen, currentId]);
+
+  // The notifications ask (soft, before the system dialog): on a later day than the first launch, after enough
+  // cards in a visit, and never where the sign-in sheet is due or has been shown this visit.
+  const [askDue, setAskDue] = useState(false);
+  const [askOpen, setAskOpen] = useState(false);
+  useEffect(() => {
+    if (!currentId) return;
+    visitCards.current.add(currentId);
+    const due = softAskDue({
+      ask: getNotifyState().ask,
+      permission: getNotifyState().permission,
+      now: new Date(),
+      visitCards: visitCards.current.size,
+      signInShownThisVisit: signInShownThisVisit.current,
+    });
+    if (due) setAskDue(true);
+  }, [currentId]);
+
+  useEffect(() => {
+    if (!askDue || promptDue || promptOpen || signInShownThisVisit.current || !focused || overlayOpen) return;
+    const timer = setTimeout(() => {
+      setAskDue(false);
+      markAsked();
+      setAskOpen(true);
+    }, PROMPT_SETTLE_MS);
+    return () => clearTimeout(timer);
+  }, [askDue, promptDue, promptOpen, focused, overlayOpen, currentId]);
 
   // The next cards' photos are downloaded before they are swiped in.
   useEffect(() => {
@@ -177,6 +214,13 @@ export function Feed({ palette, category }: Props) {
       </PagerView>
     );
 
+  // The card being read is the soft ask's sample breaking alert, so the preview shows real news.
+  const askCard = useMemo(() => {
+    const card = items[cardIndex];
+    return card ? { headline: card.headline, imageUrl: card.imageUrl } : null;
+    // Frozen when the sheet opens, so it does not change under the reader.
+  }, [askOpen]);
+
   // One reading-progress hairline for the whole feed, under the category tabs: position among the
   // category's cards from the past day (windowTotal). Full on the "all caught up" page.
   const showProgress = items.length > 0 && !feed.isPending;
@@ -196,6 +240,7 @@ export function Feed({ palette, category }: Props) {
         {content}
       </View>
       <SignInPopup palette={palette} visible={promptOpen} onClose={() => setPromptOpen(false)} />
+      <NotifyPrompt palette={palette} visible={askOpen} onClose={() => setAskOpen(false)} card={askCard} />
     </View>
   );
 }

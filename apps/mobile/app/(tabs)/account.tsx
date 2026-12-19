@@ -21,13 +21,16 @@ import {
   QuizIcon,
   ShieldIcon,
   SignOutIcon,
+  SparkIcon,
 } from "../../src/components/icons";
 import { AppearancePicker } from "../../src/components/AppearancePicker";
 import { Avatar } from "../../src/components/Avatar";
 import { Sheet } from "../../src/components/Sheet";
 import { Bone, Shimmer } from "../../src/components/Skeleton";
 import type { AppearanceChoice } from "../../src/lib/appearance";
+import { prefsSummary } from "../../src/lib/notifications";
 import { visibleStreak } from "../../src/lib/streak";
+import { useNotifications } from "../../src/notifications";
 import { useSaved } from "../../src/saved";
 import { useStreak } from "../../src/streak";
 import { fonts, metrics, type Palette, sans } from "../../src/theme/tokens";
@@ -47,6 +50,7 @@ export default function Account() {
   const saved = useSaved();
   const streak = useStreak();
   const streakDays = visibleStreak(streak, new Date());
+  const notify = useNotifications();
   const signedIn = session.status === "signedIn";
 
   return (
@@ -79,10 +83,17 @@ export default function Account() {
             value={streak.best ? `${streakDays === 1 ? "1 day" : `${streakDays} days`} · best ${streak.best}` : "Not started"}
           />
           <Row palette={palette} icon={QuizIcon} label="Daily quiz" onPress={() => router.push("/quiz")} />
-          <Row palette={palette} icon={BellIcon} label="Followed stories" soon />
+          <Row palette={palette} icon={SparkIcon} label="Followed stories" soon />
         </Section>
 
         <Section palette={palette} label="Preferences">
+          <Row
+            palette={palette}
+            icon={BellIcon}
+            label="Notifications"
+            value={notify.permission === "unknown" ? undefined : prefsSummary(notify.prefs, notify.permission)}
+            onPress={() => router.push("/notifications")}
+          />
           <Row
             palette={palette}
             icon={ContrastIcon}

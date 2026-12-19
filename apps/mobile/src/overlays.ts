@@ -17,6 +17,9 @@ export function useOverlay(active: boolean) {
   }, [active]);
 }
 
+// Outside React (the notification handler): whether a sheet, share flow or dialog is open right now.
+export const anyOverlayOpen = () => open > 0;
+
 function subscribe(listener: () => void) {
   listeners.add(listener);
   return () => listeners.delete(listener);

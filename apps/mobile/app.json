@@ -70,6 +70,15 @@
           "recordAudioAndroid": false,
           "enableBackgroundPlayback": false
         }
+      ],
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/images/notification-icon.png",
+          "color": "#D2401E",
+          "defaultChannel": "breaking",
+          "enableBackgroundRemoteNotifications": false
+        }
       ]
     ],
     "experiments": {

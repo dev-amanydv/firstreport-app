@@ -57,7 +57,8 @@ export type BreakingCard = {
 
 export function breakingMessage(card: BreakingCard): Omit<ExpoPushMessage, "to"> {
   const label = CATEGORY_SHORT_LABELS[card.category as keyof typeof CATEGORY_SHORT_LABELS];
-  const data: PushData = { kind: "breaking", url: `/event/${card.id}` };
+  const image = card.imageUrl?.startsWith("https://") ? card.imageUrl : null;
+  const data: PushData = { kind: "breaking", url: `/event/${card.id}`, ...(image ? { image } : {}) };
   return {
     title: card.headline,
     // iOS shows it under the title; Android ignores it.
@@ -71,7 +72,7 @@ export function breakingMessage(card: BreakingCard): Omit<ExpoPushMessage, "to">
     // A newer push about the same card replaces the old one instead of stacking.
     collapseId: card.id,
     tag: card.id,
-    ...(card.imageUrl?.startsWith("https://") ? { richContent: { image: card.imageUrl } } : {}),
+    ...(image ? { richContent: { image } } : {}),
   };
 }
 

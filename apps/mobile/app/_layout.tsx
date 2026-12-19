@@ -4,7 +4,7 @@ import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { focusManager, QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Newsreader_400Regular } from "@expo-google-fonts/newsreader";
-import { Stack } from "expo-router";
+import { router, Stack, type Href } from "expo-router";
 import { useFonts } from "expo-font";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
@@ -13,7 +13,9 @@ import { startTourPrefetch } from "../src/api/client";
 import { loadSession } from "../src/auth/session";
 import { loadCardsSeen } from "../src/authPrompt";
 import { loadHintCount } from "../src/hints";
+import { InAppBanner } from "../src/components/InAppBanner";
 import { ToastHost } from "../src/components/ToastHost";
+import { handleNotificationTaps, setupNotifications } from "../src/notifications";
 import { loadQuizAnswers } from "../src/quiz";
 import { loadSaved } from "../src/saved";
 import { loadStreak } from "../src/streak";
@@ -33,6 +35,8 @@ void loadSaved();
 void loadStreak();
 void loadQuizAnswers();
 void loadTourDue();
+// Channels, permission state, the push token and the streak reminder. Asks the reader for nothing.
+void setupNotifications();
 const appearanceReady = loadAppearance();
 
 const queryClient = new QueryClient({
@@ -68,6 +72,19 @@ export default function RootLayout() {
     if (ready) void SplashScreen.hideAsync();
   }, [ready]);
 
+  // A tapped notification opens its card or the quiz, once the navigator is mounted.
+  useEffect(() => {
+    if (!ready) return;
+    let unsubscribe: (() => void) | undefined;
+    const frame = requestAnimationFrame(() => {
+      unsubscribe = handleNotificationTaps((target) => router.push(target as Href));
+    });
+    return () => {
+      cancelAnimationFrame(frame);
+      unsubscribe?.();
+    };
+  }, [ready]);
+
   if (!ready) return null;
 
   return (
@@ -82,6 +99,7 @@ export default function RootLayout() {
             <Stack.Screen name="tour" options={{ presentation: "fullScreenModal", animation: "fade", gestureEnabled: false }} />
           </Stack>
           <ToastHost />
+          <InAppBanner />
         </QueryClientProvider>
       </SafeAreaProvider>
     </GestureHandlerRootView>
