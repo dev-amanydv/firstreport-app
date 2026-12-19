@@ -13,7 +13,7 @@ The full product and engineering brief is in [`CLAUDE.md`](CLAUDE.md).
 | M3 Cards                                         | ✅ prompt v2 (perspectives); v3 facts-only while they are paused                       |
 | M4 Stories, summaries, nightly job, budget brake | ✅ (R2 backup and alert webhook moved to M7)                                         |
 | M5 API + admin                                   | ✅ built; gate pending (7 days unattended under $1.50/day)                           |
-| M6 Mobile app                                    | in progress: home screen, Timeline / Story so far, Explore, optional Google sign-in (M6b), Account page and Edit profile, Appearance, saved stories, quick tour, daily quiz, reading streak, tab swipe and read aloud built |
+| M6 Mobile app                                    | in progress: home screen, Timeline / Story so far, Explore, optional Google sign-in (M6b), Account page and Edit profile, Appearance, saved stories, quick tour, daily quiz, reading streak, tab swipe, read aloud and notifications built |
 | M7 Hardening, M8 Closed beta                     | not started                                                                          |
 
 ## Repo layout
@@ -297,6 +297,7 @@ The containers read the same root `.env`, but compose points `DATABASE_URL` at t
 | `pnpm label:report [--events]`                    | Precision/recall per threshold, with suggested `EVENT_*` / `STORY_*` values                   |
 | `pnpm cards:report [--n 30] [--from <report.md>]` | Generate cards for recent Events without saving them → `data/cards-<date>-v<prompt>.md`        |
 | `pnpm tts:sample [--event <id>] [--voices a,b] [--rates 0.95,1]` | Read one card in several Chirp voices and speeds → `apps/api/tts-samples/` (to pick `TTS_VOICE` by ear) |
+| `pnpm push:test '<ExponentPushToken[…]>' [breaking\|quiz]` | Send one sample push to one phone (ignores `PUSH_ENABLED`, writes no rows); take the token from `push_devices` after the phone allows notifications |
 | `pnpm events:reset`                               | Dev only: clear Events, Stories and summaries so articles are reassigned                          |
 | `pnpm test`                                       | Vitest for every package, one package at a time (they share the `fr_test` database)             |
 | `pnpm typecheck`                                  | `tsc` across all packages                                                                       |
@@ -380,6 +381,31 @@ To turn it on:
 1. Google Cloud: in the project that bills Gemini, enable the **Cloud Text-to-Speech API**, create a service account (no roles needed) with a **JSON key**, and put the key in `.env` as `GOOGLE_TTS_CREDENTIALS=$(base64 -i tts-key.json | tr -d '\n')`. Chirp refuses API keys, the Gemini key included. Add a budget alert (e.g. $5). If key creation is blocked by the organisation policy `iam.disableServiceAccountKeyCreation` (on by default for organisations made since May 2024), exempt this project.
 2. Cloudflare R2: create a bucket (`R2_BUCKET`), attach a custom domain to it (`R2_PUBLIC_BASE_URL`, e.g. `https://audio.firstreport.news`; `r2.dev` is rate-limited), and create an R2 API token with Object Read & Write on that bucket (`R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`; the account ID is `R2_ACCOUNT_ID`).
 3. Add a Cloudflare rate-limit rule on `/v1/events/*/audio`, so a scraper can't spend the month's characters.
+
+## Notifications
+
+Three kinds, all off-able in the app (Account → Preferences → Notifications):
+
+| Kind | Sent by | When |
+| :-- | :-- | :-- |
+| Breaking news | the worker, tick step 13 | a card reaches `BREAKING_MIN_OUTLETS` (4) outlets within an hour of its first report; at most 3 a day, 90 min apart, one per Story in 12 h, never 22:00–07:00 IST |
+| Daily quiz | the worker's quiz job | right after the 07:00 IST quiz is written |
+| Streak reminder | **the phone** (local notification) | 20:30 IST, only with a streak of 2+ that today has not counted for yet |
+
+Delivery goes through the **Expo Push Service** (`expo-server-sdk` in the worker), which hands Android pushes to Firebase Cloud Messaging (FCM V1) and iOS pushes to Apple (APNs). The app has no Firebase SDK: only `google-services.json`, which is public config. The server stores a push token per phone and its breaking/quiz choices (`push_devices`, linked to the account while signed in); the streak never leaves the phone. Every push is logged once in `push_sends` (so the same card or quiz day is never sent twice), and receipts are checked 15 min later, deleting phones that uninstalled the app. Admin: **Send as breaking** and **Never push** on the event page; push totals and device counts on the cost page.
+
+In the app: the permission is asked only after a soft ask (a sheet after 10 cards in a visit, on a later day than the first launch, never in a visit that showed the sign-in sheet, at most twice, 3 days apart), or from a quiet row on the quiz result and the "all caught up" page. A breaking push that arrives while the app is open shows as an in-app banner. Design: [`packages/designs/notifications`](packages/designs/notifications).
+
+To set it up (one time):
+
+1. **Expo:** `cd apps/mobile && eas init` (already done: `extra.eas.projectId` and `owner` in `app.json`). On expo.dev → Account settings → Access tokens, create a token, turn on **Enhanced security for push notifications**, and put it in the server `.env` as `EXPO_ACCESS_TOKEN`.
+2. **Firebase (Android):** a Firebase project with the Android app `in.firstreport.app` (Analytics off); `apps/mobile/google-services.json` comes from it. Project settings → Service accounts → Generate new private key, then upload it with `eas credentials -p android` → Google Service Account → FCM V1. Keep that key out of the repo (`*firebase-adminsdk*.json` is git-ignored); EAS keeps its copy. Do not upload a keystore to EAS: the Google sign-in Android client is tied to the signing key's SHA-1.
+3. **Apple (iOS):** `eas credentials -p ios` → Push Notifications → set up or reuse an APNs key. Register test iPhones with `eas device:create`.
+4. **Rebuild** (expo-notifications is a native module): `npx expo prebuild --clean`, then `npx expo run:android` or a new EAS build. For a local release APK, delete the old bundle first (`rm -rf android/app/build/generated/assets/react/release android/app/build/intermediates/assets/release`). Test opening from a killed app on a release build. Remote push does not work in Expo Go on Android.
+5. **Server:** `PUSH_ENABLED=true` and `EXPO_ACCESS_TOKEN=…` in `.env`, `pnpm db:migrate`, restart the worker and API. Without `PUSH_ENABLED=true` nothing is pushed (phones still register), so a dev server never pushes testers by accident.
+6. **Check:** allow notifications in the app, copy its token from `push_devices` (newest `last_seen_at`), and run `pnpm push:test '<token>'`.
+
+Later: images in iOS notifications (needs a Notification Service Extension), followed-story pushes (v1.1).
 
 ## Mobile app
 
