@@ -26,7 +26,7 @@
   .doc p.note { font-size: 14.5px; line-height: 1.55; color: #5B544C; max-width: 780px; }
   .principles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1px; background: rgba(0,0,0,.09); border: 1px solid rgba(0,0,0,.09); margin-top: 28px; }
   .principles div { background: #F3F0EB; padding: 18px 20px; }
-  .principles h3 { font-size: 14.5px; font-weight: 600; margin-bottom: 4px; }
+  .principles h2 { font-family: var(--sans); font-size: 14.5px; font-weight: 600; letter-spacing: 0; margin: 0 0 4px; }
   .principles p { font-size: 13.5px; line-height: 1.5; color: #4A443D; }
 
   .row { display: flex; flex-wrap: wrap; gap: 36px; margin-top: 30px; align-items: flex-start; }
@@ -118,7 +118,7 @@
   .fcard .ct { padding: 16px 20px; }
   .fcard .k { font-size: 12.5px; color: var(--muted); }
   .fcard .k b { color: var(--ink); font-weight: 600; }
-  .fcard h4 { font-family: var(--serif); font-weight: 600; font-size: 26px; line-height: 1.13; letter-spacing: -0.018em; margin-top: 8px; }
+  .fcard h3 { font-family: var(--serif); font-weight: 600; font-size: 26px; line-height: 1.13; letter-spacing: -0.018em; margin-top: 8px; }
   .fcard p { font-size: 16.5px; line-height: 1.5; color: var(--body); margin-top: 14px; }
   .nav { flex: none; height: 78px; display: flex; padding-bottom: 24px; background: var(--canvas2); }
   .nav div { flex: 1; display: grid; place-items: center; color: var(--muted); }
@@ -145,7 +145,7 @@
   .pv .tiles4 { display: flex; gap: 3px; margin-top: 6px; }
   .pv .tiles4 i { width: 14px; height: 14px; border-radius: 3px; background: #2E8B57; }
   .pv .tiles4 i.x { background: color-mix(in srgb, var(--ink) 14%, transparent); }
-  .ask h5 { font-family: var(--serif); font-weight: 600; font-size: 27px; line-height: 1.1; letter-spacing: -0.018em; color: var(--ink); }
+  .ask h3 { font-family: var(--serif); font-weight: 600; font-size: 27px; line-height: 1.1; letter-spacing: -0.018em; color: var(--ink); }
   .ask .lead { font-size: 15.5px; line-height: 1.45; color: var(--body); margin-top: 8px; }
   .promises { list-style: none; margin-top: 16px; display: flex; flex-direction: column; gap: 9px; }
   .promises li { display: flex; gap: 10px; align-items: center; font-size: 14px; color: var(--body); }
@@ -163,7 +163,7 @@
   .hero .bell { width: 52px; height: 52px; border-radius: 16px; display: grid; place-items: center; background: color-mix(in srgb, var(--accent) 12%, transparent); color: var(--accent); position: relative; }
   .hero .bell .on-dot { position: absolute; top: 12px; right: 12px; width: 9px; height: 9px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 2.5px var(--surface); }
   .hero.off .bell { background: var(--fill); color: var(--muted); }
-  .hero h6 { font-size: 16.5px; font-weight: 600; color: var(--ink); }
+  .hero h3 { font-size: 16.5px; font-weight: 600; color: var(--ink); }
   .hero p { font-size: 13.5px; line-height: 1.4; color: var(--muted); margin-top: 2px; }
   .hero .open { grid-column: 1 / -1; height: 42px; border-radius: 21px; background: var(--ink); color: var(--bg); display: grid; place-items: center; font-size: 15px; font-weight: 600; margin-top: 4px; }
   .seclabel { font-size: 11px; font-weight: 600; letter-spacing: 1.2px; text-transform: uppercase; color: var(--muted); margin: 24px 0 8px; padding: 0 16px; }
@@ -270,10 +270,10 @@
   <p class="lede">Three kinds, each with a promise we keep: <b>breaking news</b> when four or more outlets are covering something within the hour, the <b>daily quiz</b> at 7 am, and a <b>streak reminder</b> at 8:30 pm only on days you haven't read. Same paper-and-ink look as the app, one vermilion accent, the card's own headline and photo.</p>
 
   <div class="principles">
-    <div><h3>Few, and worth it</h3><p>Up to 3 breaking alerts a day, 90 minutes apart, never 10 pm–7 am. One per storyline in 12 hours.</p></div>
-    <div><h3>The card, not a teaser</h3><p>Title is the card's headline; body is its first sentence. No "You won't believe…", no emoji in news.</p></div>
-    <div><h3>Ask at the right time</h3><p>Never at first launch. A soft sheet on a later visit, or a quiet row after the quiz. The system dialog only follows a yes.</p></div>
-    <div><h3>Easy to tune</h3><p>One page with a switch per kind, a preview of each, and a clear path back when the phone has blocked us.</p></div>
+    <div><h2>Few, and worth it</h2><p>Up to 3 breaking alerts a day, 90 minutes apart, never 10 pm–7 am. One per storyline in 12 hours.</p></div>
+    <div><h2>The card, not a teaser</h2><p>Title is the card's headline; body is its first sentence. No "You won't believe…", no emoji in news.</p></div>
+    <div><h2>Ask at the right time</h2><p>Never at first launch. A soft sheet on a later visit, or a quiet row after the quiz. The system dialog only follows a yes.</p></div>
+    <div><h2>Easy to tune</h2><p>One page with a switch per kind, a preview of each, and a clear path back when the phone has blocked us.</p></div>
   </div>
 
   <!-- ============ 1. System notifications ============ -->
@@ -391,7 +391,7 @@
       <div class="phone light">
         <div class="status" style="background:var(--canvas2)"><span>9:41</span><span class="island"></span><span>▮▮▮</span></div>
         <div class="strip"><span class="on">Top stories</span><span>National</span><span>Business</span><span>Technology</span></div>
-        <div class="feedwrap"><div class="fcard"><div class="art"><svg><use href="#photo"/></svg></div><div class="ct"><div class="k">National · 2h</div><h4>Monsoon session to open with farm credit bill</h4><p>The government lists 14 bills for the session.</p></div></div></div>
+        <div class="feedwrap"><div class="fcard"><div class="art"><svg><use href="#photo"/></svg></div><div class="ct"><div class="k">National · 2h</div><h3>Monsoon session to open with farm credit bill</h3><p>The government lists 14 bills for the session.</p></div></div></div>
         <div class="dim"></div>
         <div class="ask">
           <div class="grab"></div>
@@ -407,7 +407,7 @@
               <span class="th art"><svg><use href="#photo"/></svg></span>
             </div>
           </div>
-          <h5>Know first when it matters</h5>
+          <h3>Know first when it matters</h3>
           <p class="lead">Breaking news the moment several outlets confirm it, and your daily quiz at 7.</p>
           <ul class="promises">
             <li><i><svg width="14" height="14"><use href="#cap"/></svg></i>Up to 3 alerts a day</li>
@@ -426,7 +426,7 @@
       <div class="phone dark">
         <div class="status" style="background:var(--canvas2)"><span>9:41</span><span class="island"></span><span>▮▮▮</span></div>
         <div class="strip"><span class="on">Top stories</span><span>National</span><span>Business</span><span>Technology</span></div>
-        <div class="feedwrap"><div class="fcard"><div class="art"><svg><use href="#photo"/></svg></div><div class="ct"><div class="k">National · 2h</div><h4>Monsoon session to open with farm credit bill</h4></div></div></div>
+        <div class="feedwrap"><div class="fcard"><div class="art"><svg><use href="#photo"/></svg></div><div class="ct"><div class="k">National · 2h</div><h3>Monsoon session to open with farm credit bill</h3></div></div></div>
         <div class="dim"></div>
         <div class="ask">
           <div class="grab"></div>
@@ -442,7 +442,7 @@
               <span class="th art"><svg><use href="#photo"/></svg></span>
             </div>
           </div>
-          <h5>Know first when it matters</h5>
+          <h3>Know first when it matters</h3>
           <p class="lead">Breaking news the moment several outlets confirm it, and your daily quiz at 7.</p>
           <ul class="promises">
             <li><i><svg width="14" height="14"><use href="#cap"/></svg></i>Up to 3 alerts a day</li>
@@ -492,7 +492,7 @@
         <div class="scroll">
           <div class="hero">
             <span class="bell"><svg width="26" height="26"><use href="#bell"/></svg><span class="on-dot"></span></span>
-            <div><h6>Notifications are on</h6><p>We'll only send what you pick below.</p></div>
+            <div><h3>Notifications are on</h3><p>We'll only send what you pick below.</p></div>
           </div>
           <div class="seclabel">Send me</div>
           <div class="group">
@@ -537,7 +537,7 @@
         <div class="scroll">
           <div class="hero off">
             <span class="bell"><svg width="26" height="26"><use href="#bell"/></svg></span>
-            <div><h6>Blocked in phone settings</h6><p>Your phone isn't letting FirstReport send notifications.</p></div>
+            <div><h3>Blocked in phone settings</h3><p>Your phone isn't letting FirstReport send notifications.</p></div>
             <div class="open">Open phone settings</div>
           </div>
           <div class="seclabel">Send me</div>
@@ -610,7 +610,7 @@
           <span class="timer"><i></i></span><span class="handle"></span>
         </div>
         <div class="strip"><span class="on">Top stories</span><span>National</span><span>Business</span><span>Technology</span></div>
-        <div class="feedwrap"><div class="fcard"><div class="art" style="filter:hue-rotate(200deg) saturate(.6)"><svg><use href="#photo"/></svg></div><div class="ct"><div class="k"><b>MonsoonSession</b> · Ongoing</div><h4>Monsoon session to open with farm credit bill</h4><p>The government lists 14 bills for the session, including the farm credit bill and changes to the insolvency code.</p></div></div></div>
+        <div class="feedwrap"><div class="fcard"><div class="art" style="filter:hue-rotate(200deg) saturate(.6)"><svg><use href="#photo"/></svg></div><div class="ct"><div class="k"><b>MonsoonSession</b> · Ongoing</div><h3>Monsoon session to open with farm credit bill</h3><p>The government lists 14 bills for the session, including the farm credit bill and changes to the insolvency code.</p></div></div></div>
         <div class="home-ind"></div>
       </div>
       <p class="caption"><b>Light.</b> The banner floats over the category strip, with room for the status bar.</p>
@@ -625,7 +625,7 @@
           <span class="timer"><i></i></span><span class="handle"></span>
         </div>
         <div class="strip"><span class="on">Top stories</span><span>National</span><span>Business</span><span>Technology</span></div>
-        <div class="feedwrap"><div class="fcard"><div class="art" style="filter:hue-rotate(200deg) saturate(.6) brightness(.85)"><svg><use href="#photo"/></svg></div><div class="ct"><div class="k">National · 2h</div><h4>Monsoon session to open with farm credit bill</h4><p>The government lists 14 bills for the session.</p></div></div></div>
+        <div class="feedwrap"><div class="fcard"><div class="art" style="filter:hue-rotate(200deg) saturate(.6) brightness(.85)"><svg><use href="#photo"/></svg></div><div class="ct"><div class="k">National · 2h</div><h3>Monsoon session to open with farm credit bill</h3><p>The government lists 14 bills for the session.</p></div></div></div>
         <div class="home-ind"></div>
       </div>
       <p class="caption"><b>Dark.</b> The same glass as the tour's coach panel, so it belongs to the app.</p>
