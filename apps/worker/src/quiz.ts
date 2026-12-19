@@ -1,6 +1,8 @@
 import { eq, quizzes, sql, todayDate, type Database, type Db } from "@fr/db";
 import { QUIZ_EVENT_POOL, QUIZ_MODEL, QUIZ_PROMPT_VERSION, QUIZ_QUESTIONS, QUIZ_WINDOW_HOURS } from "@fr/shared";
 import type { Gemini } from "./gemini/client.js";
+import type { PushClient } from "./push/client.js";
+import { notifyQuiz } from "./push/quiz.js";
 import { withTickLock } from "./lock.js";
 import { validateQuiz } from "./pipeline/validateQuiz.js";
 import { parseQuiz, quizPrompt, quizSchema, retryQuizPrompt, type QuizSource } from "./prompts/quiz.js";
@@ -78,10 +80,18 @@ export async function writeDailyQuiz(db: Db, gemini: Gemini, now = new Date()): 
 }
 
 // Runs between ticks, so the pool never changes under it.
-export async function runDailyQuiz(database: Database, gemini: Gemini) {
+// Then pushes "Today's quiz is ready" once, if pushes are on.
+export async function runDailyQuiz(database: Database, gemini: Gemini, push: PushClient | null = null) {
   try {
     const result = await withTickLock(database, () => writeDailyQuiz(database.db, gemini));
     console.log(`quiz: ${result}`);
+    if (push && (result === "written" || result === "exists")) {
+      try {
+        console.log("quiz push:", JSON.stringify(await notifyQuiz(database.db, push)));
+      } catch (error) {
+        console.warn("quiz push failed:", error instanceof Error ? error.message.slice(0, 200) : error);
+      }
+    }
     return result;
   } catch (error) {
     console.warn("quiz stopped:", error instanceof Error ? error.message.slice(0, 200) : error);

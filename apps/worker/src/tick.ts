@@ -10,9 +10,13 @@ import { linkStories } from "./pipeline/linkStories.js";
 import { checkMaterialChanges } from "./pipeline/materialChanges.js";
 import { updateSummaries } from "./pipeline/updateSummaries.js";
 import { writeCards } from "./pipeline/writeCards.js";
+import { notifyBreaking } from "./push/breaking.js";
+import type { PushClient } from "./push/client.js";
+import { checkReceipts } from "./push/receipts.js";
 
 export type ArticleCaps = { perDay: number; perHour: number };
-type TickOptions = { dryRun: boolean; gemini: Gemini | null; articleCaps?: ArticleCaps | null };
+// push is null while pushes are off (PUSH_ENABLED); step 13 is then skipped.
+type TickOptions = { dryRun: boolean; gemini: Gemini | null; articleCaps?: ArticleCaps | null; push?: PushClient | null };
 
 // Testing mode caps new articles per day, paced per hour so evening news still gets in. Production has no cap:
 // the budget brake guards cost. Articles the triage skipped do not count.
@@ -61,7 +65,7 @@ async function runStep<T>(name: string, step: () => Promise<T>) {
   }
 }
 
-async function runSteps(db: Db, { dryRun, gemini, articleCaps = defaultArticleCaps() }: TickOptions) {
+async function runSteps(db: Db, { dryRun, gemini, articleCaps = defaultArticleCaps(), push = null }: TickOptions) {
   const startedAt = new Date();
   console.log(`mode: ${appMode()}`);
   const ingest = await ingestAll(db, dryRun, articleCaps);
@@ -72,6 +76,7 @@ async function runSteps(db: Db, { dryRun, gemini, articleCaps = defaultArticleCa
   let stories = null;
   let summaries = null;
   let material = null;
+  let notify = null;
 
   if (dryRun) {
     console.log("dry run: nothing written, later steps skipped");
@@ -85,12 +90,19 @@ async function runSteps(db: Db, { dryRun, gemini, articleCaps = defaultArticleCa
     console.log(`budget: $${brake.spentUsd.toFixed(3)} today${brake.skipMaterial ? ", material check skipped" : ""}`);
     if (!brake.pauseCards) cards = await runStep("cards", () => writeCards(db, gemini, new Date()));
     stories = await runStep("stories", () => linkStories(db, gemini));
+    // Step 13, right after Stories are linked (the Story cooldown needs story_id) and before the slower steps.
+    if (push) {
+      notify = await runStep("notify", async () => ({
+        breaking: await notifyBreaking(db, push),
+        receipts: await checkReceipts(db, push),
+      }));
+    }
     summaries = await runStep("summaries", () => updateSummaries(db, gemini));
     if (!brake.skipMaterial) material = await runStep("material", () => checkMaterialChanges(db, gemini));
   }
 
   console.log(`tick finished in ${((Date.now() - startedAt.getTime()) / 1000).toFixed(1)}s`);
-  return { ingest, triage, embed, assign, cards, stories, summaries, material };
+  return { ingest, triage, embed, assign, cards, stories, summaries, material, notify };
 }
 
 export async function runTick({ db, client }: Database, options: TickOptions) {

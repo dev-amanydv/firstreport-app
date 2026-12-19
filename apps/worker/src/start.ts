@@ -5,6 +5,8 @@ import {
   modeLimits,
   NIGHTLY_CRON,
   NIGHTLY_EXPIRE_SECONDS,
+  PUSH_EXPIRE_SECONDS,
+  PUSH_QUEUE,
   QUIZ_CRON,
   QUIZ_EXPIRE_SECONDS,
   REGEN_EXPIRE_SECONDS,
@@ -15,6 +17,8 @@ import {
 } from "@fr/shared";
 import { geminiFromEnv } from "./gemini/client.js";
 import { withTickLock } from "./lock.js";
+import { sendBreakingNow } from "./push/breaking.js";
+import { pushClientFromEnv } from "./push/client.js";
 import { runNightly } from "./nightly.js";
 import { runDailyQuiz } from "./quiz.js";
 import { regenCard, type RegenJob } from "./pipeline/regenCard.js";
@@ -26,6 +30,7 @@ const QUIZ_QUEUE = "quiz";
 
 const database = createDb(databaseUrl());
 const gemini = geminiFromEnv(database.db);
+const push = pushClientFromEnv();
 const boss = new PgBoss(databaseUrl());
 boss.on("error", (error) => console.error("pg-boss error", error));
 
@@ -33,7 +38,7 @@ await boss.start();
 await boss.createQueue(TICK_QUEUE, { policy: "singleton", expireInSeconds: TICK_EXPIRE_SECONDS, retryLimit: 0 });
 await boss.schedule(TICK_QUEUE, TICK_CRON);
 await boss.work(TICK_QUEUE, async () => {
-  await runTick(database, { dryRun: false, gemini });
+  await runTick(database, { dryRun: false, gemini, push });
 });
 
 await boss.createQueue(NIGHTLY_QUEUE, { policy: "singleton", expireInSeconds: NIGHTLY_EXPIRE_SECONDS, retryLimit: 0 });
@@ -46,7 +51,7 @@ await boss.createQueue(QUIZ_QUEUE, { policy: "singleton", expireInSeconds: QUIZ_
 await boss.schedule(QUIZ_QUEUE, QUIZ_CRON, null, { tz: TIMEZONE });
 await boss.work(QUIZ_QUEUE, async () => {
   if (!gemini) return console.warn("GEMINI_API_KEY is not set: daily quiz skipped");
-  await runDailyQuiz(database, gemini);
+  await runDailyQuiz(database, gemini, push);
 });
 
 // Admin regenerate / flip to contested, sent by the API. Runs between ticks so it never races one.
@@ -62,8 +67,22 @@ await boss.work<RegenJob>(REGEN_QUEUE, async ([job]) => {
   }
 });
 
+// Admin "Send as breaking", sent by the API. Runs under the tick lock so it never races the tick's own pick.
+await boss.createQueue(PUSH_QUEUE, { expireInSeconds: PUSH_EXPIRE_SECONDS, retryLimit: 0 });
+await boss.work<{ eventId: string }>(PUSH_QUEUE, async ([job]) => {
+  if (!job) return;
+  if (!push) return console.warn("PUSH_ENABLED is not true: admin push skipped");
+  try {
+    const result = await withTickLock(database, () => sendBreakingNow(database.db, push, job.data.eventId));
+    console.log(`admin push ${job.data.eventId}: ${result}`);
+  } catch (error) {
+    console.warn(`admin push ${job.data.eventId} stopped:`, error instanceof Error ? error.message.slice(0, 200) : error);
+  }
+});
+
 console.log(`worker started, tick schedule: ${TICK_CRON}, nightly: ${NIGHTLY_CRON}, quiz: ${QUIZ_CRON} ${TIMEZONE}`);
 const { dailySpendStopUsd } = modeLimits();
+console.log(push ? "push notifications: on" : "push notifications: off (PUSH_ENABLED is not true)");
 console.log(`mode: ${appMode()}${dailySpendStopUsd === null ? "" : ` (Gemini stops at $${dailySpendStopUsd}/day)`}`);
 
 async function shutdown() {

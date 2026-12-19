@@ -21,6 +21,7 @@
     "cards:report": "pnpm --filter @fr/worker cards:report",
     "worker:nightly": "pnpm --filter @fr/worker nightly",
     "worker:quiz": "pnpm --filter @fr/worker quiz",
+    "push:test": "pnpm --filter @fr/worker push:test",
     "api:start": "pnpm --filter @fr/api start",
     "tts:sample": "pnpm --filter @fr/api tts:sample",
     "mobile": "pnpm --filter @fr/mobile start",
