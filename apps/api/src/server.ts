@@ -2,6 +2,7 @@ import formbody from "@fastify/formbody";
 import Fastify from "fastify";
 import { ZodError } from "zod";
 import type { Db } from "@fr/db";
+import { pushTestRoutes, type JobReader } from "./admin/pushTest.js";
 import { adminRoutes, type AdminCredentials } from "./admin/routes.js";
 import type { GoogleVerifier } from "./auth/google.js";
 import { authRoutes, avatarRoutes } from "./auth/routes.js";
@@ -12,7 +13,7 @@ import type { TtsClients } from "./tts/clients.js";
 import { audioRoutes } from "./tts/routes.js";
 
 // The pg-boss subset the admin uses, so tests can pass a fake.
-export type Queue = { send(name: string, data: object): Promise<unknown> };
+export type Queue = { send(name: string, data: object): Promise<unknown> } & JobReader;
 
 // verifyGoogle is null while GOOGLE_WEB_CLIENT_ID is unset: sign-in then answers 503.
 // tts is null while GOOGLE_TTS_CREDENTIALS or an R2_* setting is unset: read aloud is then off.
@@ -48,6 +49,8 @@ export function buildServer({ db, queue, admin, verifyGoogle = null, tts = null,
   if (admin) {
     app.register(formbody);
     app.register(adminRoutes, { prefix: "/admin", db, queue, credentials: admin });
+    // Hidden JSON endpoint for test pushes; its own plugin, outside the admin pages' form Origin check.
+    app.register(pushTestRoutes, { prefix: "/admin", queue, credentials: admin });
   } else {
     app.log.warn("ADMIN_USER / ADMIN_PASSWORD not set: admin pages disabled");
   }

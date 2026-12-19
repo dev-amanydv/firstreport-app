@@ -12,6 +12,11 @@ export type PushClient = Pick<
 // for push notifications" is on in the Expo account, which it should be.
 export function pushClientFromEnv(): PushClient | null {
   if (!pushEnabled()) return null;
+  return expoClient();
+}
+
+// For test pushes only (pnpm push:test, the hidden admin endpoint): works whatever PUSH_ENABLED says.
+export function expoClient(): PushClient {
   const accessToken = process.env.EXPO_ACCESS_TOKEN?.trim();
   if (!accessToken) console.warn("EXPO_ACCESS_TOKEN is not set: Expo will refuse pushes if enhanced security is on");
   return new Expo(accessToken ? { accessToken } : {});

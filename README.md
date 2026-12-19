@@ -403,7 +403,19 @@ To set it up (one time):
 3. **Apple (iOS):** `eas credentials -p ios` → Push Notifications → set up or reuse an APNs key. Register test iPhones with `eas device:create`.
 4. **Rebuild** (expo-notifications is a native module): `npx expo prebuild --clean`, then `npx expo run:android` or a new EAS build. For a local release APK, delete the old bundle first (`rm -rf android/app/build/generated/assets/react/release android/app/build/intermediates/assets/release`). Test opening from a killed app on a release build. Remote push does not work in Expo Go on Android.
 5. **Server:** `PUSH_ENABLED=true` and `EXPO_ACCESS_TOKEN=…` in `.env`, `pnpm db:migrate`, restart the worker and API. Without `PUSH_ENABLED=true` nothing is pushed (phones still register), so a dev server never pushes testers by accident.
-6. **Check:** allow notifications in the app, copy its token from `push_devices` (newest `last_seen_at`), and run `pnpm push:test '<token>'`.
+6. **Test pushes from a terminal** (hidden admin endpoint; the worker must be running, `PUSH_ENABLED` is not needed):
+
+   ```sh
+   # one phone; kind: breaking (a real card), quiz, streak or custom
+   curl -u "$ADMIN_USER:$ADMIN_PASSWORD" -H 'content-type: application/json' \
+     -d '{"kind":"breaking","token":"ExponentPushToken[…]"}' https://<api-host>/admin/api/push-test
+   # every registered phone, your own text, opening the quiz
+   curl -u "$ADMIN_USER:$ADMIN_PASSWORD" -H 'content-type: application/json' \
+     -d '{"kind":"custom","all":true,"title":"Hello","body":"Test push","url":"/quiz"}' https://<api-host>/admin/api/push-test
+   ```
+
+   It answers with how many pushes Expo accepted and any errors (`DeviceNotRegistered`, `InvalidCredentials`, …). Accepted means Expo took it, not that the phone showed it.
+7. **Check:** allow notifications in the app, copy its token from `push_devices` (newest `last_seen_at`), and run `pnpm push:test '<token>'`.
 
 Later: images in iOS notifications (needs a Notification Service Extension), followed-story pushes (v1.1).
 

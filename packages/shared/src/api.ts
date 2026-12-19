@@ -194,3 +194,30 @@ export const pushDeviceDeleteSchema = z.object({ token: pushTokenSchema });
 // in-app banner (the system notification gets it through richContent).
 export const pushDataSchema = z.object({ kind: z.enum(["breaking", "quiz", "streak"]), url: z.string(), image: z.string().optional() });
 export type PushData = z.infer<typeof pushDataSchema>;
+
+// A test push from the hidden admin endpoint. kind picks the sample (breaking: a real card, eventId or the newest
+// with a photo; quiz; streak; custom: title and body required). title/body/url override the sample. Goes to one
+// token, or to every registered phone with all: true. Ignores PUSH_ENABLED, caps and quiet hours; writes no
+// push_sends row.
+export const pushTestSchema = z
+  .object({
+    kind: z.enum(["breaking", "quiz", "streak", "custom"]).default("breaking"),
+    token: pushTokenSchema.optional(),
+    all: z.boolean().optional(),
+    eventId: z.uuid().optional(),
+    title: z.string().trim().min(1).max(120).optional(),
+    body: z.string().trim().min(1).max(300).optional(),
+    url: z.union([z.literal("/"), z.literal("/quiz"), z.string().regex(/^\/event\/[0-9a-f-]{36}$/i)]).optional(),
+  })
+  .strict()
+  .refine((t) => Boolean(t.token) !== Boolean(t.all), { message: "give either token or all: true" })
+  .refine((t) => t.kind !== "custom" || (t.title && t.body), { message: "custom needs title and body" });
+export type PushTest = z.infer<typeof pushTestSchema>;
+export type PushTestResult = {
+  kind: PushTest["kind"];
+  title: string;
+  recipients: number;
+  ok: number;
+  errors: { token: string; error: string }[];
+  note?: string;
+};

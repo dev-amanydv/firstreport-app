@@ -7,6 +7,7 @@ import { breakingCandidates, breakingGate, notifyBreaking, sendBreakingNow } fro
 import type { PushClient } from "../src/push/client.js";
 import { notifyQuiz } from "../src/push/quiz.js";
 import { checkReceipts } from "../src/push/receipts.js";
+import { sendTestPush } from "../src/push/test.js";
 import { normalize } from "../src/vector.js";
 
 const centroid = normalize(Array.from({ length: 768 }, (_, i) => (i === 0 ? 1 : 0)));
@@ -218,5 +219,37 @@ describe("checkReceipts", () => {
     expect((await db.select().from(pushDevices)).map((d) => d.id)).toEqual([kept.id]);
     // Too new to check yet.
     expect((await db.select().from(pushTickets)).map((t) => t.ticketId)).toEqual(["t-fresh"]);
+  });
+});
+
+describe("sendTestPush", () => {
+  it("sends a real card to one token and writes nothing", async () => {
+    const card = await addCard(1, { imageUrl: "https://img.test/p.jpg" });
+    const device = await addDevice("one");
+    const { client, sent } = fakeClient();
+    const result = await sendTestPush(db, client, { kind: "breaking", token: device.token });
+    expect(result).toMatchObject({ kind: "breaking", recipients: 1, ok: 1, errors: [] });
+    expect(sent[0]).toMatchObject({ to: device.token, title: card.headline, data: { kind: "breaking", url: `/event/${card.id}` } });
+    expect(sent[0]!.collapseId).toBeUndefined();
+    expect(await db.select().from(pushSends)).toHaveLength(0);
+    expect(await db.select().from(pushTickets)).toHaveLength(0);
+  });
+
+  it("overrides the text and link, and reports refused tokens without deleting them", async () => {
+    await addDevice("a");
+    await addDevice("gone");
+    const { client, sent } = fakeClient();
+    const result = await sendTestPush(db, client, { kind: "custom", all: true, title: "Hello", body: "Testing", url: "/quiz" });
+    expect(result.recipients).toBe(2);
+    expect(result.ok).toBe(1);
+    expect(result.errors).toEqual([expect.objectContaining({ error: "DeviceNotRegistered" })]);
+    expect(sent.every((m) => m.title === "Hello" && (m.data as { url: string }).url === "/quiz")).toBe(true);
+    expect(await db.select().from(pushDevices)).toHaveLength(2);
+  });
+
+  it("explains when there is nothing to send", async () => {
+    const { client } = fakeClient();
+    expect((await sendTestPush(db, client, { kind: "breaking", token: "ExponentPushToken[x00000000]" })).note).toBe("no published card with a photo");
+    expect((await sendTestPush(db, client, { kind: "quiz", all: true })).note).toBe("no registered phones");
   });
 });

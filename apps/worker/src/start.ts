@@ -7,6 +7,8 @@ import {
   NIGHTLY_EXPIRE_SECONDS,
   PUSH_EXPIRE_SECONDS,
   PUSH_QUEUE,
+  PUSH_TEST_QUEUE,
+  pushTestSchema,
   QUIZ_CRON,
   QUIZ_EXPIRE_SECONDS,
   REGEN_EXPIRE_SECONDS,
@@ -18,7 +20,8 @@ import {
 import { geminiFromEnv } from "./gemini/client.js";
 import { withTickLock } from "./lock.js";
 import { sendBreakingNow } from "./push/breaking.js";
-import { pushClientFromEnv } from "./push/client.js";
+import { expoClient, pushClientFromEnv } from "./push/client.js";
+import { sendTestPush } from "./push/test.js";
 import { runNightly } from "./nightly.js";
 import { runDailyQuiz } from "./quiz.js";
 import { regenCard, type RegenJob } from "./pipeline/regenCard.js";
@@ -78,6 +81,16 @@ await boss.work<{ eventId: string }>(PUSH_QUEUE, async ([job]) => {
   } catch (error) {
     console.warn(`admin push ${job.data.eventId} stopped:`, error instanceof Error ? error.message.slice(0, 200) : error);
   }
+});
+
+// Test pushes from the hidden admin endpoint. The job's return value is what the API answers with.
+await boss.createQueue(PUSH_TEST_QUEUE, { expireInSeconds: PUSH_EXPIRE_SECONDS, retryLimit: 0 });
+await boss.work(PUSH_TEST_QUEUE, async ([job]) => {
+  if (!job) return;
+  const test = pushTestSchema.parse(job.data);
+  const result = await sendTestPush(database.db, expoClient(), test);
+  console.log(`test push ${test.kind}: ${result.ok}/${result.recipients} accepted${result.note ? ` (${result.note})` : ""}`);
+  return result;
 });
 
 console.log(`worker started, tick schedule: ${TICK_CRON}, nightly: ${NIGHTLY_CRON}, quiz: ${QUIZ_CRON} ${TIMEZONE}`);

@@ -1,6 +1,6 @@
 import { PgBoss } from "pg-boss";
 import { createDb, databaseUrl } from "@fr/db";
-import { API_PORT, REGEN_EXPIRE_SECONDS, REGEN_QUEUE } from "@fr/shared";
+import { API_PORT, PUSH_EXPIRE_SECONDS, PUSH_QUEUE, PUSH_TEST_QUEUE, REGEN_EXPIRE_SECONDS, REGEN_QUEUE } from "@fr/shared";
 import { configuredClientId, googleVerifier } from "./auth/google.js";
 import { buildServer } from "./server.js";
 import { ttsClientsFromEnv } from "./tts/clients.js";
@@ -11,6 +11,8 @@ boss.on("error", (error) => console.error("pg-boss error", error));
 await boss.start();
 // The worker creates it too; whichever starts first wins.
 await boss.createQueue(REGEN_QUEUE, { expireInSeconds: REGEN_EXPIRE_SECONDS, retryLimit: 0 });
+await boss.createQueue(PUSH_QUEUE, { expireInSeconds: PUSH_EXPIRE_SECONDS, retryLimit: 0 });
+await boss.createQueue(PUSH_TEST_QUEUE, { expireInSeconds: PUSH_EXPIRE_SECONDS, retryLimit: 0 });
 
 const user = process.env.ADMIN_USER;
 const password = process.env.ADMIN_PASSWORD;

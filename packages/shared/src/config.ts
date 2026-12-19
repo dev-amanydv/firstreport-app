@@ -373,6 +373,12 @@ export const PUSH_RECEIPT_MAX_AGE_HOURS = 24;
 // Admin "Send as breaking" is a pg-boss job the worker runs, like regen.
 export const PUSH_QUEUE = "push";
 export const PUSH_EXPIRE_SECONDS = 15 * 60;
+// Hidden test endpoint (POST /admin/api/push-test): the worker sends, the API waits this long for the result.
+export const PUSH_TEST_QUEUE = "push-test";
+export const PUSH_TEST_WAIT_MS = 20_000;
+export const PUSH_TEST_POLL_MS = 500;
+// Sending a test to every registered phone needs all: true and stops at this many.
+export const PUSH_TEST_MAX_DEVICES = 50;
 // The phone's own streak reminder (a local notification), at this time in TIMEZONE, only when the streak is at
 // least STREAK_REMINDER_MIN_DAYS and today does not count yet.
 export const STREAK_REMINDER_HOUR = 20;
