@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { PROFILE_NAME_MAX, SAVED_MAX } from "./config.js";
+import { AD_STATS_MAX_COUNT, AD_STATS_MAX_ITEMS, PROFILE_NAME_MAX, SAVED_MAX } from "./config.js";
 
 // Public API payloads, shared by apps/api and the mobile app.
 
@@ -64,6 +64,8 @@ export const appConfigSchema = z.object({
   minAppVersion: z.string(),
   // Read aloud is offered (the server has its keys and TTS_ENABLED is not "false").
   tts: z.boolean().optional(),
+  // House ads are on: the app fetches /v1/ads.
+  ads: z.boolean().optional(),
 });
 export type AppConfig = z.infer<typeof appConfigSchema>;
 
@@ -221,3 +223,37 @@ export type PushTestResult = {
   errors: { token: string; error: string }[];
   note?: string;
 };
+
+// House ads (Taxila). The creative's size lets the app keep its aspect ratio before it loads.
+export const adPayloadSchema = z.object({
+  id: z.uuid(),
+  advertiser: z.string(),
+  headline: z.string(),
+  body: z.string().nullable(),
+  ctaLabel: z.string(),
+  ctaUrl: z.string(),
+  phone: z.string().nullable(),
+  imageUrl: z.string(),
+  imageWidth: z.number().int().positive(),
+  imageHeight: z.number().int().positive(),
+  altText: z.string(),
+  weight: z.number().int().positive(),
+});
+export type AdPayload = z.infer<typeof adPayloadSchema>;
+export const adsSchema = z.object({ ads: z.array(adPayloadSchema) });
+export type Ads = z.infer<typeof adsSchema>;
+
+// The phone's batched counts. Plain totals: no device or user id.
+export const adStatsRequestSchema = z.object({
+  items: z
+    .array(
+      z.object({
+        adId: z.uuid(),
+        views: z.number().int().min(0).max(AD_STATS_MAX_COUNT),
+        taps: z.number().int().min(0).max(AD_STATS_MAX_COUNT),
+      }),
+    )
+    .min(1)
+    .max(AD_STATS_MAX_ITEMS),
+});
+export type AdStatsRequest = z.infer<typeof adStatsRequestSchema>;

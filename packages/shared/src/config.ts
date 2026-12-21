@@ -389,3 +389,30 @@ export const STREAK_REMINDER_MIN_DAYS = 2;
 export const PUSH_ASK_AFTER_CARDS = 10;
 export const PUSH_ASK_MAX = 2;
 export const PUSH_ASK_GAP_DAYS = 3;
+
+// House ads (Taxila), shown as cards in the feed. Off unless ADS_ENABLED=true; read at call time so tests can flip it.
+// Never in a new reader's first visit (their first IST day) and never in the first cards of a visit: the first ad
+// follows card AD_FIRST_AFTER, then one every AD_EVERY cards, at most AD_MAX_PER_VISIT a visit and AD_MAX_PER_DAY a day.
+export function adsEnabled() {
+  return process.env.ADS_ENABLED === "true";
+}
+export const AD_FIRST_AFTER = 6;
+export const AD_EVERY = 10;
+export const AD_MAX_PER_VISIT = 3;
+export const AD_MAX_PER_DAY = 6;
+// Our own text on the card, under the creative.
+export const AD_ADVERTISER_MAX_CHARS = 40;
+export const AD_HEADLINE_MAX_WORDS = 8;
+export const AD_BODY_MAX_WORDS = 20;
+export const AD_CTA_MAX_CHARS = 18;
+export const AD_ALT_MAX_CHARS = 200;
+// The creative: JPEG, PNG or WebP, uploaded from the admin to R2 at ads/<id>/<hash>.<ext>, served immutable.
+export const AD_IMAGE_MAX_BYTES = 1_500_000;
+export const AD_IMAGE_CACHE_SECONDS = 365 * 24 * 60 * 60;
+// A view counts once the ad page has been in front of the reader this long.
+export const AD_VIEW_MIN_MS = 1000;
+// The phone sends its view/tap counts in batches; a request carries at most this many ads and this much per ad.
+export const AD_STATS_MAX_ITEMS = 20;
+export const AD_STATS_MAX_COUNT = 50;
+// The admin's stats columns.
+export const AD_STATS_DAYS = [7, 30];

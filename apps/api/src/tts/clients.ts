@@ -67,18 +67,19 @@ export function googleSynthesize(serviceAccount: ServiceAccount): Synthesize {
 
 type R2Settings = { accountId: string; accessKeyId: string; secretAccessKey: string; bucket: string; publicBaseUrl: string };
 
-// Cloudflare R2 through its S3-compatible API, signed with aws4fetch.
-export function r2Upload({ accountId, accessKeyId, secretAccessKey, bucket, publicBaseUrl }: R2Settings): Upload {
+// Stores bytes at key in the public bucket and answers with their public URL. Used by read aloud and by ad images.
+export type R2Put = (key: string, body: Buffer, contentType: string, cacheSeconds: number) => Promise<string>;
+
+// Cloudflare R2 through its S3-compatible API, signed with aws4fetch. Everything stored is immutable: a new
+// version always gets a new key.
+export function r2Put({ accountId, accessKeyId, secretAccessKey, bucket, publicBaseUrl }: R2Settings): R2Put {
   const client = new AwsClient({ accessKeyId, secretAccessKey, service: "s3", region: "auto" });
   const endpoint = `https://${accountId}.r2.cloudflarestorage.com/${bucket}`;
-  return async (key, mp3) => {
+  return async (key, body, contentType, cacheSeconds) => {
     const response = await client.fetch(`${endpoint}/${key}`, {
       method: "PUT",
-      body: new Uint8Array(mp3),
-      headers: {
-        "Content-Type": "audio/mpeg",
-        "Cache-Control": `public, max-age=${TTS_AUDIO_CACHE_SECONDS}, immutable`,
-      },
+      body: new Uint8Array(body),
+      headers: { "Content-Type": contentType, "Cache-Control": `public, max-age=${cacheSeconds}, immutable` },
       signal: AbortSignal.timeout(TTS_TIMEOUT_MS),
     });
     if (!response.ok) throw new Error(`r2 put ${response.status}: ${(await response.text()).slice(0, 300)}`);
@@ -86,17 +87,34 @@ export function r2Upload({ accountId, accessKeyId, secretAccessKey, bucket, publ
   };
 }
 
+export function r2Upload(settings: R2Settings): Upload {
+  const put = r2Put(settings);
+  return (key, mp3) => put(key, mp3, "audio/mpeg", TTS_AUDIO_CACHE_SECONDS);
+}
+
 const configured = (value: string | undefined) => (value && value !== "REPLACE_ME" ? value : undefined);
 
-// Both clients from the environment, or null (read aloud off) when any setting is missing.
-export function ttsClientsFromEnv(env: NodeJS.ProcessEnv = process.env): TtsClients | null {
-  const credentials = configured(env.GOOGLE_TTS_CREDENTIALS);
+function r2SettingsFromEnv(env: NodeJS.ProcessEnv): R2Settings | null {
   const accountId = configured(env.R2_ACCOUNT_ID);
   const accessKeyId = configured(env.R2_ACCESS_KEY_ID);
   const secretAccessKey = configured(env.R2_SECRET_ACCESS_KEY);
   const bucket = configured(env.R2_BUCKET);
   const publicBaseUrl = configured(env.R2_PUBLIC_BASE_URL);
-  if (!credentials || !accountId || !accessKeyId || !secretAccessKey || !bucket || !publicBaseUrl) return null;
+  if (!accountId || !accessKeyId || !secretAccessKey || !bucket || !publicBaseUrl) return null;
+  return { accountId, accessKeyId, secretAccessKey, bucket, publicBaseUrl };
+}
+
+// The bucket on its own (ad images), or null while an R2_* setting is missing.
+export function r2PutFromEnv(env: NodeJS.ProcessEnv = process.env): R2Put | null {
+  const settings = r2SettingsFromEnv(env);
+  return settings ? r2Put(settings) : null;
+}
+
+// Both clients from the environment, or null (read aloud off) when any setting is missing.
+export function ttsClientsFromEnv(env: NodeJS.ProcessEnv = process.env): TtsClients | null {
+  const credentials = configured(env.GOOGLE_TTS_CREDENTIALS);
+  const settings = r2SettingsFromEnv(env);
+  if (!credentials || !settings) return null;
   // A broken key turns read aloud off rather than stopping the API.
   let serviceAccount: ServiceAccount;
   try {
@@ -105,8 +123,5 @@ export function ttsClientsFromEnv(env: NodeJS.ProcessEnv = process.env): TtsClie
     console.error(`read aloud off: ${(error as Error).message}`);
     return null;
   }
-  return {
-    synthesize: googleSynthesize(serviceAccount),
-    upload: r2Upload({ accountId, accessKeyId, secretAccessKey, bucket, publicBaseUrl }),
-  };
+  return { synthesize: googleSynthesize(serviceAccount), upload: r2Upload(settings) };
 }

@@ -4,12 +4,13 @@ import { ZodError } from "zod";
 import type { Db } from "@fr/db";
 import { pushTestRoutes, type JobReader } from "./admin/pushTest.js";
 import { adminRoutes, type AdminCredentials } from "./admin/routes.js";
+import { adRoutes } from "./ads/routes.js";
 import type { GoogleVerifier } from "./auth/google.js";
 import { authRoutes, avatarRoutes } from "./auth/routes.js";
 import { legalRoutes } from "./legal/routes.js";
 import { publicRoutes } from "./public/routes.js";
 import { pushRoutes } from "./push/routes.js";
-import type { TtsClients } from "./tts/clients.js";
+import type { R2Put, TtsClients } from "./tts/clients.js";
 import { audioRoutes } from "./tts/routes.js";
 
 // The pg-boss subset the admin uses, so tests can pass a fake.
@@ -23,10 +24,12 @@ type ServerOptions = {
   admin: AdminCredentials | null;
   verifyGoogle?: GoogleVerifier | null;
   tts?: TtsClients | null;
+  // The R2 bucket for ad images; null while an R2_* setting is unset (the admin then refuses uploads).
+  storage?: R2Put | null;
   logger?: boolean;
 };
 
-export function buildServer({ db, queue, admin, verifyGoogle = null, tts = null, logger = false }: ServerOptions) {
+export function buildServer({ db, queue, admin, verifyGoogle = null, tts = null, storage = null, logger = false }: ServerOptions) {
   const app = Fastify({ logger });
 
   app.setErrorHandler((error, _request, reply) => {
@@ -39,6 +42,8 @@ export function buildServer({ db, queue, admin, verifyGoogle = null, tts = null,
   app.register(publicRoutes, { prefix: "/v1", db, ttsAvailable: tts !== null });
   // Read aloud: its own plugin, so its errors are never cached.
   app.register(audioRoutes, { prefix: "/v1", db, tts });
+  // House ads: the list caches like the feed; the counts are never cached.
+  app.register(adRoutes, { prefix: "/v1", db });
   app.register(legalRoutes);
   // A separate plugin, so the public routes' cache header never reaches per-user answers.
   app.register(authRoutes, { prefix: "/v1", db, verifyGoogle });
@@ -48,7 +53,7 @@ export function buildServer({ db, queue, admin, verifyGoogle = null, tts = null,
   app.register(avatarRoutes, { prefix: "/v1", db });
   if (admin) {
     app.register(formbody);
-    app.register(adminRoutes, { prefix: "/admin", db, queue, credentials: admin });
+    app.register(adminRoutes, { prefix: "/admin", db, queue, credentials: admin, storage });
     // Hidden JSON endpoint for test pushes; its own plugin, outside the admin pages' form Origin check.
     app.register(pushTestRoutes, { prefix: "/admin", queue, credentials: admin });
   } else {

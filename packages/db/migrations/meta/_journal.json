@@ -85,6 +85,13 @@
       "when": 1797676116472,
       "tag": "0011_push",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1797826690818,
+      "tag": "0012_ads",
+      "breakpoints": true
     }
   ]
 }

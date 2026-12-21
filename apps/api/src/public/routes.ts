@@ -2,6 +2,7 @@ import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import type { Db } from "@fr/db";
 import {
+  adsEnabled,
   CATEGORY_LABELS,
   categorySchema,
   FEED_PAGE_DEFAULT,
@@ -80,11 +81,12 @@ export async function publicRoutes(app: FastifyInstance, { db, ttsAvailable = fa
   }));
 
   // Perspective keys are left out while perspectives are disabled, so the app shows nothing about them.
-  // tts: whether the app shows the read-aloud speaker at all.
+  // tts: whether the app shows the read-aloud speaker at all. ads: whether it fetches /v1/ads.
   app.get("/config", async () => {
     const tts = ttsAvailable && ttsSwitchedOn();
+    const ads = adsEnabled();
     return perspectivesEnabled()
-      ? { showAiLabel: SHOW_AI_LABEL, perspectives: true, minAppVersion: MIN_APP_VERSION, tts }
-      : { minAppVersion: MIN_APP_VERSION, tts };
+      ? { showAiLabel: SHOW_AI_LABEL, perspectives: true, minAppVersion: MIN_APP_VERSION, tts, ads }
+      : { minAppVersion: MIN_APP_VERSION, tts, ads };
   });
 }

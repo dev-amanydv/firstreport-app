@@ -61,6 +61,9 @@ export const adminActionType = pgEnum("admin_action_type", [
   "toggle_source",
   "push_breaking",
   "block_push",
+  "ad_create",
+  "ad_update",
+  "ad_toggle",
 ]);
 
 export const sources = pgTable("sources", {
@@ -340,4 +343,39 @@ export const pushTickets = pgTable(
     createdAt: createdAt(),
   },
   (t) => [index("push_tickets_created_idx").on(t.createdAt)],
+);
+
+// House ads (Taxila), shown as cards in the feed. Managed from the admin; the image lives in R2.
+export const ads = pgTable("ads", {
+  id: id(),
+  advertiser: text("advertiser").notNull(),
+  headline: text("headline").notNull(),
+  body: text("body"),
+  ctaLabel: text("cta_label").notNull(),
+  ctaUrl: text("cta_url").notNull(),
+  phone: text("phone"),
+  imageUrl: text("image_url"),
+  imageWidth: integer("image_width"),
+  imageHeight: integer("image_height"),
+  altText: text("alt_text").notNull().default(""),
+  active: boolean("active").notNull().default(false),
+  startsAt: tz("starts_at"),
+  endsAt: tz("ends_at"),
+  weight: integer("weight").notNull().default(1),
+  createdAt: createdAt(),
+  updatedAt: tz("updated_at").notNull().defaultNow(),
+});
+
+// Views and taps per ad per IST day, as plain counters: nothing about who saw it.
+export const adStats = pgTable(
+  "ad_stats",
+  {
+    adId: uuid("ad_id")
+      .notNull()
+      .references(() => ads.id, { onDelete: "cascade" }),
+    day: date("day", { mode: "string" }).notNull(),
+    views: integer("views").notNull().default(0),
+    taps: integer("taps").notNull().default(0),
+  },
+  (t) => [primaryKey({ columns: [t.adId, t.day] })],
 );
