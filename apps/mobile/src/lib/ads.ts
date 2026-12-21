@@ -11,6 +11,7 @@ export type AdSlot = { after: number; adId: string };
 export type AdHistory = { firstDay: string | null; day: string | null; shownToday: number; recent: string[] };
 export const NO_AD_HISTORY: AdHistory = { firstDay: null, day: null, shownToday: 0, recent: [] };
 const RECENT_MAX = 12;
+const DAY_MS = 24 * 60 * 60_000;
 
 export function parseAdHistory(raw: string | null): AdHistory {
   try {
@@ -26,8 +27,14 @@ export function parseAdHistory(raw: string | null): AdHistory {
   }
 }
 
-export function recordFirstAdDay(history: AdHistory, now: Date): AdHistory {
-  return history.firstDay ? history : { ...history, firstDay: dayOf(now) };
+// The reader's first day. Older markers win, so a reader who used the app before ads came (an update, not a new
+// install) is not held back a day: the notify ask's first day, or, with nothing dated, yesterday when they have
+// already read cards.
+export function recordFirstAdDay(history: AdHistory, now: Date, earlier: { day?: string | null; readBefore?: boolean } = {}): AdHistory {
+  const known = [history.firstDay, earlier.day].filter((day): day is string => !!day).sort();
+  if (known[0]) return known[0] === history.firstDay ? history : { ...history, firstDay: known[0] };
+  const firstDay = earlier.readBefore ? dayOf(new Date(now.getTime() - DAY_MS)) : dayOf(now);
+  return { ...history, firstDay };
 }
 
 export function shownToday(history: AdHistory, now: Date) {

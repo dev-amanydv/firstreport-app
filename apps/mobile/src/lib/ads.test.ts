@@ -96,6 +96,16 @@ describe("ad history", () => {
     expect(recordFirstAdDay(history, day2).firstDay).toBe(history.firstDay);
   });
 
+  it("does not hold back a reader who used the app before the ads update", () => {
+    const today = recordFirstAdDay(NO_AD_HISTORY, day2).firstDay;
+    expect(adsAllowedToday(recordFirstAdDay(NO_AD_HISTORY, day2, { readBefore: true }), day2)).toBe(true);
+    expect(recordFirstAdDay(NO_AD_HISTORY, day2, { day: "2026-12-01" }).firstDay).toBe("2026-12-01");
+    // Written today by the first ads build, but the notify ask knew an earlier day.
+    const stored = { ...NO_AD_HISTORY, firstDay: today };
+    expect(recordFirstAdDay(stored, day2, { day: "2026-12-01" }).firstDay).toBe("2026-12-01");
+    expect(recordFirstAdDay(stored, day2, { readBefore: true }).firstDay).toBe(today);
+  });
+
   it("counts today's ads and starts again the next day", () => {
     let history = recordAdShown(NO_AD_HISTORY, "a", day1);
     history = recordAdShown(history, "b", day1);
