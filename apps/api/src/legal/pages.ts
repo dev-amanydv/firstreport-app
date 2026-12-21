@@ -113,12 +113,16 @@ account). Uninstalling the app removes all of these.</p>
   <li><strong>Notifications.</strong> Notifications are delivered by Expo's push service, which passes them to
   Google (Firebase Cloud Messaging) on Android or Apple (Apple Push Notification service) on iPhone. They receive
   your push token and the notification's text and link, nothing else about you.</li>
+  <li><strong>Ads.</strong> The feed shows a few ads for Taxila Business School, marked "Sponsored". Their pictures
+  come from our own storage with Cloudflare, so no advertiser sees you looking at them. We count how many times
+  each ad was seen and tapped, as daily totals with nothing tied to you or your phone. Tapping an ad opens Taxila's
+  website (or your phone's dialler), and Taxila's own privacy policy applies there.</li>
 </ul>
 
 <h2>5. What we do not do</h2>
 <ul>
   <li>We do not sell, rent or trade personal information.</li>
-  <li>We do not show advertising or use advertising identifiers.</li>
+  <li>We do not show ads from ad networks, and we do not use advertising identifiers or target ads at you.</li>
   <li>We do not use analytics or tracking tools, and we do not build a profile of what you read on our servers.
   The only reading information we hold is the list of stories you chose to save, if you are signed in.</li>
 </ul>

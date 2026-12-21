@@ -13,7 +13,7 @@ The full product and engineering brief is in [`CLAUDE.md`](CLAUDE.md).
 | M3 Cards                                         | ✅ prompt v2 (perspectives); v3 facts-only while they are paused                       |
 | M4 Stories, summaries, nightly job, budget brake | ✅ (R2 backup and alert webhook moved to M7)                                         |
 | M5 API + admin                                   | ✅ built; gate pending (7 days unattended under $1.50/day)                           |
-| M6 Mobile app                                    | in progress: home screen, Timeline / Story so far, Explore, optional Google sign-in (M6b), Account page and Edit profile, Appearance, saved stories, quick tour, daily quiz, reading streak, tab swipe, read aloud and notifications built |
+| M6 Mobile app                                    | in progress: home screen, Timeline / Story so far, Explore, optional Google sign-in (M6b), Account page and Edit profile, Appearance, saved stories, quick tour, daily quiz, reading streak, tab swipe, read aloud, notifications and Taxila house ads built |
 | M7 Hardening, M8 Closed beta                     | not started                                                                          |
 
 ## Repo layout
@@ -105,6 +105,7 @@ Edit the root `.env`. Every app (worker, API, db scripts) loads it with `--env-f
 | `ADMIN_USER`, `ADMIN_PASSWORD`              | anything, e.g. `admin` / `admin`                      | The admin at `/admin` is turned off while either is empty             |
 | `GOOGLE_WEB_CLIENT_ID`                        | the Web OAuth client ID (see Sign-in)                   | Google sign-in; the API answers 503 to sign-in while it is a placeholder |
 | `GOOGLE_TTS_CREDENTIALS`, `R2_*`              | leave as they are, or set them (see Read aloud)           | Read aloud; the speaker stays hidden until all of them are set          |
+| `ADS_ENABLED`                                 | leave empty, or `true` (see House ads)                    | Taxila's ads in the feed; images need the `R2_*` settings               |
 | `ALERT_WEBHOOK_URL`, `SENTRY_DSN`         | leave empty                                               | Not used until M7                                                       |
 | `EXPO_PUBLIC_API_BASE_URL`                    | leave empty here                                          | The app reads its own `apps/mobile/.env` instead (step 7)             |
 
@@ -316,7 +317,9 @@ Public, read-only, `Cache-Control: public, s-maxage=60`:
 | `GET /v1/events/:id`                        | One card. A merged Event answers 301 to the Event it was merged into                                                                                                                   |
 | `GET /v1/stories/:id/timeline`              | The Story's published Events, oldest first                                                                                                                                             |
 | `GET /v1/stories/:id/summary?asOf=:eventId` | The story-so-far as of that Event, or 404                                                                                                                                              |
-| `GET /v1/categories`, `GET /v1/config`    | Category labels; `{ showAiLabel, minAppVersion, tts }` (`tts`: whether read aloud is offered)                                                                                         |
+| `GET /v1/categories`, `GET /v1/config`    | Category labels; `{ showAiLabel, minAppVersion, tts, ads }` (`tts`: whether read aloud is offered; `ads`: whether house ads are on)                                                  |
+| `GET /v1/ads`                               | House ads: `{ ads: [...] }`, active ads inside their date window with their image size; empty while `ADS_ENABLED` is off |
+| `POST /v1/ads/stats`                        | `{ items: [{ adId, views, taps }] }` from the phone, added to today's totals; 204, `no-store`; no device or user id |
 | `GET /v1/events/:id/audio`                  | Read aloud: `{ url }` of the card's MP3 in R2, voicing it first if no one has yet; 503 `no-store` when off, over the month's cap or on an error. Cards carry `audioUrl` once voiced |
 | `GET /privacy`, `GET /terms`               | Privacy policy (with `#delete-account`) and terms of use, static HTML; contact `info@firstreport.news` |
 | `GET /v1/explore`                           | Explore tab: `developing` (active Stories with 3+ Events updated in the last 72 h), `mostCovered` (today's Events by number of outlets, 2+), `topics` (entities in 2+ of today's Events) |
@@ -418,6 +421,12 @@ To set it up (one time):
 7. **Check:** allow notifications in the app, copy its token from `push_devices` (newest `last_seen_at`), and run `pnpm push:test '<token>'`.
 
 Later: images in iOS notifications (needs a Notification Service Extension), followed-story pushes (v1.1).
+
+## House ads
+
+Taxila's own ads, shown as cards in the Today feed (off unless `ADS_ENABLED=true`). An ad follows card 6, then one every 10 cards, at most 3 a visit and 6 a day (IST); never on a reader's first day, never next to the "all caught up" page, and never over a sign-in or notifications sheet. Slots are placed only beyond the pages already mounted, so nothing moves under the reader (`apps/mobile/src/lib/ads.ts`). The card (`AdCard`) is built like a news card: the creative edge to edge where the photo goes, kept at its own shape, then "Sponsored · Taxila Business School", our own headline (≤ 8 words) and one line of text (≤ 20 words), and the action pill with one filled button (opens the link in the in-app browser) and an optional Call. Square or 4:5 portrait (1080×1350) creatives look best.
+
+Manage them at `/admin/ads`: upload the image (JPEG, PNG or WebP up to 1.5 MB, stored in R2 at `ads/<id>/<hash>.<ext>`), write the text with a live preview, set a date window (India time) and a weight (with several ads, weight 2 shows twice as often), pause or activate. The list shows views, taps and tap rate for 7 and 30 days. The phone counts a view after 1 s on the ad and sends plain daily totals (`ad_stats`), nothing per device or user. To turn it on: `pnpm db:migrate`, `ADS_ENABLED=true`, restart the API, add an ad and tick Active. In the Play Console, answer **Contains ads: Yes**.
 
 ## Mobile app
 
