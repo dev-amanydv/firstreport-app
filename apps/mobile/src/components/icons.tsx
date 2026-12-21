@@ -358,3 +358,22 @@ export function SlidersIcon({ color, size = 22 }: IconProps) {
     </Svg>
   );
 }
+
+// House ads: the Call button.
+export function PhoneIcon({ color, size = 22 }: IconProps) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" {...stroke(color)}>
+      <Path d="M5 3.5h3.2l1.6 4.3-2.1 1.4a11.5 11.5 0 0 0 7.1 7.1l1.4-2.1 4.3 1.6V19a2 2 0 0 1-2 2A16.5 16.5 0 0 1 3 5.5a2 2 0 0 1 2-2Z" />
+    </Svg>
+  );
+}
+
+// House ads: the arrow after the button's label.
+export function ArrowRightIcon({ color, size = 18 }: IconProps) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" {...stroke(color)}>
+      <Path d="M5 12h14" />
+      <Path d="m13 6 6 6-6 6" />
+    </Svg>
+  );
+}

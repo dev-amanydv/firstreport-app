@@ -4,16 +4,19 @@ import PagerView from "react-native-pager-view";
 import { Image } from "expo-image";
 import { useIsFocused } from "expo-router";
 import { useQueryClient } from "@tanstack/react-query";
-import { CATEGORY_SHORT_LABELS } from "@fr/shared";
-import { useAppConfig, useFeed } from "../api/client";
+import { AD_VIEW_MIN_MS, CATEGORY_SHORT_LABELS, type AdPayload } from "@fr/shared";
+import { getAdHistory, loadAdHistory, recordAdView } from "../ads";
+import { useAds, useAppConfig, useFeed } from "../api/client";
 import { useSession } from "../auth/session";
 import { markCardSeen } from "../authPrompt";
+import { adBudget, adsAllowedToday, feedPages, nextAdSlots, shownToday, type AdSlot } from "../lib/ads";
 import { finishPosition, imageHeight, isRendered, progress, RENDER_AHEAD } from "../lib/layout";
 import { softAskDue } from "../lib/notifications";
 import { getNotifyState, markAsked } from "../notifications";
 import { useAnyOverlayOpen } from "../overlays";
 import { recordCardRead } from "../streak";
 import { fonts, metrics, type Palette, sans } from "../theme/tokens";
+import { AdCard } from "./AdCard";
 import { Card } from "./Card";
 import { FinishCard } from "./FinishCard";
 import { NotifyPrompt } from "./NotifyPrompt";
@@ -26,6 +29,7 @@ const PREFETCH_FROM_END = 5;
 const STALE_AFTER_MS = 10 * 60_000;
 // The sign-in box waits until the reader has rested on a card this long, so it never cuts into a swipe.
 const PROMPT_SETTLE_MS = 450;
+const NO_SLOTS: AdSlot[] = [];
 
 type Props = { palette: Palette; category: FeedCategory | null };
 
@@ -48,6 +52,9 @@ export function Feed({ palette, category }: Props) {
   // PUSH_ASK_AFTER_CARDS of them, and never in the same visit as the sign-in sheet.
   const visitCards = useRef(new Set<string>());
   const signInShownThisVisit = useRef(false);
+  // House ads seen in this visit (for AD_MAX_PER_VISIT), and which ad pages have counted a view.
+  const adsShownThisVisit = useRef(0);
+  const adPagesViewed = useRef(new Set<string>());
   useEffect(() => {
     const subscription = AppState.addEventListener("change", (state) => {
       if (state !== "active") {
@@ -63,6 +70,8 @@ export function Feed({ palette, category }: Props) {
         visitFirstCard.current = null;
         visitCards.current = new Set();
         signInShownThisVisit.current = false;
+        adsShownThisVisit.current = 0;
+        adPagesViewed.current = new Set();
       }
     });
     return () => subscription.remove();
@@ -75,14 +84,43 @@ export function Feed({ palette, category }: Props) {
 
   const items = useMemo(() => feed.data?.pages.flatMap((page) => page.items) ?? [], [feed.data]);
   const windowTotal = feed.data?.pages[0]?.windowTotal ?? 0;
-  // Pager pages are the cards with one "all caught up" page after the past day's last card. It only ever
-  // appears at or after the end of what is loaded, so it never shifts the card being read.
+  // The "all caught up" page goes after the past day's last card. It only ever appears at or after the end of
+  // what is loaded, so it never shifts the card being read.
   const finishAt = finishPosition(items.length, windowTotal, feed.hasNextPage);
-  const pageCount = items.length + (finishAt === null ? 0 : 1);
-  const cardAt = (page: number) => (finishAt !== null && page > finishAt ? page - 1 : page);
-  const onFinish = finishAt !== null && index === finishAt;
-  const cardIndex = onFinish ? finishAt - 1 : cardAt(index);
-  const currentId = onFinish ? undefined : items[cardIndex]?.id;
+
+  // House ads, while the server has them on. Their slots belong to this pager (category and visit): once placed
+  // they stay, and new ones only go beyond the mounted pages (src/lib/ads.ts), so nothing moves under the reader.
+  const pagerKey = `${category ?? "top"}-${generation}`;
+  const ads = useAds(config.data?.ads === true);
+  const [adHistoryReady, setAdHistoryReady] = useState(false);
+  useEffect(() => {
+    void loadAdHistory().then(() => setAdHistoryReady(true));
+  }, []);
+  const [placed, setPlaced] = useState<{ key: string; slots: AdSlot[] }>({ key: pagerKey, slots: [] });
+  const slots = placed.key === pagerKey ? placed.slots : NO_SLOTS;
+  // Every ad payload seen, so a placed slot keeps its ad even if a later fetch drops it.
+  const adById = useRef(new Map<string, AdPayload>());
+  for (const ad of ads.data ?? []) adById.current.set(ad.id, ad);
+
+  const cardIds = useMemo(() => items.map((card) => card.id), [items]);
+  const pages = useMemo(() => feedPages(cardIds, finishAt, slots), [cardIds, finishAt, slots]);
+  const pageCount = pages.length;
+  const currentPage = pages[Math.min(index, pageCount - 1)];
+  const onFinish = currentPage?.kind === "finish";
+  const onAd = currentPage?.kind === "ad";
+  const cardIndex = currentPage?.card ?? 0;
+  const currentId = currentPage?.kind === "card" ? items[cardIndex]?.id : undefined;
+
+  useEffect(() => {
+    const list = ads.data ?? [];
+    if (!adHistoryReady || !list.length || !cardIds.length) return;
+    const now = new Date();
+    const history = getAdHistory();
+    if (!adsAllowedToday(history, now)) return;
+    const budget = adBudget({ shownThisVisit: adsShownThisVisit.current, shownToday: shownToday(history, now) });
+    const added = nextAdSlots({ cardCount: cardIds.length, currentCard: cardIndex, placed: slots, finishAfter: finishAt, budget, ads: list, recent: history.recent });
+    if (added.length) setPlaced({ key: pagerKey, slots: [...slots, ...added] });
+  }, [adHistoryReady, ads.data, cardIds.length, cardIndex, finishAt, pagerKey, slots]);
 
   // Every card the reader rests on counts towards today's streak, signed in or not.
   useEffect(() => {
@@ -114,14 +152,14 @@ export function Feed({ palette, category }: Props) {
   // Opens once the reader pauses: not mid-swipe, not over another sheet, not while another screen is on top.
   useEffect(() => {
     if (currentId) visitFirstCard.current ??= currentId;
-    if (!promptDue || !signedOut || !focused || overlayOpen || currentId === visitFirstCard.current) return;
+    if (!promptDue || !signedOut || !focused || overlayOpen || onAd || currentId === visitFirstCard.current) return;
     const timer = setTimeout(() => {
       setPromptDue(false);
       setPromptOpen(true);
       signInShownThisVisit.current = true;
     }, PROMPT_SETTLE_MS);
     return () => clearTimeout(timer);
-  }, [promptDue, signedOut, focused, overlayOpen, currentId]);
+  }, [promptDue, signedOut, focused, overlayOpen, onAd, currentId]);
 
   // The notifications ask (soft, before the system dialog): on a later day than the first launch, after enough
   // cards in a visit, and never where the sign-in sheet is due or has been shown this visit.
@@ -141,14 +179,28 @@ export function Feed({ palette, category }: Props) {
   }, [currentId]);
 
   useEffect(() => {
-    if (!askDue || promptDue || promptOpen || signInShownThisVisit.current || !focused || overlayOpen) return;
+    if (!askDue || promptDue || promptOpen || signInShownThisVisit.current || !focused || overlayOpen || onAd) return;
     const timer = setTimeout(() => {
       setAskDue(false);
       markAsked();
       setAskOpen(true);
     }, PROMPT_SETTLE_MS);
     return () => clearTimeout(timer);
-  }, [askDue, promptDue, promptOpen, focused, overlayOpen, currentId]);
+  }, [askDue, promptDue, promptOpen, focused, overlayOpen, onAd, currentId]);
+
+  // An ad counts as seen once it has been in front of the reader for AD_VIEW_MIN_MS, once per ad page.
+  const adPage = currentPage?.kind === "ad" ? currentPage : null;
+  useEffect(() => {
+    if (!adPage || !focused || overlayOpen) return;
+    const pageKey = `${pagerKey}:${adPage.key}`;
+    if (adPagesViewed.current.has(pageKey)) return;
+    const timer = setTimeout(() => {
+      adPagesViewed.current.add(pageKey);
+      adsShownThisVisit.current += 1;
+      recordAdView(adPage.adId);
+    }, AD_VIEW_MIN_MS);
+    return () => clearTimeout(timer);
+  }, [adPage?.key, adPage?.adId, pagerKey, focused, overlayOpen]);
 
   // The next cards' photos are downloaded before they are swiped in.
   useEffect(() => {
@@ -177,7 +229,7 @@ export function Feed({ palette, category }: Props) {
   else
     content = (
       <PagerView
-        key={`${category ?? "top"}-${generation}`}
+        key={pagerKey}
         style={StyleSheet.absoluteFill}
         orientation="vertical"
         offscreenPageLimit={1}
@@ -185,20 +237,28 @@ export function Feed({ palette, category }: Props) {
         onPageSelected={(event) => onPageSelected(event.nativeEvent.position)}
       >
         {/* Every item keeps its page; only the ones next to the current card are mounted. */}
-        {Array.from({ length: pageCount }, (_, page) => {
-          if (page === finishAt)
+        {pages.map((entry, page) => {
+          const mounted = isRendered(page, index);
+          if (entry.kind === "finish")
             return (
-              <View key="finish" style={styles.page}>
-                {isRendered(page, index) ? (
-                  <FinishCard palette={palette} category={category} total={Math.min(windowTotal, items.length)} more={feed.hasNextPage || finishAt < items.length} />
+              <View key={entry.key} style={styles.page}>
+                {mounted ? (
+                  <FinishCard palette={palette} category={category} total={Math.min(windowTotal, items.length)} more={feed.hasNextPage || entry.card + 1 < items.length} />
                 ) : null}
               </View>
             );
-          const i = cardAt(page);
-          const card = items[i]!;
+          if (entry.kind === "ad") {
+            const ad = adById.current.get(entry.adId);
+            return (
+              <View key={entry.key} style={styles.page}>
+                {mounted && ad ? <AdCard ad={ad} palette={palette} width={size.width - metrics.cardInset * 2} height={size.height} /> : null}
+              </View>
+            );
+          }
+          const card = items[entry.card]!;
           return (
-            <View key={card.id} style={styles.page}>
-              {isRendered(page, index) ? (
+            <View key={entry.key} style={styles.page}>
+              {mounted ? (
                 <Card
                   card={card}
                   palette={palette}

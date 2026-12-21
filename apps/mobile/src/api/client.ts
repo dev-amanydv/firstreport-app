@@ -1,4 +1,5 @@
 import {
+  adsSchema,
   appConfigSchema,
   cardPayloadSchema,
   exploreSchema,
@@ -86,6 +87,20 @@ export function useFeed(category: Category | null) {
 
 export function useAppConfig() {
   return useQuery({ queryKey: ["config"], queryFn: () => get("/v1/config", appConfigSchema), staleTime: Infinity });
+}
+
+// House ads, only while the server says they are on. Their images are fetched ahead, so an ad never pops in.
+export function useAds(enabled: boolean) {
+  return useQuery({
+    queryKey: ["ads"],
+    queryFn: async () => {
+      const { ads } = await get("/v1/ads", adsSchema);
+      if (ads.length) void Image.prefetch(ads.map((ad) => ad.imageUrl), "memory-disk");
+      return ads;
+    },
+    enabled,
+    staleTime: 30 * 60_000,
+  });
 }
 
 const audioSchema = z.object({ url: z.string() });
