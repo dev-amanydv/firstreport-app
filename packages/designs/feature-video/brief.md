@@ -131,12 +131,12 @@ Alternative for scene 8–14 s: the 10-update Tata Sons timeline scrolling down 
 | Ink (headlines, Timeline button) | `#17140F` | `#F2EEE8` |
 | Body text | `#3D3832` | `#CFC9BF` |
 | Muted text (times, captions) | `#7A7268` | `#8C857B` |
-| **Accent (vermilion)**: "where you are" only | `#D2401E` | `#FF6B47` |
+| **Accent (the logo's red)**: "where you are" only | `#C43D2F` | `#E8604F` |
 | Grey page behind the feed card | `#E6E6E6` | `#0B0B0B` |
-| Logo red (from the icon) | `#C43D2F` | |
+| Logo red (the same as the accent) | `#C43D2F` | `#E8604F` |
 | Logo ink (from the icon) | `#1A1C20` | |
 
-The rule is one accent colour: mostly paper and ink, with vermilion used sparingly.
+The rule is one accent colour: mostly paper and ink, with the red used sparingly.
 
 ### Type
 - **Headlines and Story so far:** Newsreader (`assets/fonts/`): the Headline 600 cut for titles, Regular 400 for reading text.
