@@ -244,7 +244,7 @@ export const MIN_APP_VERSION = "1.0.0";
 
 // Privacy policy and terms, served by the API at /privacy and /terms (apps/api/src/legal).
 export const CONTACT_EMAIL = "info@firstreport.news";
-export const LEGAL_UPDATED = "21 December 2026";
+export const LEGAL_UPDATED = "22 December 2026";
 export const LEGAL_CACHE_SECONDS = 3600;
 export const CATEGORY_LABELS = {
   national: "National & Politics",
@@ -330,6 +330,17 @@ export const TTS_MONTHLY_CHAR_CAP = 950_000;
 export const TTS_HEADLINE_RESERVE_CHARS = 250_000;
 // Silence added to the end of every clip: the gap between two stories in driving mode (2026-12-22).
 export const TTS_END_GAP_MS = 1_000;
+// How many stories one driving-mode session holds, newest first, from the past FEED_PROGRESS_WINDOW_HOURS.
+export const LISTEN_QUEUE_MAX = 50;
+// Clips kept on the phone beyond the one playing, for stretches with no signal. Fewer whole cards: each is
+// about 25 s long, and every one prepared may cost characters.
+export const LISTEN_AHEAD = { headlines: 10, full: 4 } as const;
+export const LISTEN_PARALLEL_DOWNLOADS = 2;
+export const LISTEN_RETRY_MS = 4_000;
+// A clip whose address is known but whose file keeps failing is skipped after this many tries.
+export const LISTEN_DOWNLOAD_TRIES = 5;
+// With no signal for this long, driving mode stops waiting (it plays silence meanwhile to stay alive).
+export const LISTEN_WAIT_MAX_MS = 15 * 60_000;
 // Chirp 3 HD list price, for tts_calls.cost_usd only (the free tier makes the real bill $0 under the cap).
 export const TTS_USD_PER_MILLION_CHARS = 30;
 export const TTS_TIMEOUT_MS = 15_000;

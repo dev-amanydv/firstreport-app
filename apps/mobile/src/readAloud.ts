@@ -32,13 +32,17 @@ function onStatus(status: AudioStatus) {
 
 function getPlayer() {
   if (!player) {
-    // Plays with the ringer on silent (the reader asked for it), and lowers other apps' sound meanwhile.
-    void setAudioModeAsync({ playsInSilentMode: true, interruptionMode: "duckOthers", shouldPlayInBackground: false });
     player = createAudioPlayer(null);
     player.addListener("playbackStatusUpdate", onStatus);
   }
   return player;
 }
+
+// Driving mode (src/listen.ts) pauses when a card's speaker is tapped.
+let beforeReading = () => {};
+export const onReadingStart = (callback: () => void) => {
+  beforeReading = callback;
+};
 
 export function stopReading() {
   request++;
@@ -64,6 +68,7 @@ export async function toggleReading(card: { id: string; audioUrl?: string | null
     return;
   }
 
+  beforeReading();
   const mine = ++request;
   audio.pause();
   set({ cardId: card.id, phase: "loading" });
@@ -71,6 +76,10 @@ export async function toggleReading(card: { id: string; audioUrl?: string | null
     const url = urls.get(card.id) ?? card.audioUrl ?? (await fetchAudioUrl(card.id));
     if (mine !== request) return;
     urls.set(card.id, url);
+    // Plays with the ringer on silent (the reader asked for it), and lowers other apps' sound meanwhile. Set on
+    // every play: the mode is the whole app's, and driving mode sets its own.
+    await setAudioModeAsync({ playsInSilentMode: true, interruptionMode: "duckOthers", shouldPlayInBackground: false });
+    if (mine !== request) return;
     audio.replace({ uri: url });
     audio.play();
   } catch {

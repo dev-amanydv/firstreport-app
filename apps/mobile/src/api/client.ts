@@ -6,6 +6,7 @@ import {
   exploreSchema,
   feedSchema,
   quizSchema,
+  LISTEN_QUEUE_MAX,
   SEARCH_QUERY_MIN,
   searchResultSchema,
   summarySchema,
@@ -77,6 +78,13 @@ export function fetchFeedPage(category: Category | null, cursor: string | null, 
   return get(`/v1/feed?${params}`, feedSchema);
 }
 
+// Driving mode's stories, in one page and always in English, the language they are spoken in.
+export function fetchListenFeed(category: Category | null) {
+  const params = new URLSearchParams({ limit: String(LISTEN_QUEUE_MAX), lang: "en" });
+  if (category) params.set("category", category);
+  return get(`/v1/feed?${params}`, feedSchema);
+}
+
 export const feedKey = (category: Category | null, lang: Lang = getLang()) => ["feed", lang, category ?? "top"];
 
 // The feed's first page in a language not chosen yet, so the first-launch screen opens onto a card.
@@ -120,9 +128,10 @@ export function useAds(enabled: boolean) {
 const audioSchema = z.object({ url: z.string() });
 
 // Read aloud: the card's MP3 address, voiced by the API on the first tap anyone makes. A 503 (switched off,
-// over the month's cap, or an error) throws, and the card's speaker hides.
-export async function fetchAudioUrl(eventId: string) {
-  return (await get(`/v1/events/${eventId}/audio`, audioSchema)).url;
+// over the month's cap, or an error) throws, and the card's speaker hides. "headline" is driving mode's clip.
+export type AudioPart = "card" | "headline";
+export async function fetchAudioUrl(eventId: string, part: AudioPart = "card") {
+  return (await get(`/v1/events/${eventId}/audio${part === "headline" ? "?part=headline" : ""}`, audioSchema)).url;
 }
 
 // Fetched only while the sheet is open; the cache keeps it for the closing animation.

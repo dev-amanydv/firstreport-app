@@ -107,8 +107,8 @@ account). Uninstalling the app removes all of these.</p>
   between the app and our servers.</li>
   <li><strong>Google Gemini.</strong> We use Google's Gemini AI to write news summaries from published news
   articles. Only the articles are sent to it, never information about you.</li>
-  <li><strong>Read aloud.</strong> When you tap a card's speaker, Google Cloud Text-to-Speech turns the card's
-  headline and text into speech. Only that text is sent, never information about you. The audio is stored with
+  <li><strong>Read aloud.</strong> When you tap a card's speaker or use driving mode, Google Cloud Text-to-Speech turns
+  the cards' headlines and text into speech. Only that text is sent, never information about you. The audio is stored with
   Cloudflare and played to you from there.</li>
   <li><strong>Notifications.</strong> Notifications are delivered by Expo's push service, which passes them to
   Google (Firebase Cloud Messaging) on Android or Apple (Apple Push Notification service) on iPhone. They receive
