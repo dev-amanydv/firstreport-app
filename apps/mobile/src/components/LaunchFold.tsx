@@ -45,10 +45,15 @@ export function LaunchFold() {
 
   useEffect(() => {
     if (!drawn) return;
-    const frame = requestAnimationFrame(() => {
+    // The clock starts two frames after the splash screen goes, so a busy first render cannot eat the opening.
+    let frame = requestAnimationFrame(() => {
       void SplashScreen.hideAsync();
-      const timing = reduceMotion ? { duration: FADE_MS } : { duration: OPEN_MS, easing: Easing.bezier(0.3, 0, 0.1, 1) };
-      t.value = withTiming(1, timing, () => scheduleOnRN(setRunning, false));
+      frame = requestAnimationFrame(() => {
+        frame = requestAnimationFrame(() => {
+          const timing = reduceMotion ? { duration: FADE_MS } : { duration: OPEN_MS, easing: Easing.bezier(0.3, 0, 0.1, 1) };
+          t.value = withTiming(1, timing, () => scheduleOnRN(setRunning, false));
+        });
+      });
     });
     return () => cancelAnimationFrame(frame);
   }, [drawn, reduceMotion, t]);
@@ -62,21 +67,22 @@ export function LaunchFold() {
 
   const paper = useAnimatedStyle(() => ({ opacity: reduceMotion ? 1 - t.value : interpolate(t.value, [0, 0.4, 0.85, 1], [1, 1, 0, 0]) }));
   const name = useAnimatedStyle(() => ({ opacity: reduceMotion ? 1 - t.value : interpolate(t.value, [0, 0.3, 1], [1, 0, 0]) }));
-  const page = (stops: number[], turn: number) => {
+  // The clock is read in each useAnimatedStyle, not here: Reanimated only follows shared values it sees there.
+  const page = (now: number, stops: number[], turn: number) => {
     "worklet";
-    if (reduceMotion) return { opacity: 1 - t.value };
+    if (reduceMotion) return { opacity: 1 - now };
     return {
-      opacity: interpolate(t.value, [0, 0.8, 1], [1, 1, 0]),
+      opacity: interpolate(now, [0, 0.8, 1], [1, 1, 0]),
       transform: [
         { perspective: 900 },
-        { translateX: interpolate(t.value, [0, 0.35, 1], stops) },
-        { scale: interpolate(t.value, [0, 0.35, 1], [1, 1.5, 6]) },
-        { rotateY: `${interpolate(t.value, [0, 0.35, 1], [0, 0, turn])}deg` },
+        { translateX: interpolate(now, [0, 0.35, 1], stops) },
+        { scale: interpolate(now, [0, 0.35, 1], [1, 1.5, 6]) },
+        { rotateY: `${interpolate(now, [0, 0.35, 1], [0, 0, turn])}deg` },
       ],
     };
   };
-  const leftPage = useAnimatedStyle(() => page(leftStops, -72));
-  const rightPage = useAnimatedStyle(() => page(rightStops, 72));
+  const leftPage = useAnimatedStyle(() => page(t.value, leftStops, -72));
+  const rightPage = useAnimatedStyle(() => page(t.value, rightStops, 72));
 
   if (!running) return null;
 

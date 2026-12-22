@@ -15,19 +15,20 @@ export function ClosingMark({ palette, size, play }: { palette: Palette; size: n
     else if (play) t.value = withTiming(1, { duration: CLOSE_MS, easing: Easing.bezier(0.3, 0, 0.1, 1) });
   }, [play, reduceMotion, t]);
 
-  const page = (side: -1 | 1) => {
+  // The clock is read in each useAnimatedStyle, not here: Reanimated only follows shared values it sees there.
+  const page = (now: number, side: -1 | 1) => {
     "worklet";
     return {
-      opacity: t.value,
+      opacity: now,
       transform: [
         { perspective: 420 },
-        { translateX: interpolate(t.value, [0, 1], [side * size * 0.25, 0]) },
-        { rotateY: `${interpolate(t.value, [0, 1], [side * -48, 0])}deg` },
+        { translateX: interpolate(now, [0, 1], [side * size * 0.25, 0]) },
+        { rotateY: `${interpolate(now, [0, 1], [side * -48, 0])}deg` },
       ],
     };
   };
-  const left = useAnimatedStyle(() => page(-1));
-  const right = useAnimatedStyle(() => page(1));
+  const left = useAnimatedStyle(() => page(t.value, -1));
+  const right = useAnimatedStyle(() => page(t.value, 1));
 
   return (
     <View style={{ width: size, height: size }} accessible={false}>

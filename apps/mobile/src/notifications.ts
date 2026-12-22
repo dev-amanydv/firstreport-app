@@ -238,7 +238,8 @@ export function useNotifications() {
 // Opens what a tapped notification points at: on a cold start (the tap that launched the app) and while running.
 // Returns the unsubscribe. Only card, quiz and Today links are followed (tapTarget).
 // Whether a tapped notification started the app (read before handleNotificationTaps clears it).
-export const openedFromNotification = () => Notifications.getLastNotificationResponse() !== null;
+// With none, the native side may answer undefined rather than null.
+export const openedFromNotification = () => Notifications.getLastNotificationResponse() != null;
 
 export function handleNotificationTaps(open: (target: "/" | "/quiz" | `/event/${string}`) => void) {
   const follow = (response: Notifications.NotificationResponse | null) => {
