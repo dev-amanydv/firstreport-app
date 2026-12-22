@@ -58,7 +58,7 @@ function section(index: number, row: Row, { translation, errors, retried, firstE
   ].join("\n");
 }
 
-const CONCURRENCY = 5;
+const CONCURRENCY = 10;
 const sections: string[] = [];
 let done = 0;
 let stopped = false;
