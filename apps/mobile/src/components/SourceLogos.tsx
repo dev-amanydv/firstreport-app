@@ -1,9 +1,11 @@
+import { t } from "../lib/i18n";
 import { useState, type ReactNode } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import { Image } from "expo-image";
 import type { CardPayload } from "@fr/shared";
 import { initials, logoStack, logoStackLabel, logoUrl } from "../lib/sources";
 import { type Palette, sans } from "../theme/tokens";
+import { Text } from "./Text";
 
 // showMore: the "+2 more" after the logos; off where the outlet count is spelt out beside them.
 type Props = { palette: Palette; sources: CardPayload["sources"]; showMore?: boolean };
@@ -25,7 +27,7 @@ export function SourceLogos({ palette, sources, showMore = true }: Props) {
           <Logo palette={palette} name={source.name} url={source.url} />
         </Ring>
       ))}
-      {showMore && extra > 0 ? <Text style={[styles.more, { color: palette.muted }]}>+{extra} more</Text> : null}
+      {showMore && extra > 0 ? <Text style={[styles.more, { color: palette.muted }]}>{t("+{n} more", { n: extra })}</Text> : null}
     </View>
   );
 }

@@ -1,3 +1,6 @@
+import type { Words } from "./i18n";
+
+
 // The onboarding tour, step by step: pure logic, unit-tested. Device state and React glue are in src/tour.ts.
 
 // Bump when the tour changes enough that everyone should see it again.
@@ -25,7 +28,7 @@ export function nextStep(steps: TourStep[], step: TourStep): TourStep {
   return steps[Math.min(i + 1, steps.length - 1)] ?? "done";
 }
 
-export const TOUR_COPY: Record<TourStep, { title: string; text: string }> = {
+export const TOUR_COPY: Record<TourStep, { title: Words; text: Words }> = {
   history: { title: "See how it unfolded", text: "Tap Timeline for every update on this story, in order." },
   summary: { title: "Catch up in seconds", text: "Story so far sums up everything that has happened." },
   save: { title: "Keep it for later", text: "Tap the bookmark to save. Find your saved stories under You." },

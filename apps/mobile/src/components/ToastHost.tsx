@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { AccessibilityInfo, Platform, Pressable, StyleSheet, Text, View } from "react-native";
+import { AccessibilityInfo, Platform, Pressable, StyleSheet, View } from "react-native";
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { scheduleOnRN } from "react-native-worklets";
@@ -7,6 +7,7 @@ import { hideToast, useToast, type Toast } from "../toast";
 import { metrics, sans } from "../theme/tokens";
 import { usePalette } from "../theme/useTheme";
 import { BookmarkIcon } from "./icons";
+import { Text } from "./Text";
 
 const SHOW_MS = 2600;
 const HEIGHT = 50;

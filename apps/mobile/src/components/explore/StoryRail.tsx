@@ -1,4 +1,5 @@
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { t } from "../../lib/i18n";
+import { Pressable, StyleSheet, View } from "react-native";
 // A sideways drag on this row scrolls the row; elsewhere it moves between the tabs (see app/(tabs)/_layout.tsx).
 import { ScrollView } from "react-native-gesture-handler";
 import type { Explore } from "@fr/shared";
@@ -6,6 +7,7 @@ import { storyTitle } from "../../lib/explore";
 import { relativeTime } from "../../lib/time";
 import { fonts, metrics, type Palette, sans } from "../../theme/tokens";
 import { Thumb } from "./Thumb";
+import { Text } from "../Text";
 
 type Story = Explore["developing"][number];
 type Props = { palette: Palette; stories: Story[]; onOpen: (story: Story) => void };
@@ -24,13 +26,13 @@ export function StoryRail({ palette, stories, onOpen }: Props) {
     >
       {stories.map((story) => {
         const title = storyTitle(story.label);
-        const meta = `${story.eventCount} updates · ${relativeTime(story.lastEventAt)}`;
+        const meta = `${t("{n} updates", { n: story.eventCount })} · ${relativeTime(story.lastEventAt)}`;
         return (
           <Pressable
             key={story.storyId}
             onPress={() => onOpen(story)}
             accessibilityRole="button"
-            accessibilityLabel={`${title}. ${meta}. Latest: ${story.latestEvent.headline}`}
+            accessibilityLabel={`${title}. ${meta}. ${t("Latest: {headline}", { headline: story.latestEvent.headline })}`}
             style={({ pressed }) => [styles.card, { backgroundColor: palette.card }, pressed && { opacity: 0.7 }]}
           >
             <Thumb palette={palette} uri={story.latestEvent.imageUrl} category="other" width={CARD_WIDTH} height={130} radius={0} />

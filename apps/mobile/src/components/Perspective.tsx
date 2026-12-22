@@ -1,5 +1,6 @@
+import type { Words } from "../lib/i18n";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
 import { GestureDetector, useCompetingGestures, usePanGesture, useTapGesture } from "react-native-gesture-handler";
 import Animated, {
   Easing,
@@ -15,12 +16,14 @@ import Animated, {
 import { scheduleOnRN } from "react-native-worklets";
 import * as Haptics from "expo-haptics";
 import { metrics, type Palette, sans, TAP_SLOP } from "../theme/tokens";
+import { t } from "../lib/i18n";
+import { Text } from "./Text";
 
 // Pane order matches the tab order: swipe right for Left, swipe left for Right.
 export const PANES = ["left", "neutral", "right"] as const;
 export type Pane = (typeof PANES)[number];
 const NEUTRAL = 1;
-const LABELS: Record<Pane, string> = { left: "Left-leaning", neutral: "Neutral", right: "Right-leaning" };
+const LABELS: Record<Pane, Words> = { left: "Left-leaning", neutral: "Neutral", right: "Right-leaning" };
 
 const SETTLE = { duration: 260, easing: Easing.out(Easing.cubic) };
 const FLICK_VELOCITY = 500;
@@ -99,7 +102,7 @@ export function Perspective({ palette, width, contested, texts, showAiLabel, hin
           <Animated.View style={[styles.panes, { width: width * 3 }, panesStyle]}>
             {PANES.map((pane) => (
               <View key={pane} style={{ width }} accessibilityElementsHidden={pane !== PANES[index]} importantForAccessibility={pane === PANES[index] ? "auto" : "no-hide-descendants"}>
-                {showAiLabel && pane !== "neutral" ? <Text style={[styles.aiLabel, { color: palette.muted }]}>AI-generated viewpoint</Text> : null}
+                {showAiLabel && pane !== "neutral" ? <Text style={[styles.aiLabel, { color: palette.muted }]}>{t("AI-generated viewpoint")}</Text> : null}
                 <Body color={palette.body}>{texts[pane]}</Body>
               </View>
             ))}
@@ -138,7 +141,7 @@ function Tabs({ palette, width, position, index, hintOpacity, onSelect }: TabsPr
   }));
 
   return (
-    <View style={[styles.tabs, { boxShadow: `inset 0 -1px 0 ${palette.hairline}` }]} accessibilityRole="tablist" accessibilityLabel="Perspective">
+    <View style={[styles.tabs, { boxShadow: `inset 0 -1px 0 ${palette.hairline}` }]} accessibilityRole="tablist" accessibilityLabel={t("Perspective")}>
       {PANES.map((pane, i) => (
         <Tab key={pane} i={i} label={LABELS[pane]} colour={colours[i]!} palette={palette} position={position} selected={i === index} hintOpacity={hintOpacity} onPress={() => onSelect(i)} />
       ))}

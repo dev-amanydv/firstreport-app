@@ -1,10 +1,12 @@
 import { useState } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import { Image } from "expo-image";
 import { CATEGORY_SHORT_LABELS, type Category } from "@fr/shared";
 import { IMAGE_MIN } from "../lib/layout";
 import { fonts, type Palette, sans } from "../theme/tokens";
 import { MarkIcon } from "./icons";
+import { t } from "../lib/i18n";
+import { Text } from "./Text";
 
 type Props = {
   palette: Palette;
@@ -41,7 +43,7 @@ export function CardImage({ palette, uri, credit, category, height, recyclingKey
           {credit ? (
             <View style={styles.shade} pointerEvents="none">
               <Text style={styles.creditText} numberOfLines={1}>
-                Photo · {credit}
+                {t("Photo ·")}{" "}{credit}
               </Text>
             </View>
           ) : null}
@@ -52,7 +54,7 @@ export function CardImage({ palette, uri, credit, category, height, recyclingKey
             <MarkIcon size={276} left={palette.placeholderInk} right={palette.placeholderInk} />
           </View>
           <Text style={[styles.placeholder, { color: palette.placeholderInk }]} accessible={false}>
-            {category === "other" ? "FirstReport" : CATEGORY_SHORT_LABELS[category]}
+            {category === "other" ? "FirstReport" : t(CATEGORY_SHORT_LABELS[category])}
           </Text>
         </>
       )}

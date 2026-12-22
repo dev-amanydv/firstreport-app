@@ -2,12 +2,13 @@ import { Fragment } from "react";
 import { StyleSheet, View } from "react-native";
 import { metrics, type Palette } from "../../theme/tokens";
 import { Bone, OnCard, Shimmer } from "../Skeleton";
+import { t } from "../../lib/i18n";
 
 // The Explore sections while /v1/explore loads: topic pills, two story cards, a ranked list.
 // Sizes match TopicChips, StoryRail, EventRow and the Section header in app/(tabs)/explore.tsx.
 export function ExploreSkeleton({ palette }: { palette: Palette }) {
   return (
-    <Shimmer palette={palette} onCanvas label="Loading Explore">
+    <Shimmer palette={palette} onCanvas label={t("Loading Explore")}>
       <SectionLabel width={112} />
       <View style={styles.chips}>
         {[96, 128, 74, 112, 88].map((w, i) => (
@@ -46,7 +47,7 @@ export function ExploreSkeleton({ palette }: { palette: Palette }) {
 // Search results loading: rows like EventRow in one card.
 export function ResultsSkeleton({ palette }: { palette: Palette }) {
   return (
-    <Shimmer palette={palette} label="Searching">
+    <Shimmer palette={palette} label={t("Searching")}>
       <View style={[styles.panel, styles.results, { backgroundColor: palette.card }]}>
         <Rows palette={palette} count={5} />
       </View>

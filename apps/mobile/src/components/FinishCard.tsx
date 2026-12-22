@@ -1,4 +1,4 @@
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
 import { router } from "expo-router";
 import { CATEGORY_SHORT_LABELS, FEED_PROGRESS_WINDOW_HOURS } from "@fr/shared";
 import { useQuiz } from "../api/client";
@@ -9,6 +9,8 @@ import type { FeedCategory } from "./CategoryStrip";
 import { ClosingMark } from "./ClosingMark";
 import { NotifyRow } from "./NotifyRow";
 import { StreakBadge } from "./StreakBadge";
+import { t } from "../lib/i18n";
+import { Text } from "./Text";
 
 type Props = { palette: Palette; category: FeedCategory | null; total: number; more: boolean; active: boolean };
 
@@ -16,7 +18,10 @@ type Props = { palette: Palette; category: FeedCategory | null; total: number; m
 export function FinishCard({ palette, category, total, more, active }: Props) {
   const quiz = useQuiz();
   const answers = useQuizAnswers(quiz.data?.date);
-  const where = category ? ` in ${CATEGORY_SHORT_LABELS[category]}` : "";
+  const count = { stories: total === 1 ? t("1 story") : t("{n} stories", { n: total }), hours: FEED_PROGRESS_WINDOW_HOURS };
+  const line = category
+    ? t("That's all {stories} in {category} from the last {hours} hours.", { ...count, category: t(CATEGORY_SHORT_LABELS[category]) })
+    : t("That's all {stories} from the last {hours} hours.", count);
   const played = quiz.data && isFinished(quiz.data, answers);
 
   return (
@@ -26,11 +31,10 @@ export function FinishCard({ palette, category, total, more, active }: Props) {
           <ClosingMark palette={palette} size={76} play={active} />
         </View>
         <Text style={[styles.title, { color: palette.ink }]} accessibilityRole="header">
-          You're all caught up
+          {t("You're all caught up")}
         </Text>
         <Text style={[styles.line, { color: palette.muted }]}>
-          That's all {total === 1 ? "1 story" : `${total} stories`}
-          {where} from the last {FEED_PROGRESS_WINDOW_HOURS} hours.
+          {line}
         </Text>
 
         <View style={styles.badge}>
@@ -57,7 +61,7 @@ export function FinishCard({ palette, category, total, more, active }: Props) {
           <NotifyRow palette={palette} />
         </View>
       </View>
-      {more ? <Text style={[styles.more, { color: palette.muted }]}>Older stories continue below</Text> : null}
+      {more ? <Text style={[styles.more, { color: palette.muted }]}>{t("Older stories continue below")}</Text> : null}
     </View>
   );
 }

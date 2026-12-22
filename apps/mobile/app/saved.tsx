@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useState } from "react";
-import { ActivityIndicator, Alert, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Alert, Pressable, RefreshControl, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { router } from "expo-router";
 import { COPY } from "../src/auth/copy";
@@ -10,6 +10,8 @@ import { BackIcon, BookmarkIcon } from "../src/components/icons";
 import { removeSaved, syncSaved, useSaved, useSavedLoaded } from "../src/saved";
 import { fonts, metrics, type Palette, sans } from "../src/theme/tokens";
 import { usePalette } from "../src/theme/useTheme";
+import { t } from "../src/lib/i18n";
+import { Text } from "../src/components/Text";
 
 // Saved stories, newest save first. Opening one shows its card; press and hold to remove it.
 export default function SavedScreen() {
@@ -34,7 +36,7 @@ export default function SavedScreen() {
 
   const confirmRemove = (id: string, headline: string) =>
     Alert.alert(COPY.saved.removeTitle, headline, [
-      { text: "Cancel", style: "cancel" },
+      { text: t("Cancel"), style: "cancel" },
       { text: COPY.saved.remove, style: "destructive", onPress: () => removeSaved(id) },
     ]);
 
@@ -43,7 +45,7 @@ export default function SavedScreen() {
       <Pressable
         onPress={() => router.back()}
         accessibilityRole="button"
-        accessibilityLabel="Back"
+        accessibilityLabel={t("Back")}
         hitSlop={8}
         style={({ pressed }) => [styles.back, pressed && { opacity: 0.5 }]}
       >
@@ -54,11 +56,11 @@ export default function SavedScreen() {
         refreshControl={signedIn ? <RefreshControl refreshing={refreshing} onRefresh={() => void refresh()} tintColor={palette.muted} /> : undefined}
       >
         <Text style={[styles.title, { color: palette.ink }]} accessibilityRole="header">
-          Saved stories
+          {t("Saved stories")}
         </Text>
         {items.length ? (
           <Text style={[styles.meta, { color: palette.muted }]}>
-            {items.length === 1 ? "1 story" : `${items.length} stories`} · {COPY.saved.holdToRemove}
+            {items.length === 1 ? t("1 story") : t("{n} stories", { n: items.length })} · {COPY.saved.holdToRemove}
           </Text>
         ) : (
           <View style={styles.metaGap} />

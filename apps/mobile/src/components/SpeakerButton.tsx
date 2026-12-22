@@ -5,6 +5,7 @@ import type { CardPayload } from "@fr/shared";
 import { stopReadingCard, toggleReading, useReading } from "../readAloud";
 import type { Palette } from "../theme/tokens";
 import { PauseIcon, SpeakerIcon } from "./icons";
+import { t } from "../lib/i18n";
 
 const ICON = 26;
 // A 44 pt target around the icon, like the bookmark beside it.
@@ -34,7 +35,7 @@ export function SpeakerButton({ palette, card, canPlay }: { palette: Palette; ca
       onPress={onPress}
       hitSlop={SLOP}
       accessibilityRole="button"
-      accessibilityLabel={speaking ? "Pause reading" : phase === "paused" ? "Resume reading" : "Read aloud"}
+      accessibilityLabel={speaking ? t("Pause reading") : phase === "paused" ? t("Resume reading") : t("Read aloud")}
       accessibilityState={{ busy: phase === "loading" }}
       style={({ pressed }) => [styles.button, pressed && { opacity: 0.6 }]}
     >

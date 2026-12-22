@@ -1,8 +1,9 @@
 import { useState } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import { Image } from "expo-image";
 import { CATEGORY_SHORT_LABELS, type Category } from "@fr/shared";
 import { fonts, type Palette } from "../../theme/tokens";
+import { Text } from "../Text";
 
 type Props = { palette: Palette; uri: string | null; category: Category; width: number; height: number; radius?: number };
 

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
 import Animated, { FadeIn } from "react-native-reanimated";
 import { BREAKING_DAILY_MAX } from "@fr/shared";
 import { requestPermission } from "../notifications";
@@ -8,6 +8,8 @@ import { showToast } from "../toast";
 import { BellIcon, CheckIcon, MoonIcon, SlidersIcon } from "./icons";
 import { NotifyPreview } from "./NotifyPreview";
 import { Sheet } from "./Sheet";
+import { t } from "../lib/i18n";
+import { Text } from "./Text";
 
 type Props = {
   palette: Palette;
@@ -44,7 +46,7 @@ export function NotifyPrompt({ palette, visible, onClose, card }: Props) {
     if (permission === "granted") setState("done");
     else {
       onClose();
-      showToast({ message: "Notifications are off. Turn them on any time in Account." });
+      showToast({ message: t("Notifications are off. Turn them on any time in Account.") });
     }
   };
   const dismiss = () => {
@@ -56,7 +58,7 @@ export function NotifyPrompt({ palette, visible, onClose, card }: Props) {
       <Sheet
         palette={palette}
         visible={visible}
-        title="You're all set"
+        title={t("You're all set")}
         centerTitle
         onClose={dismiss}
         top={
@@ -66,7 +68,7 @@ export function NotifyPrompt({ palette, visible, onClose, card }: Props) {
         }
       >
         <Text style={[styles.lead, styles.center, styles.doneBody, { color: palette.body }]} accessibilityLiveRegion="assertive">
-          We'll only send what matters. Change it any time in Account.
+          {t("We'll only send what matters. Change it any time in Account.")}
         </Text>
       </Sheet>
     );
@@ -76,10 +78,10 @@ export function NotifyPrompt({ palette, visible, onClose, card }: Props) {
     <Sheet
       palette={palette}
       visible={visible}
-      title="Know first when it matters"
+      title={t("Know first when it matters")}
       onClose={dismiss}
       top={
-        <View style={styles.fan} accessible accessibilityLabel="Examples: a breaking news alert and the daily quiz">
+        <View style={styles.fan} accessible accessibilityLabel={t("Examples: a breaking news alert and the daily quiz")}>
           <View style={[styles.back, styles.shadow]}>
             <NotifyPreview palette={palette} kicker={{ breaking: false, line: "FirstReport · 7:00" }} title="Today's quiz is ready" tiles />
           </View>
@@ -90,12 +92,12 @@ export function NotifyPrompt({ palette, visible, onClose, card }: Props) {
       }
     >
       <Text style={[styles.lead, { color: palette.body }]}>
-        Breaking news the moment several outlets confirm it, and your daily quiz at 7.
+        {t("Breaking news the moment several outlets confirm it, and your daily quiz at 7.")}
       </Text>
       <View style={styles.promises}>
-        <PromiseLine palette={palette} icon={<CheckIcon color={palette.ink} size={14} />} text={`Up to ${BREAKING_DAILY_MAX} alerts a day`} />
-        <PromiseLine palette={palette} icon={<MoonIcon color={palette.ink} size={14} />} text="Never between 10 pm and 7 am" />
-        <PromiseLine palette={palette} icon={<SlidersIcon color={palette.ink} size={14} />} text="Choose what you get in Account" />
+        <PromiseLine palette={palette} icon={<CheckIcon color={palette.ink} size={14} />} text={t("Up to {n} alerts a day", { n: BREAKING_DAILY_MAX })} />
+        <PromiseLine palette={palette} icon={<MoonIcon color={palette.ink} size={14} />} text={t("Never between 10 pm and 7 am")} />
+        <PromiseLine palette={palette} icon={<SlidersIcon color={palette.ink} size={14} />} text={t("Choose what you get in Account")} />
       </View>
       <Pressable
         onPress={() => void turnOn()}
@@ -104,7 +106,7 @@ export function NotifyPrompt({ palette, visible, onClose, card }: Props) {
         style={({ pressed }) => [styles.button, { backgroundColor: palette.ink }, (pressed || state === "busy") && { opacity: 0.7 }]}
       >
         <BellIcon color={palette.canvas} size={18} />
-        <Text style={[styles.buttonText, { color: palette.canvas }]}>Turn on notifications</Text>
+        <Text style={[styles.buttonText, { color: palette.canvas }]}>{t("Turn on notifications")}</Text>
       </Pressable>
       <Text
         onPress={dismiss}
@@ -113,7 +115,7 @@ export function NotifyPrompt({ palette, visible, onClose, card }: Props) {
         suppressHighlighting={false}
         style={[styles.notNow, { color: palette.ink, opacity: state === "busy" ? 0.35 : 1 }]}
       >
-        Not now
+        {t("Not now")}
       </Text>
     </Sheet>
   );

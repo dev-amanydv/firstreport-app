@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useState, type ReactNode } from "react";
-import { Keyboard, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Keyboard, Pressable, RefreshControl, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { router } from "expo-router";
 import { SEARCH_QUERY_MIN, type Explore as ExploreData } from "@fr/shared";
@@ -15,6 +15,8 @@ import { SheetMessage } from "../../src/components/Sheet";
 import { clearRecentSearches, loadRecentSearches, rememberSearch, useRecentSearches } from "../../src/recentSearches";
 import { fonts, metrics, type Palette, sans } from "../../src/theme/tokens";
 import { usePalette } from "../../src/theme/useTheme";
+import { t } from "../../src/lib/i18n";
+import { Text } from "../../src/components/Text";
 
 const DEBOUNCE_MS = 300;
 
@@ -50,7 +52,7 @@ export default function Explore() {
       <View style={styles.top}>
         {searching ? null : (
           <Text style={[styles.title, { color: palette.ink }]} accessibilityRole="header">
-            Explore
+            {t("Explore")}
           </Text>
         )}
         <SearchBar
@@ -81,19 +83,19 @@ function Sections({ palette, onTopic }: { palette: Palette; onTopic: (name: stri
   let content: ReactNode;
   if (explore.isPending) content = <ExploreSkeleton palette={palette} />;
   else if (explore.isError)
-    content = <SheetMessage palette={palette} text="Couldn't load Explore." action={{ label: "Try again", onPress: () => void explore.refetch() }} />;
-  else if (isEmpty(explore.data)) content = <SheetMessage palette={palette} text="Nothing to explore yet. Check back in a little while." />;
+    content = <SheetMessage palette={palette} text={t("Couldn't load Explore.")} action={{ label: t("Try again"), onPress: () => void explore.refetch() }} />;
+  else if (isEmpty(explore.data)) content = <SheetMessage palette={palette} text={t("Nothing to explore yet. Check back in a little while.")} />;
   else {
     const { topics, developing, mostCovered } = explore.data;
     content = (
       <>
         {topics.length ? (
-          <Section palette={palette} label="Trending today" bleed>
+          <Section palette={palette} label={t("Trending today")} bleed>
             <TopicChips palette={palette} topics={topics} onPick={onTopic} />
           </Section>
         ) : null}
         {developing.length ? (
-          <Section palette={palette} label="Developing stories" bleed>
+          <Section palette={palette} label={t("Developing stories")} bleed>
             <StoryRail
               palette={palette}
               stories={developing}
@@ -106,12 +108,12 @@ function Sections({ palette, onTopic }: { palette: Palette; onTopic: (name: stri
           </Section>
         ) : null}
         {mostCovered.length ? (
-          <Section palette={palette} label="Most covered today">
+          <Section palette={palette} label={t("Most covered today")}>
             <View style={[styles.panel, { backgroundColor: palette.card }]}>
               {mostCovered.map((event, i) => (
                 <Fragment key={event.id}>
                   {i > 0 ? <View style={[styles.divider, { backgroundColor: palette.hairline }]} /> : null}
-                  <EventRow palette={palette} event={event} rank={i + 1} note={`Covered by ${event.sourceCount} outlets`} onOpen={openEvent} />
+                  <EventRow palette={palette} event={event} rank={i + 1} note={t("Covered by {n} outlets", { n: event.sourceCount })} onOpen={openEvent} />
                 </Fragment>
               ))}
             </View>
@@ -149,8 +151,8 @@ function SearchView({ palette, query, onPick }: { palette: Palette; query: strin
     content = recent.length ? (
       <Section
         palette={palette}
-        label="Recent searches"
-        action={{ label: "Clear", onPress: clearRecentSearches }}
+        label={t("Recent searches")}
+        action={{ label: t("Clear"), onPress: clearRecentSearches }}
       >
         <View style={[styles.panel, { backgroundColor: palette.card }]}>
           {recent.map((item, i) => (
@@ -159,7 +161,7 @@ function SearchView({ palette, query, onPick }: { palette: Palette; query: strin
               <Pressable
                 onPress={() => onPick(item)}
                 accessibilityRole="button"
-                accessibilityLabel={`Search for ${item}`}
+                accessibilityLabel={t("Search for {q}", { q: item })}
                 style={({ pressed }) => [styles.recent, pressed && { opacity: 0.5 }]}
               >
                 <ClockIcon color={palette.muted} size={18} />
@@ -172,12 +174,12 @@ function SearchView({ palette, query, onPick }: { palette: Palette; query: strin
         </View>
       </Section>
     ) : (
-      <SheetMessage palette={palette} text="Search the last 30 days of stories by topic, person or place." />
+      <SheetMessage palette={palette} text={t("Search the last 30 days of stories by topic, person or place.")} />
     );
   else if (results.isPending) content = <ResultsSkeleton palette={palette} />;
   else if (results.isError)
-    content = <SheetMessage palette={palette} text="Couldn't search right now." action={{ label: "Try again", onPress: () => void results.refetch() }} />;
-  else if (!results.data.items.length) content = <SheetMessage palette={palette} text={`No stories match “${debounced.trim()}”.`} />;
+    content = <SheetMessage palette={palette} text={t("Couldn't search right now.")} action={{ label: t("Try again"), onPress: () => void results.refetch() }} />;
+  else if (!results.data.items.length) content = <SheetMessage palette={palette} text={t("No stories match “{q}”.", { q: debounced.trim() })} />;
   else
     content = (
       <View style={[styles.panel, styles.results, { backgroundColor: palette.card }]}>

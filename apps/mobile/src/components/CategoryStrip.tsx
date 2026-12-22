@@ -1,14 +1,17 @@
+import type { Words } from "../lib/i18n";
 import { useEffect, useRef } from "react";
-import { Image, Pressable, StyleSheet, Text, View, type ScrollViewInstance } from "react-native";
+import { Image, Pressable, StyleSheet, View, type ScrollViewInstance } from "react-native";
 // A sideways drag on this row scrolls the row; elsewhere it moves between the tabs (see app/(tabs)/_layout.tsx).
 import { ScrollView } from "react-native-gesture-handler";
 import { CATEGORY_SHORT_LABELS } from "@fr/shared";
 import { dark, metrics, type Palette, sans } from "../theme/tokens";
+import { t } from "../lib/i18n";
+import { Text } from "./Text";
 
 // The categories a reader can pick; null is "Top stories", every category together.
 export type FeedCategory = keyof typeof CATEGORY_SHORT_LABELS;
 
-const TABS: { id: FeedCategory | null; label: string }[] = [
+const TABS: { id: FeedCategory | null; label: Words }[] = [
   { id: null, label: "Top stories" },
   ...(Object.keys(CATEGORY_SHORT_LABELS) as FeedCategory[]).map((id) => ({ id, label: CATEGORY_SHORT_LABELS[id] })),
 ];
@@ -40,7 +43,7 @@ export function CategoryStrip({ palette, value, onChange, onHome }: Props) {
       <Pressable
         onPress={onHome}
         accessibilityRole="button"
-        accessibilityLabel="FirstReport, go to the newest story"
+        accessibilityLabel={t("FirstReport, go to the newest story")}
         style={({ pressed }) => [styles.home, pressed && { opacity: 0.5 }]}
       >
         <Image source={palette === dark ? NAME_DARK : NAME_LIGHT} style={styles.name} fadeDuration={0} />
@@ -53,7 +56,7 @@ export function CategoryStrip({ palette, value, onChange, onHome }: Props) {
           showsHorizontalScrollIndicator={false}
           contentContainerStyle={styles.content}
           accessibilityRole="tablist"
-          accessibilityLabel="Categories"
+          accessibilityLabel={t("Categories")}
         >
           {TABS.map((tab) => {
             const selected = tab.id === value;
@@ -67,7 +70,7 @@ export function CategoryStrip({ palette, value, onChange, onHome }: Props) {
                 style={styles.tab}
               >
                 <Text style={[styles.label, selected ? { color: palette.ink, ...sans.semibold } : { color: palette.navInactive }]}>
-                  {tab.label}
+                  {t(tab.label)}
                 </Text>
                 {selected ? <View style={[styles.underline, { backgroundColor: palette.ink }]} /> : null}
               </Pressable>

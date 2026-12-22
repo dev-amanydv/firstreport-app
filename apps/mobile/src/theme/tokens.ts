@@ -103,6 +103,9 @@ export const fonts = {
   headline: "NewsreaderHeadline",
   // Newsreader 400 for longer reading text (Story so far).
   reading: "Newsreader_400Regular",
+  // Noto Serif Devanagari: Hindi headlines and reading text (see components/Text.tsx).
+  headlineHindi: "NotoSerifDevanagari_600SemiBold",
+  readingHindi: "NotoSerifDevanagari_400Regular",
 };
 
 // The system font at each weight: no family name, so iOS draws SF Pro and Android Roboto.

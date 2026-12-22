@@ -8,6 +8,7 @@ import { Message, Skeleton } from "../../src/components/Feed";
 import { CloseIcon } from "../../src/components/icons";
 import { metrics } from "../../src/theme/tokens";
 import { usePalette } from "../../src/theme/useTheme";
+import { t } from "../../src/lib/i18n";
 
 // One Event opened from History, as a card over the feed.
 export default function EventScreen() {
@@ -27,8 +28,8 @@ export default function EventScreen() {
   if (!size) content = null;
   else if (event.isPending) content = <Skeleton palette={palette} height={size.height} />;
   else if (event.isError)
-    content = <Message palette={palette} title="Couldn't load this story." action={{ label: "Try again", onPress: () => void event.refetch() }} />;
-  else if (!event.data) content = <Message palette={palette} title="This story is no longer available." />;
+    content = <Message palette={palette} title={t("Couldn't load this story.")} action={{ label: t("Try again"), onPress: () => void event.refetch() }} />;
+  else if (!event.data) content = <Message palette={palette} title={t("This story is no longer available.")} />;
   else
     content = (
       <View style={styles.page}>
@@ -49,7 +50,7 @@ export default function EventScreen() {
         <Pressable
           onPress={() => router.back()}
           accessibilityRole="button"
-          accessibilityLabel="Close"
+          accessibilityLabel={t("Close")}
           hitSlop={12}
           style={({ pressed }) => pressed && { opacity: 0.5 }}
         >

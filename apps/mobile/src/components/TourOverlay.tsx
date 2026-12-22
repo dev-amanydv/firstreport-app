@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ComponentProps, type RefObject } from "react";
-import { Pressable, StyleSheet, Text, View, type HostInstance, type LayoutChangeEvent } from "react-native";
+import { Pressable, StyleSheet, View, type HostInstance, type LayoutChangeEvent } from "react-native";
 import Animated, {
   Easing,
   useAnimatedProps,
@@ -18,6 +18,8 @@ import { panelTop, TOUR_COPY, type Box, type TourStep } from "../lib/tour";
 import type { TourHooks } from "../tour";
 import { fonts, type Palette, sans } from "../theme/tokens";
 import { Glass, glassShadow } from "./Glass";
+import { t } from "../lib/i18n";
+import { Text } from "./Text";
 
 type Props = {
   palette: Palette;
@@ -271,9 +273,9 @@ function CoachPanel({ palette, step, steps, onNext }: { palette: Palette; step: 
       {box ? <Glass palette={palette} width={box.width} height={box.height} radius={PANEL_RADIUS} /> : null}
       <Animated.View style={wordsStyle}>
         <Text style={[styles.title, { color: palette.ink }]} accessibilityRole="header">
-          {copy.title}
+          {t(copy.title)}
         </Text>
-        <Text style={[styles.text, { color: palette.muted }]}>{copy.text}</Text>
+        <Text style={[styles.text, { color: palette.muted }]}>{t(copy.text)}</Text>
       </Animated.View>
       <View style={styles.footer}>
         {last ? <View /> : <Dots palette={palette} index={index} total={pointed.length} />}
@@ -283,7 +285,7 @@ function CoachPanel({ palette, step, steps, onNext }: { palette: Palette; step: 
           hitSlop={10}
           style={({ pressed }) => [styles.button, { backgroundColor: palette.ink }, pressed && { opacity: 0.75 }]}
         >
-          <Text style={[styles.buttonText, { color: palette.card }]}>{last ? "Start reading" : "Next"}</Text>
+          <Text style={[styles.buttonText, { color: palette.card }]}>{last ? t("Start reading") : t("Next")}</Text>
         </Pressable>
       </View>
     </View>
@@ -293,7 +295,7 @@ function CoachPanel({ palette, step, steps, onNext }: { palette: Palette; step: 
 // Where the reader is: the current step is a longer pill that grows into place.
 function Dots({ palette, index, total }: { palette: Palette; index: number; total: number }) {
   return (
-    <View style={styles.dots} accessibilityLabel={`Step ${index + 1} of ${total}`}>
+    <View style={styles.dots} accessibilityLabel={t("Step {n} of {total}", { n: index + 1, total })}>
       {Array.from({ length: total }, (_, i) => (
         <Dot key={i} palette={palette} on={i === index} />
       ))}

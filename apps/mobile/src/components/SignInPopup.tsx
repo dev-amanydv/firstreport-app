@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import Animated, { FadeIn } from "react-native-reanimated";
 import * as WebBrowser from "expo-web-browser";
 import type { SavedItem } from "@fr/shared";
@@ -11,6 +11,8 @@ import { dark as darkPalette, fonts, type Palette, sans } from "../theme/tokens"
 import { GoogleButton } from "./GoogleButton";
 import { BookmarkIcon, CheckIcon, SparkIcon } from "./icons";
 import { Sheet } from "./Sheet";
+import { t } from "../lib/i18n";
+import { Text } from "./Text";
 
 type Props = {
   palette: Palette;
@@ -165,7 +167,7 @@ function FinePrint({ palette }: { palette: Palette }) {
     );
   return (
     <Text style={[styles.finePrint, { color: palette.muted }]}>
-      By continuing, you agree to our {link("Terms", LEGAL.termsUrl)} and {link("Privacy Policy", LEGAL.privacyUrl)}.
+      {t("By continuing, you agree to our")}{" "}{link(t("Terms"), LEGAL.termsUrl)}{" "}{t("and")}{" "}{link(t("Privacy Policy"), LEGAL.privacyUrl)}.
     </Text>
   );
 }

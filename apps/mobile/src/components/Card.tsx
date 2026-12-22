@@ -1,10 +1,10 @@
 import { memo, useCallback, useEffect, useState } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
 import { GestureDetector, useTapGesture } from "react-native-gesture-handler";
 import { router, useIsFocused } from "expo-router";
 import * as WebBrowser from "expo-web-browser";
 import type { CardPayload } from "@fr/shared";
-import { useAppConfig } from "../api/client";
+import { useAppConfig, useEvent } from "../api/client";
 import { markHintShown, shouldHint } from "../hints";
 import { kicker } from "../lib/kicker";
 import { useAnyOverlayOpen } from "../overlays";
@@ -20,6 +20,8 @@ import { ShareCard } from "./ShareCard";
 import { SpeakerButton } from "./SpeakerButton";
 import { SourceLogos } from "./SourceLogos";
 import { StorySheet, type StoryTab } from "./StorySheet";
+import { t } from "../lib/i18n";
+import { Text } from "./Text";
 
 type Props = {
   card: CardPayload;
@@ -35,7 +37,12 @@ const CONTENT_PADDING = 20;
 const TEXT_GAP = 10;
 
 // Memoised: on a page swipe only the two cards whose `active` flips re-render.
-export const Card = memo(function Card({ card, palette, width, height, active, showAiLabel }: Props) {
+export const Card = memo(function Card({ card: served, palette, width, height, active, showAiLabel }: Props) {
+  // A translated card can be read in the original, for this card only. The translation stays up while it loads.
+  const [original, setOriginal] = useState(false);
+  const english = useEvent(served.id, "en", original);
+  const card = (original && english.data) || served;
+  const translated = served.lang !== undefined && served.lang !== "en";
   const [actionsVisible, setActionsVisible] = useState(true);
   const [pane, setPane] = useState<Pane>("neutral");
   const [hint, setHint] = useState(false);
@@ -84,7 +91,8 @@ export const Card = memo(function Card({ card, palette, width, height, active, s
   const config = useAppConfig();
   const focused = useIsFocused();
   const overlayOpen = useAnyOverlayOpen();
-  const readAloud = config.data?.tts === true && !tour;
+  // The voice is English, so it is offered only over English text.
+  const readAloud = config.data?.tts === true && !tour && (card.lang ?? "en") === "en";
   const canPlay = active && focused && !overlayOpen && sharing === null;
 
   return (
@@ -130,6 +138,17 @@ export const Card = memo(function Card({ card, palette, width, height, active, s
           </View>
         </GestureDetector>
         {readAloud ? <SpeakerButton palette={palette} card={card} canPlay={canPlay} /> : null}
+        {translated && !tour ? (
+          <Pressable
+            onPress={() => setOriginal((on) => !on)}
+            hitSlop={12}
+            accessibilityRole="button"
+            accessibilityLabel={original ? "हिंदी में पढ़ें" : "Read in English"}
+            style={({ pressed }) => pressed && { opacity: 0.6 }}
+          >
+            <Text style={[styles.switch, { color: palette.ink, textDecorationColor: palette.muted }]}>{original ? "हिंदी" : "English"}</Text>
+          </Pressable>
+        ) : null}
         <SaveButton palette={palette} card={card} />
       </View>
 
@@ -164,7 +183,7 @@ export const Card = memo(function Card({ card, palette, width, height, active, s
           tab={sheet}
           onTabChange={setSheet}
           story={card.story}
-          title={label?.text ?? "This story"}
+          title={label?.text ?? t("This story")}
           eventId={card.id}
           eventAt={card.firstSeenAt}
           onClose={closeSheet}
@@ -178,7 +197,6 @@ export const Card = memo(function Card({ card, palette, width, height, active, s
   );
 });
 
-// "● DEVELOPING · CONSTITUTION DAY", or just the category.
 // A newspaper rubric, not a badge: a running story is named in ink with a quiet "Ongoing"; any other card
 // shows its category. Sentence case, no dot, no signal colour.
 function Kicker({ palette, live, text }: { palette: Palette; live: boolean; text: string | null }) {
@@ -186,7 +204,7 @@ function Kicker({ palette, live, text }: { palette: Palette; live: boolean; text
   return (
     <Text style={[styles.kicker, { color: palette.muted }]} numberOfLines={1}>
       {live ? <Text style={[styles.kickerStory, { color: palette.ink }]}>{text}</Text> : text}
-      {live ? "  ·  Ongoing" : null}
+      {live ? `  ·  ${t("Ongoing")}` : null}
     </Text>
   );
 }
@@ -209,6 +227,7 @@ const styles = StyleSheet.create({
   byline: { paddingTop: 12, paddingHorizontal: CONTENT_PADDING, flexDirection: "row", alignItems: "center", gap: 14 },
   bylineText: { flex: 1, flexDirection: "row", alignItems: "center", gap: 8 },
   meta: { ...sans.regular, flexShrink: 1, fontSize: 13, lineHeight: 18, includeFontPadding: false },
+  switch: { ...sans.medium, fontSize: 13, lineHeight: 18, textDecorationLine: "underline", includeFontPadding: false },
   outlet: { ...sans.medium },
   // The action row covers the bottom of the card, so the text stops above it.
   body: { flexGrow: 1, flexShrink: 0, paddingHorizontal: CONTENT_PADDING, paddingBottom: metrics.actionBarHeight + TEXT_GAP },

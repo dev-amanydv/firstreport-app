@@ -1,7 +1,9 @@
-import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import { Pressable, StyleSheet, TextInput, View } from "react-native";
 import { SEARCH_QUERY_MAX } from "@fr/shared";
 import { CloseIcon, SearchIcon } from "../icons";
 import { type Palette, sans } from "../../theme/tokens";
+import { t } from "../../lib/i18n";
+import { Text } from "../Text";
 
 type Props = {
   palette: Palette;
@@ -23,23 +25,23 @@ export function SearchBar({ palette, value, active, onChange, onFocus, onSubmit,
           onChangeText={onChange}
           onFocus={onFocus}
           onSubmitEditing={onSubmit}
-          placeholder="Search news, people, places"
+          placeholder={t("Search news, people, places")}
           placeholderTextColor={palette.muted}
           returnKeyType="search"
           autoCorrect={false}
           maxLength={SEARCH_QUERY_MAX}
-          accessibilityLabel="Search the news"
+          accessibilityLabel={t("Search the news")}
           style={[styles.input, { color: palette.ink }]}
         />
         {value ? (
-          <Pressable onPress={() => onChange("")} accessibilityRole="button" accessibilityLabel="Clear search" hitSlop={10}>
+          <Pressable onPress={() => onChange("")} accessibilityRole="button" accessibilityLabel={t("Clear search")} hitSlop={10}>
             <CloseIcon color={palette.muted} size={18} />
           </Pressable>
         ) : null}
       </View>
       {active ? (
         <Pressable onPress={onCancel} accessibilityRole="button" hitSlop={8} style={({ pressed }) => pressed && { opacity: 0.5 }}>
-          <Text style={[styles.cancel, { color: palette.ink }]}>Cancel</Text>
+          <Text style={[styles.cancel, { color: palette.ink }]}>{t("Cancel")}</Text>
         </Pressable>
       ) : null}
     </View>

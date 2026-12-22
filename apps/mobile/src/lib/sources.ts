@@ -1,3 +1,4 @@
+import { t } from "./i18n";
 import type { CardPayload } from "@fr/shared";
 
 type Source = CardPayload["sources"][number];
@@ -33,7 +34,7 @@ export function logoStack(sources: Source[]) {
 export function logoStackLabel(sources: Source[]) {
   const { shown, extra } = logoStack(sources);
   const names = shown.map((source) => source.name);
-  if (extra > 0) names.push(`${extra} more`);
-  const list = names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names.at(-1)}` : (names[0] ?? "");
-  return `Reported by ${list}`;
+  if (extra > 0) names.push(t("{n} more", { n: extra }));
+  const list = names.length > 1 ? t("{names} and {last}", { names: names.slice(0, -1).join(", "), last: names.at(-1)! }) : (names[0] ?? "");
+  return t("Reported by {names}", { names: list });
 }

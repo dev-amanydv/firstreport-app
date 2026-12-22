@@ -172,6 +172,15 @@ export function ContrastIcon({ color, size = 22 }: IconProps) {
   );
 }
 
+export function LanguageIcon({ color, size = 22 }: IconProps) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" {...stroke(color)}>
+      <Circle cx="12" cy="12" r="9" />
+      <Path d="M3 12h18M12 3c5 5.5 5 12.5 0 18M12 3c-5 5.5-5 12.5 0 18" />
+    </Svg>
+  );
+}
+
 export function InfoIcon({ color, size = 22 }: IconProps) {
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24" {...stroke(color)}>

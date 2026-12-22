@@ -1,5 +1,9 @@
+import { LANGUAGE_NAMES, LanguagePicker } from "../../src/components/LanguagePicker";
+import { chooseLanguage, useLang } from "../../src/language";
+import { useAppConfig } from "../../src/api/client";
+import type { Words } from "../../src/lib/i18n";
 import { Fragment, useState, type ReactNode } from "react";
-import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Constants from "expo-constants";
 import { router } from "expo-router";
@@ -16,6 +20,7 @@ import {
   ContrastIcon,
   DocumentIcon,
   FlameIcon,
+  LanguageIcon,
   PencilIcon,
   PersonIcon,
   QuizIcon,
@@ -35,8 +40,10 @@ import { useSaved } from "../../src/saved";
 import { useStreak } from "../../src/streak";
 import { fonts, metrics, type Palette, sans } from "../../src/theme/tokens";
 import { setAppearance, useAppearance, usePalette } from "../../src/theme/useTheme";
+import { t } from "../../src/lib/i18n";
+import { Text } from "../../src/components/Text";
 
-const APPEARANCE_LABELS: Record<AppearanceChoice, string> = { system: "System", light: "Light", dark: "Dark" };
+const APPEARANCE_LABELS: Record<AppearanceChoice, Words> = { system: "System", light: "Light", dark: "Dark" };
 const VERSION = Constants.expoConfig?.version ?? "";
 
 // Laid out like a signed-in account page for everyone: the header shows Log in / Sign up until there is
@@ -47,6 +54,9 @@ export default function Account() {
   const session = useSession();
   const appearance = useAppearance();
   const [picker, setPicker] = useState(false);
+  const lang = useLang();
+  const config = useAppConfig();
+  const [languages, setLanguages] = useState(false);
   const saved = useSaved();
   const streak = useStreak();
   const streakDays = visibleStreak(streak, new Date());
@@ -57,7 +67,7 @@ export default function Account() {
     <View style={{ flex: 1, backgroundColor: palette.canvas }}>
       <ScrollView contentContainerStyle={[styles.screen, { paddingTop: insets.top + 12 }]}>
         <Text style={[styles.title, { color: palette.ink }]} accessibilityRole="header">
-          Account
+          {t("Account")}
         </Text>
 
         {session.status === "loading" ? (
@@ -68,59 +78,74 @@ export default function Account() {
           <SignedOutHeader palette={palette} />
         )}
 
-        <Section palette={palette} label="Your reading">
+        <Section palette={palette} label={t("Your reading")}>
           <Row
             palette={palette}
             icon={BookmarkIcon}
-            label="Saved stories"
+            label={t("Saved stories")}
             value={saved.length ? String(saved.length) : undefined}
             onPress={() => router.push("/saved")}
           />
           <Row
             palette={palette}
             icon={FlameIcon}
-            label="Reading streak"
-            value={streak.best ? `${streakDays === 1 ? "1 day" : `${streakDays} days`} · best ${streak.best}` : "Not started"}
+            label={t("Reading streak")}
+            value={streak.best ? t("{days} · best {n}", { days: streakDays === 1 ? t("1 day") : t("{n} days", { n: streakDays }), n: streak.best }) : t("Not started")}
           />
-          <Row palette={palette} icon={QuizIcon} label="Daily quiz" onPress={() => router.push("/quiz")} />
-          <Row palette={palette} icon={SparkIcon} label="Followed stories" soon />
+          <Row palette={palette} icon={QuizIcon} label={t("Daily quiz")} onPress={() => router.push("/quiz")} />
+          <Row palette={palette} icon={SparkIcon} label={t("Followed stories")} soon />
         </Section>
 
-        <Section palette={palette} label="Preferences">
+        <Section palette={palette} label={t("Preferences")}>
           <Row
             palette={palette}
             icon={BellIcon}
-            label="Notifications"
+            label={t("Notifications")}
             value={notify.permission === "unknown" ? undefined : prefsSummary(notify.prefs, notify.permission)}
             onPress={() => router.push("/notifications")}
           />
           <Row
             palette={palette}
             icon={ContrastIcon}
-            label="Appearance"
-            value={APPEARANCE_LABELS[appearance]}
+            label={t("Appearance")}
+            value={t(APPEARANCE_LABELS[appearance])}
             onPress={() => setPicker(true)}
           />
+          {/* Kept for a reader already in Hindi even if the server stops offering it, so they can go back. */}
+          {(config.data?.languages?.length ?? 0) > 1 || lang !== "en" ? (
+            <Row palette={palette} icon={LanguageIcon} label={t("Language")} value={LANGUAGE_NAMES[lang]} onPress={() => setLanguages(true)} />
+          ) : null}
         </Section>
 
-        <Section palette={palette} label="About">
-          <Row palette={palette} icon={CompassIcon} label="Replay the tour" onPress={() => router.push("/tour")} />
-          <LegalRow palette={palette} icon={ShieldIcon} label="Privacy policy" url={LEGAL.privacyUrl} />
-          <LegalRow palette={palette} icon={DocumentIcon} label="Terms of use" url={LEGAL.termsUrl} />
-          <Row palette={palette} label={`Version ${VERSION}`} muted />
+        <Section palette={palette} label={t("About")}>
+          <Row palette={palette} icon={CompassIcon} label={t("Replay the tour")} onPress={() => router.push("/tour")} />
+          <LegalRow palette={palette} icon={ShieldIcon} label={t("Privacy policy")} url={LEGAL.privacyUrl} />
+          <LegalRow palette={palette} icon={DocumentIcon} label={t("Terms of use")} url={LEGAL.termsUrl} />
+          <Row palette={palette} label={t("Version {v}", { v: VERSION })} muted />
         </Section>
 
         {signedIn ? <AccountActions palette={palette} /> : null}
       </ScrollView>
 
       {/* Choosing applies the theme and closes the sheet at once. */}
-      <Sheet palette={palette} visible={picker} title="Appearance" centerTitle onClose={() => setPicker(false)}>
+      <Sheet palette={palette} visible={picker} title={t("Appearance")} centerTitle onClose={() => setPicker(false)}>
         <AppearancePicker
           palette={palette}
           value={appearance}
           onChange={(choice) => {
             setAppearance(choice);
             setPicker(false);
+          }}
+        />
+      </Sheet>
+
+      <Sheet palette={palette} visible={languages} title={t("Language")} centerTitle onClose={() => setLanguages(false)}>
+        <LanguagePicker
+          palette={palette}
+          value={lang}
+          onChange={(next) => {
+            setLanguages(false);
+            if (next !== lang) chooseLanguage(next);
           }}
         />
       </Sheet>
@@ -132,7 +157,7 @@ export default function Account() {
 function HeaderSkeleton({ palette }: { palette: Palette }) {
   return (
     <View style={[styles.panel, styles.header, { backgroundColor: palette.card }]}>
-      <Shimmer palette={palette} label="Loading your account">
+      <Shimmer palette={palette} label={t("Loading your account")}>
         <View style={styles.headerTop}>
           <Bone height={64} width={64} radius={32} />
           <View style={styles.who}>
@@ -262,19 +287,19 @@ function AccountActions({ palette }: { palette: Palette }) {
 
   const confirmDelete = () =>
     Alert.alert(
-      "Delete your account?",
-      "Your FirstReport account, sign-in and saved stories are removed for good. You can keep reading without one.",
+      t("Delete your account?"),
+      t("Your FirstReport account, sign-in and saved stories are removed for good. You can keep reading without one."),
       [
-        { text: "Cancel", style: "cancel" },
+        { text: t("Cancel"), style: "cancel" },
         {
-          text: "Delete",
+          text: t("Delete"),
           style: "destructive",
           onPress: async () => {
             setBusy(true);
             try {
               await deleteAccount();
             } catch {
-              Alert.alert("Couldn't delete your account", "Check your connection and try again.");
+              Alert.alert(t("Couldn't delete your account"), t("Check your connection and try again."));
             } finally {
               setBusy(false);
             }
@@ -284,9 +309,9 @@ function AccountActions({ palette }: { palette: Palette }) {
     );
 
   return (
-    <Section palette={palette} label="Account">
-      <Row palette={palette} icon={SignOutIcon} label="Sign out" disabled={busy} onPress={() => void signOut()} />
-      <Row palette={palette} label="Delete account" danger disabled={busy} onPress={confirmDelete} />
+    <Section palette={palette} label={t("Account")}>
+      <Row palette={palette} icon={SignOutIcon} label={t("Sign out")} disabled={busy} onPress={() => void signOut()} />
+      <Row palette={palette} label={t("Delete account")} danger disabled={busy} onPress={confirmDelete} />
     </Section>
   );
 }
@@ -345,7 +370,7 @@ function Row({ palette, label, icon: Icon, value, soon, muted, danger, disabled,
   );
   if (!onPress)
     return (
-      <View style={styles.row} accessible accessibilityLabel={soon ? `${label}, coming soon` : label}>
+      <View style={styles.row} accessible accessibilityLabel={soon ? t("{label}, coming soon", { label }) : label}>
         {content}
       </View>
     );

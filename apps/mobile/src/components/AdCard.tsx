@@ -1,11 +1,12 @@
 import { memo } from "react";
-import { Linking, Pressable, StyleSheet, Text, View } from "react-native";
+import { Linking, Pressable, StyleSheet, View } from "react-native";
 import { Image } from "expo-image";
 import * as WebBrowser from "expo-web-browser";
 import type { AdPayload } from "@fr/shared";
 import { recordAdTap } from "../ads";
 import { fonts, metrics, type Palette, sans } from "../theme/tokens";
 import { ArrowRightIcon, PhoneIcon } from "./icons";
+import { Text } from "./Text";
 
 type Props = { ad: AdPayload; palette: Palette; width: number; height: number };
 

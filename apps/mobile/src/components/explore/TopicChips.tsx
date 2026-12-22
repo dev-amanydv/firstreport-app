@@ -1,8 +1,10 @@
-import { Pressable, StyleSheet, Text } from "react-native";
+import { t } from "../../lib/i18n";
+import { Pressable, StyleSheet } from "react-native";
 // A sideways drag on this row scrolls the row; elsewhere it moves between the tabs (see app/(tabs)/_layout.tsx).
 import { ScrollView } from "react-native-gesture-handler";
 import type { Explore } from "@fr/shared";
 import { type Palette, sans } from "../../theme/tokens";
+import { Text } from "../Text";
 
 type Props = { palette: Palette; topics: Explore["topics"]; onPick: (name: string) => void };
 
@@ -15,11 +17,11 @@ export function TopicChips({ palette, topics, onPick }: Props) {
           key={topic.name}
           onPress={() => onPick(topic.name)}
           accessibilityRole="button"
-          accessibilityLabel={`${topic.name}, in ${topic.count} stories today`}
+          accessibilityLabel={t("{name}, in {n} stories today", { name: topic.label ?? topic.name, n: topic.count })}
           style={({ pressed }) => [styles.chip, { backgroundColor: palette.card, borderColor: palette.hairline }, pressed && { opacity: 0.5 }]}
         >
           <Text style={[styles.name, { color: palette.ink }]} numberOfLines={1}>
-            {topic.name}
+            {topic.label ?? topic.name}
           </Text>
           <Text style={[styles.count, { color: palette.muted }]}>{topic.count}</Text>
         </Pressable>

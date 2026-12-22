@@ -1,4 +1,5 @@
 import { normaliseProfileName, PROFILE_NAME_MAX, type UpdateProfile, type User } from "@fr/shared";
+import { t } from "./i18n";
 
 // Edit profile's draft photo: unchanged, a new one picked on the phone (not uploaded until Save),
 // back to Google's, or none (the initials show).
@@ -10,8 +11,8 @@ export const COUNTER_FROM = PROFILE_NAME_MAX - 10;
 
 export function nameError(raw: string): string | null {
   const name = normaliseProfileName(raw);
-  if (!name) return "Enter your name";
-  if (name.length > PROFILE_NAME_MAX) return `Keep it to ${PROFILE_NAME_MAX} characters`;
+  if (!name) return t("Enter your name");
+  if (name.length > PROFILE_NAME_MAX) return t("Keep it to {n} characters", { n: PROFILE_NAME_MAX });
   return null;
 }
 

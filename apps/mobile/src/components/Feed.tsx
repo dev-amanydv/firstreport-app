@@ -1,12 +1,15 @@
+import { showToast } from "../toast";
+import { takeEnglishNote } from "../language";
+import { getLang } from "../lib/i18n";
 import { startTransition, useEffect, useMemo, useRef, useState } from "react";
-import { AppState, Pressable, StyleSheet, Text, View, type LayoutChangeEvent } from "react-native";
+import { AppState, Pressable, StyleSheet, View, type LayoutChangeEvent } from "react-native";
 import PagerView from "react-native-pager-view";
 import { Image } from "expo-image";
 import { useIsFocused } from "expo-router";
 import { type InfiniteData, useQueryClient } from "@tanstack/react-query";
 import { AD_VIEW_MIN_MS, CATEGORY_SHORT_LABELS, type AdPayload, type Feed as FeedPage } from "@fr/shared";
 import { getAdHistory, loadAdHistory, recordAdView } from "../ads";
-import { fetchFeedPage, useAds, useAppConfig, useFeed } from "../api/client";
+import { feedKey, fetchFeedPage, useAds, useAppConfig, useFeed } from "../api/client";
 import { useSession } from "../auth/session";
 import { markCardSeen } from "../authPrompt";
 import { adBudget, adsAllowedToday, feedPages, nextAdSlots, shownToday, type AdSlot } from "../lib/ads";
@@ -23,6 +26,8 @@ import { NotifyPrompt } from "./NotifyPrompt";
 import { Bone, Shimmer } from "./Skeleton";
 import type { FeedCategory } from "./CategoryStrip";
 import { SignInPopup } from "./SignInPopup";
+import { t } from "../lib/i18n";
+import { Text } from "./Text";
 
 const PREFETCH_FROM_END = 5;
 // Coming back after this long starts again from the newest card.
@@ -84,7 +89,7 @@ export function Feed({ palette, category, toNewest }: Props) {
   const position = useRef(0);
   useEffect(() => {
     if (!toNewest) return;
-    const queryKey = ["feed", "top"];
+    const queryKey = feedKey(null);
     let live = true;
     const toTop = () => {
       position.current = 0;
@@ -154,6 +159,15 @@ export function Feed({ palette, category, toNewest }: Props) {
   useEffect(() => {
     if (currentId) void recordCardRead(currentId);
   }, [currentId]);
+
+  // The first English card met while reading in Hindi says once why it is there.
+  const currentLang = currentPage?.kind === "card" ? items[cardIndex]?.lang : undefined;
+  useEffect(() => {
+    if (currentLang !== "en" || getLang() !== "hi") return;
+    void takeEnglishNote().then((due) => {
+      if (due) showToast({ message: "कुछ खबरें अभी अंग्रेज़ी में हैं" });
+    });
+  }, [currentLang]);
 
   // Signed-out readers are invited to sign in after their 3rd, 5th and 7th card, then every 7th
   // (or on the card after, when that falls on the first card of a visit).
@@ -251,10 +265,10 @@ export function Feed({ palette, category, toNewest }: Props) {
   else if (feed.isPending) content = <Skeleton palette={palette} height={size.height} />;
   else if (feed.isError && !items.length)
     content = (
-      <Message palette={palette} title="Couldn't load the news." action={{ label: "Try again", onPress: () => void feed.refetch() }} />
+      <Message palette={palette} title={t("Couldn't load the news.")} action={{ label: t("Try again"), onPress: () => void feed.refetch() }} />
     );
   else if (!items.length)
-    content = <Message palette={palette} title={category ? `Nothing new in ${CATEGORY_SHORT_LABELS[category]} yet.` : "Nothing new yet."} />;
+    content = <Message palette={palette} title={category ? t("Nothing new in {category} yet.", { category: t(CATEGORY_SHORT_LABELS[category]) }) : t("Nothing new yet.")} />;
   else
     content = (
       <PagerView
@@ -330,7 +344,7 @@ function Frame({ palette, children }: { palette: Palette; children: React.ReactN
 export function Skeleton({ palette, height }: { palette: Palette; height: number }) {
   return (
     <Frame palette={palette}>
-      <Shimmer palette={palette} label="Loading the news">
+      <Shimmer palette={palette} label={t("Loading the news")}>
         <Bone height={imageHeight(height)} radius={0} />
         <View style={styles.skeletonBody}>
           <Bone height={10} width={132} />

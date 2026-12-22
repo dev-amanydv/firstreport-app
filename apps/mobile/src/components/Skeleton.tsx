@@ -13,6 +13,7 @@ import Animated, {
 } from "react-native-reanimated";
 import Svg, { Defs, LinearGradient, Rect, Stop } from "react-native-svg";
 import type { Palette } from "../theme/tokens";
+import { t } from "../lib/i18n";
 
 // Loading placeholders drawn in the exact shape of what is coming, so nothing jumps when it arrives.
 // Every Bone inside one <Shimmer> shares a single clock, so the light sweeps across them together.
@@ -32,7 +33,7 @@ type ShimmerProps = {
   children: ReactNode;
 };
 
-export function Shimmer({ palette, onCanvas = false, label = "Loading", children }: ShimmerProps) {
+export function Shimmer({ palette, onCanvas = false, label = t("Loading"), children }: ShimmerProps) {
   const reduceMotion = useReducedMotion();
   const progress = useSharedValue(0);
 

@@ -1,3 +1,4 @@
+import { getLang } from "./lib/i18n";
 import { useSyncExternalStore } from "react";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { savedListSchema, type CardPayload } from "@fr/shared";
@@ -100,12 +101,12 @@ async function syncOnce() {
   const items = state.items.filter((item) => state.toAdd.includes(item.id));
   const added = items.map((item) => item.id);
   const list = items.length
-    ? await apiRequest("POST", "/v1/saved", {
+    ? await apiRequest("POST", `/v1/saved?lang=${getLang()}`, {
         token,
         body: { items: items.map((item) => ({ eventId: item.id, savedAt: item.savedAt })) },
         schema: savedListSchema,
       })
-    : await apiRequest("GET", "/v1/saved", { token, schema: savedListSchema });
+    : await apiRequest("GET", `/v1/saved?lang=${getLang()}`, { token, schema: savedListSchema });
   // Signed out (or into another account) while the request was out: this answer is stale.
   if (sessionToken() !== token) return;
   set(applyServer(state, list.items, { added, removed }));

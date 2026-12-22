@@ -1,5 +1,6 @@
+import { t } from "../src/lib/i18n";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { ActivityIndicator, Alert, Keyboard, Linking, Pressable, ScrollView, StyleSheet, Text, TextInput, View, type TextInputInstance } from "react-native";
+import { ActivityIndicator, Alert, Keyboard, Linking, Pressable, ScrollView, StyleSheet, TextInput, View, type TextInputInstance } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import * as Haptics from "expo-haptics";
 import { router, Stack, useNavigation, usePreventRemove } from "expo-router";
@@ -22,6 +23,7 @@ import {
 import { showToast } from "../src/toast";
 import { fonts, metrics, type Palette, sans } from "../src/theme/tokens";
 import { usePalette } from "../src/theme/useTheme";
+import { Text } from "../src/components/Text";
 
 const T = COPY.profile;
 const AVATAR = 104;
@@ -243,7 +245,7 @@ function Editor({ user }: { user: User }) {
             <View style={styles.grow} />
           )}
           {length >= COUNTER_FROM ? (
-            <Text style={[styles.help, styles.counter, { color: palette.muted }]} accessibilityLabel={`${length} of ${PROFILE_NAME_MAX} characters`}>
+            <Text style={[styles.help, styles.counter, { color: palette.muted }]} accessibilityLabel={t("{n} of {max} characters", { n: length, max: PROFILE_NAME_MAX })}>
               {length}/{PROFILE_NAME_MAX}
             </Text>
           ) : null}

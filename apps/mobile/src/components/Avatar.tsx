@@ -1,9 +1,10 @@
 import { useState } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import { Image } from "expo-image";
 import { apiUrl } from "../api/client";
 import { initials } from "../lib/sources";
 import { type Palette, sans } from "../theme/tokens";
+import { Text } from "./Text";
 
 type Props = { palette: Palette; picture: string | null; name: string; size: number };
 

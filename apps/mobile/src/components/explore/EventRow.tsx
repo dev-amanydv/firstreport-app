@@ -1,8 +1,10 @@
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
 import type { Category } from "@fr/shared";
 import { relativeTime } from "../../lib/time";
 import { fonts, type Palette, sans } from "../../theme/tokens";
 import { Thumb } from "./Thumb";
+import { t } from "../../lib/i18n";
+import { Text } from "../Text";
 
 type Props = {
   palette: Palette;
@@ -23,7 +25,7 @@ export function EventRow({ palette, event, note, rank, onOpen, onLongPress }: Pr
     <Pressable
       onPress={() => onOpen(event.id)}
       onLongPress={onLongPress}
-      accessibilityActions={onLongPress ? [{ name: "longpress", label: "Remove from saved stories" }] : undefined}
+      accessibilityActions={onLongPress ? [{ name: "longpress", label: t("Remove from saved stories") }] : undefined}
       onAccessibilityAction={(e) => e.nativeEvent.actionName === "longpress" && onLongPress?.()}
       accessibilityRole="button"
       accessibilityLabel={`${rank ? `${rank}. ` : ""}${event.headline}. ${meta}`}

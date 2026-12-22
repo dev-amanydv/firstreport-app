@@ -1,10 +1,12 @@
 import { Fragment, useEffect, type ReactNode, type RefObject } from "react";
-import { Pressable, StyleSheet, Text, View, type HostInstance } from "react-native";
+import { Pressable, StyleSheet, View, type HostInstance } from "react-native";
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
 import type { TourTarget } from "../lib/tour";
 import { useTour } from "../tour";
 import { metrics, type Palette, sans } from "../theme/tokens";
 import { ClockIcon, ExternalIcon, ShareNodesIcon, SummaryIcon } from "./icons";
+import { t } from "../lib/i18n";
+import { Text } from "./Text";
 
 type Props = {
   palette: Palette;
@@ -46,18 +48,18 @@ export function ActionBar({ palette, visible, eventCount, onHistory, onSummary, 
   // Icons only, so each one carries its meaning in its spoken label.
   const actions: ActionSpec[] = [];
   if (hasStory) {
-    actions.push({ key: "summary", label: "Story so far", icon: <SummaryIcon color={palette.ink} size={ICON_SIZE} />, onPress: onSummary, tourTarget: "summary" });
+    actions.push({ key: "summary", label: t("Story so far"), icon: <SummaryIcon color={palette.ink} size={ICON_SIZE} />, onPress: onSummary, tourTarget: "summary" });
   }
   if (onSource) {
-    actions.push({ key: "source", label: "Open source article", icon: <ExternalIcon color={palette.ink} size={ICON_SIZE} />, onPress: onSource });
+    actions.push({ key: "source", label: t("Open source article"), icon: <ExternalIcon color={palette.ink} size={ICON_SIZE} />, onPress: onSource });
   }
-  actions.push({ key: "share", label: "Share", icon: <ShareNodesIcon color={palette.ink} size={ICON_SIZE} />, onPress: onShare });
+  actions.push({ key: "share", label: t("Share"), icon: <ShareNodesIcon color={palette.ink} size={ICON_SIZE} />, onPress: onShare });
 
   return (
     <Animated.View
       pointerEvents={visible ? "box-none" : "none"}
       accessibilityRole="toolbar"
-      accessibilityLabel="Story actions"
+      accessibilityLabel={t("Story actions")}
       accessibilityElementsHidden={!visible}
       importantForAccessibility={visible ? "auto" : "no-hide-descendants"}
       style={[styles.bar, { backgroundColor: palette.card }, style]}
@@ -68,12 +70,12 @@ export function ActionBar({ palette, visible, eventCount, onHistory, onSummary, 
             ref={tour?.targets.history}
             onPress={onHistory}
             accessibilityRole="button"
-            accessibilityLabel={`Timeline, ${eventCount} updates`}
+            accessibilityLabel={t("Timeline, {n} updates", { n: eventCount })}
             style={({ pressed }) => [styles.timeline, { backgroundColor: palette.ink }, pressed && { opacity: 0.8 }]}
           >
             <ClockIcon color={palette.card} size={TIMELINE_ICON_SIZE} />
             <Text style={[styles.timelineText, { color: palette.card }]} numberOfLines={1}>
-              Timeline · {eventCount > 99 ? "99+" : eventCount}
+              {t("Timeline ·")}{" "}{eventCount > 99 ? "99+" : eventCount}
             </Text>
           </Pressable>
         ) : null}

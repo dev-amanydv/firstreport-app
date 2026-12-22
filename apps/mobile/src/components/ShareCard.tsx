@@ -1,5 +1,6 @@
+import type { Words } from "../lib/i18n";
 import { useEffect, useRef, useState } from "react";
-import { Image as RNImage, Share, StyleSheet, Text, View, type HostInstance } from "react-native";
+import { Image as RNImage, Share, StyleSheet, View, type HostInstance } from "react-native";
 import { Image } from "expo-image";
 import * as Sharing from "expo-sharing";
 import { captureRef } from "react-native-view-shot";
@@ -10,6 +11,8 @@ import { logoStackLabel } from "../lib/sources";
 import { storyDate } from "../lib/time";
 import { fonts, light, sans } from "../theme/tokens";
 import type { Pane } from "./Perspective";
+import { t } from "../lib/i18n";
+import { Text } from "./Text";
 
 type Props = {
   card: CardPayload;
@@ -18,7 +21,7 @@ type Props = {
   onDone: () => void;
 };
 
-const LABELS: Record<Pane, string> = { left: "Left-leaning view", neutral: "Neutral", right: "Right-leaning view" };
+const LABELS: Record<Pane, Words> = { left: "Left-leaning view", neutral: "Neutral", right: "Right-leaning view" };
 const LOGO = require("../../assets/images/logo-plain.png");
 const LOGO_RATIO = 1529 / 350;
 // Never hold the share sheet hostage to a slow image: capture whatever has loaded by then.
@@ -81,13 +84,13 @@ export function ShareCard({ card, pane, text, onDone }: Props) {
               />
               {card.imageCredit ? (
                 <View style={[styles.credit, { backgroundColor: palette.creditChip }]}>
-                  <Text style={[styles.creditText, { color: palette.creditText }]}>Photo: {card.imageCredit}</Text>
+                  <Text style={[styles.creditText, { color: palette.creditText }]}>{t("Photo:")}{" "}{card.imageCredit}</Text>
                 </View>
               ) : null}
             </>
           ) : (
             <Text style={[styles.placeholder, { color: palette.placeholderInk }]}>
-              {card.category === "other" ? "FirstReport" : CATEGORY_SHORT_LABELS[card.category]}
+              {card.category === "other" ? "FirstReport" : t(CATEGORY_SHORT_LABELS[card.category])}
             </Text>
           )}
         </View>
@@ -96,7 +99,7 @@ export function ShareCard({ card, pane, text, onDone }: Props) {
           {showBadge ? (
             <View style={styles.badge}>
               <View style={[styles.dot, { backgroundColor: accent }]} />
-              <Text style={[styles.badgeText, { color: accent }]}>{LABELS[pane]}</Text>
+              <Text style={[styles.badgeText, { color: accent }]}>{t(LABELS[pane])}</Text>
             </View>
           ) : null}
           <Text style={[styles.headline, { color: palette.ink }]} textBreakStrategy="highQuality">
@@ -113,7 +116,7 @@ export function ShareCard({ card, pane, text, onDone }: Props) {
 
         <View style={[styles.footer, { borderTopColor: palette.hairline }]}>
           <RNImage source={LOGO} style={styles.logo} resizeMode="contain" onLoadEnd={settle} />
-          <Text style={[styles.link, { color: palette.muted }]}>{SHARE_CARD.linkLabel}</Text>
+          <Text style={[styles.link, { color: palette.muted }]}>{t(SHARE_CARD.linkLabel)}</Text>
         </View>
       </View>
     </View>

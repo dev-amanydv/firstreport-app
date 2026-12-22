@@ -1,8 +1,10 @@
-import { StyleSheet, Text, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import { cardsLeftToday, countsToday, visibleStreak } from "../lib/streak";
 import { useStreak } from "../streak";
 import { type Palette, sans } from "../theme/tokens";
 import { FlameIcon } from "./icons";
+import { t } from "../lib/i18n";
+import { Text } from "./Text";
 
 // "3-day streak · best 7", with what is left to keep today. Shown on the finish card and the quiz result.
 export function StreakBadge({ palette }: { palette: Palette }) {
@@ -12,12 +14,12 @@ export function StreakBadge({ palette }: { palette: Palette }) {
   const done = countsToday(state, now);
   const left = cardsLeftToday(state, now);
 
-  const title = days ? `${days}-day streak` : "Start a streak";
+  const title = days ? t("{n}-day streak", { n: days }) : t("Start a streak");
   const note = done
     ? state.best > days
-      ? `Today counts. Best: ${state.best} days`
-      : "Today counts"
-    : `Read ${left} more ${left === 1 ? "story" : "stories"} or finish the quiz to ${days ? "keep it" : "start one"}`;
+      ? t("Today counts. Best: {n} days", { n: state.best })
+      : t("Today counts")
+    : t(days ? "Read {n} more to keep it, or finish the quiz" : "Read {n} more to start one, or finish the quiz", { n: left });
 
   return (
     <View style={[styles.badge, { backgroundColor: palette.actionPill }]} accessible accessibilityLabel={`${title}. ${note}`}>

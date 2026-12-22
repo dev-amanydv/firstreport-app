@@ -1,4 +1,4 @@
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { router, useLocalSearchParams } from "expo-router";
 import { useSummary, useTimeline } from "../../src/api/client";
@@ -10,6 +10,8 @@ import { storyTitle } from "../../src/lib/explore";
 import { storyDate } from "../../src/lib/time";
 import { fonts, metrics, type Palette, sans } from "../../src/theme/tokens";
 import { usePalette } from "../../src/theme/useTheme";
+import { t } from "../../src/lib/i18n";
+import { Text } from "../../src/components/Text";
 
 const DOT = 9;
 
@@ -27,7 +29,7 @@ export default function StoryScreen() {
   let body;
   if (timeline.isPending)
     body = (
-      <Shimmer palette={palette} label="Loading the story">
+      <Shimmer palette={palette} label={t("Loading the story")}>
         <View style={[styles.panel, { backgroundColor: palette.card }]}>
           <Bone height={10} width={180} />
           {[100, 96, 100, 90, 100, 58].map((w, i) => (
@@ -40,13 +42,13 @@ export default function StoryScreen() {
       </Shimmer>
     );
   else if (timeline.isError)
-    body = <SheetMessage palette={palette} text="Couldn't load this story." action={{ label: "Try again", onPress: () => void timeline.refetch() }} />;
-  else if (!items.length) body = <SheetMessage palette={palette} text="This story is no longer available." />;
+    body = <SheetMessage palette={palette} text={t("Couldn't load this story.")} action={{ label: t("Try again"), onPress: () => void timeline.refetch() }} />;
+  else if (!items.length) body = <SheetMessage palette={palette} text={t("This story is no longer available.")} />;
   else
     body = (
       <>
         {summary.isPending ? (
-          <Shimmer palette={palette} label="Loading the story so far">
+          <Shimmer palette={palette} label={t("Loading the story so far")}>
             <View style={[styles.panel, { backgroundColor: palette.card }]}>
               <Bone height={10} width={180} />
               {[100, 96, 100, 62].map((w, i) => (
@@ -56,12 +58,12 @@ export default function StoryScreen() {
           </Shimmer>
         ) : summary.data ? (
           <View style={[styles.panel, { backgroundColor: palette.card }]}>
-            <Text style={[styles.label, { color: palette.muted }]}>STORY SO FAR · AS OF {storyDate(latest!.firstSeenAt).toUpperCase()}</Text>
+            <Text style={[styles.label, { color: palette.muted }]}>{t("STORY SO FAR · AS OF {date}", { date: storyDate(latest!.firstSeenAt).toUpperCase() })}</Text>
             <Text style={[styles.summary, { color: palette.ink }]}>{summary.data.summary}</Text>
           </View>
         ) : null}
         <Text style={[styles.label, styles.timelineLabel, { color: palette.muted }]} accessibilityRole="header">
-          TIMELINE
+          {t("TIMELINE")}
         </Text>
         <View style={[styles.panel, { backgroundColor: palette.card }]}>
           {items.map((item, i) => (
@@ -76,7 +78,7 @@ export default function StoryScreen() {
       <Pressable
         onPress={() => router.back()}
         accessibilityRole="button"
-        accessibilityLabel="Back"
+        accessibilityLabel={t("Back")}
         hitSlop={8}
         style={({ pressed }) => [styles.back, pressed && { opacity: 0.5 }]}
       >
@@ -84,9 +86,9 @@ export default function StoryScreen() {
       </Pressable>
       <ScrollView contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + 32 }]}>
         <Text style={[styles.title, { color: palette.ink }]} accessibilityRole="header">
-          {label ? storyTitle(label) : "Story"}
+          {label ? storyTitle(label) : t("Story")}
         </Text>
-        {updates ? <Text style={[styles.meta, { color: palette.muted }]}>{updates} updates</Text> : null}
+        {updates ? <Text style={[styles.meta, { color: palette.muted }]}>{t("{n} updates", { n: updates })}</Text> : null}
         {body}
       </ScrollView>
     </View>
@@ -101,7 +103,7 @@ function TimelineRow({ palette, item, last }: { palette: Palette; item: Item; la
     <Pressable
       onPress={() => router.push(`/event/${item.id}`)}
       accessibilityRole="button"
-      accessibilityLabel={`${storyDate(item.firstSeenAt)}. ${item.headline}${last ? ". Latest" : ""}`}
+      accessibilityLabel={`${storyDate(item.firstSeenAt)}. ${item.headline}${last ? `. ${t("Latest")}` : ""}`}
       style={({ pressed }) => [styles.row, pressed && { opacity: 0.5 }]}
     >
       <View style={styles.rail}>
@@ -116,7 +118,7 @@ function TimelineRow({ palette, item, last }: { palette: Palette; item: Item; la
       <View style={[styles.text, !last && styles.gap]}>
         <Text style={[styles.date, { color: last ? palette.neutral : palette.muted }]}>
           {storyDate(item.firstSeenAt)}
-          {last ? " · Latest" : ""}
+          {last ? ` · ${t("Latest")}` : ""}
         </Text>
         <Text style={[styles.headline, { color: palette.ink, ...(last ? sans.semibold : sans.medium) }]}>{item.headline}</Text>
       </View>

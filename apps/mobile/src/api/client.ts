@@ -1,3 +1,4 @@
+import { getLang, type Lang } from "../lib/i18n";
 import {
   adsSchema,
   appConfigSchema,
@@ -69,16 +70,27 @@ async function getOrNull<T extends z.ZodType>(path: string, schema: T): Promise<
 }
 
 // null is the "Top stories" feed: every category.
-export function fetchFeedPage(category: Category | null, cursor: string | null) {
-  const params = new URLSearchParams({ limit: String(PAGE_SIZE) });
+export function fetchFeedPage(category: Category | null, cursor: string | null, lang: Lang = getLang()) {
+  const params = new URLSearchParams({ limit: String(PAGE_SIZE), lang });
   if (category) params.set("category", category);
   if (cursor) params.set("cursor", cursor);
   return get(`/v1/feed?${params}`, feedSchema);
 }
 
+export const feedKey = (category: Category | null, lang: Lang = getLang()) => ["feed", lang, category ?? "top"];
+
+// The feed's first page in a language not chosen yet, so the first-launch screen opens onto a card.
+export function prefetchFeed(client: QueryClient, lang: Lang) {
+  return client.prefetchInfiniteQuery({
+    queryKey: feedKey(null, lang),
+    queryFn: () => fetchFeedPage(null, null, lang),
+    initialPageParam: null as string | null,
+  });
+}
+
 export function useFeed(category: Category | null) {
   return useInfiniteQuery({
-    queryKey: ["feed", category ?? "top"],
+    queryKey: feedKey(category),
     queryFn: ({ pageParam }) => fetchFeedPage(category, pageParam),
     initialPageParam: null as string | null,
     getNextPageParam: (last) => last.nextCursor,
@@ -116,8 +128,8 @@ export async function fetchAudioUrl(eventId: string) {
 // Fetched only while the sheet is open; the cache keeps it for the closing animation.
 export function useTimeline(storyId: string, enabled: boolean) {
   return useQuery({
-    queryKey: ["timeline", storyId],
-    queryFn: () => get(`/v1/stories/${storyId}/timeline`, timelineSchema),
+    queryKey: ["timeline", storyId, getLang()],
+    queryFn: () => get(`/v1/stories/${storyId}/timeline?lang=${getLang()}`, timelineSchema),
     enabled,
   });
 }
@@ -125,15 +137,15 @@ export function useTimeline(storyId: string, enabled: boolean) {
 // null when the Story has no summary as of this Event (its first Event, or one not summarised yet).
 export function useSummary(storyId: string, asOf: string, enabled: boolean) {
   return useQuery({
-    queryKey: ["summary", storyId, asOf],
-    queryFn: () => getOrNull(`/v1/stories/${storyId}/summary?asOf=${asOf}`, summarySchema),
+    queryKey: ["summary", storyId, asOf, getLang()],
+    queryFn: () => getOrNull(`/v1/stories/${storyId}/summary?asOf=${asOf}&lang=${getLang()}`, summarySchema),
     enabled,
   });
 }
 
 // null when the Event is gone (hidden or never published). A merged Event redirects to its survivor.
-export function useEvent(id: string) {
-  return useQuery({ queryKey: ["event", id], queryFn: () => getOrNull(`/v1/events/${id}`, cardPayloadSchema) });
+export function useEvent(id: string, lang: Lang = getLang(), enabled = true) {
+  return useQuery({ queryKey: ["event", id, lang], queryFn: () => getOrNull(`/v1/events/${id}?lang=${lang}`, cardPayloadSchema), enabled });
 }
 
 // The onboarding tour: one card of a developing Story with its timeline and story-so-far. Fetching it also fills
@@ -144,16 +156,17 @@ const TOUR_STALE_MS = 10 * 60_000;
 const TOUR_IMAGE_WAIT_MS = 1500;
 
 function tourQuery(client: QueryClient) {
+  const lang = getLang();
   return {
-    queryKey: ["tour"],
+    queryKey: ["tour", lang],
     staleTime: TOUR_STALE_MS,
     queryFn: async (): Promise<Tour | null> => {
-      const tour = await getOrNull("/v1/tour", tourSchema);
+      const tour = await getOrNull(`/v1/tour?lang=${lang}`, tourSchema);
       if (!tour) return null;
       const { card, timeline, summary } = tour;
       if (card.story) {
-        client.setQueryData(["timeline", card.story.id], timeline);
-        client.setQueryData(["summary", card.story.id, card.id], summary);
+        client.setQueryData(["timeline", card.story.id, lang], timeline);
+        client.setQueryData(["summary", card.story.id, card.id, lang], summary);
       }
       if (card.imageUrl) {
         const wait = new Promise((resolve) => setTimeout(resolve, TOUR_IMAGE_WAIT_MS));
@@ -182,15 +195,15 @@ export function useTourData() {
 }
 
 export function useExplore() {
-  return useQuery({ queryKey: ["explore"], queryFn: () => get("/v1/explore", exploreSchema) });
+  return useQuery({ queryKey: ["explore", getLang()], queryFn: () => get(`/v1/explore?lang=${getLang()}`, exploreSchema) });
 }
 
 // q is already debounced by the caller. The previous results stay on screen while the next ones load.
 export function useSearch(q: string) {
   const query = q.trim();
   return useQuery({
-    queryKey: ["search", query.toLowerCase()],
-    queryFn: () => get(`/v1/search?${new URLSearchParams({ q: query })}`, searchResultSchema),
+    queryKey: ["search", query.toLowerCase(), getLang()],
+    queryFn: () => get(`/v1/search?${new URLSearchParams({ q: query, lang: getLang() })}`, searchResultSchema),
     enabled: query.length >= SEARCH_QUERY_MIN,
     placeholderData: keepPreviousData,
   });

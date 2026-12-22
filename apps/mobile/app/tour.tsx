@@ -1,5 +1,5 @@
 import { createRef, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { StyleSheet, Text, View, type HostInstance, type LayoutChangeEvent } from "react-native";
+import { StyleSheet, View, type HostInstance, type LayoutChangeEvent } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { router } from "expo-router";
 import { useAppConfig, useTourData } from "../src/api/client";
@@ -12,6 +12,8 @@ import { showToast } from "../src/toast";
 import { markTourDone, TourContext, type TourHooks } from "../src/tour";
 import { fonts, metrics } from "../src/theme/tokens";
 import { usePalette } from "../src/theme/useTheme";
+import { t } from "../src/lib/i18n";
+import { Text } from "../src/components/Text";
 
 // After saving, the bookmark's pop plays out before the tour moves on.
 const SAVE_SETTLE_MS = 450;
@@ -63,7 +65,7 @@ export default function TourScreen() {
   const unavailable = !tour.isPending && !card;
   useEffect(() => {
     if (!unavailable) return;
-    showToast({ message: "The tour isn't available right now" });
+    showToast({ message: t("The tour isn't available right now") });
     router.back();
   }, [unavailable]);
 
@@ -79,9 +81,9 @@ export default function TourScreen() {
     <View style={[styles.screen, { paddingTop: insets.top, paddingBottom: insets.bottom + metrics.navGap, backgroundColor: palette.feedCanvas }]}>
       <View style={styles.header}>
         <Text style={[styles.title, { color: palette.ink }]} accessibilityRole="header">
-          Quick tour
+          {t("Quick tour")}
         </Text>
-        <GlassPill palette={palette} label="Skip" accessibilityLabel="Skip the tour" onPress={close} />
+        <GlassPill palette={palette} label={t("Skip")} accessibilityLabel={t("Skip the tour")} onPress={close} />
       </View>
       <View style={styles.body} onLayout={onLayout}>
         {!size ? null : !card ? (

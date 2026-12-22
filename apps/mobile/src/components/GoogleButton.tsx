@@ -1,7 +1,8 @@
-import { ActivityIndicator, Platform, Pressable, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Platform, Pressable, StyleSheet, View } from "react-native";
 import Animated, { useAnimatedStyle, useSharedValue, withSpring } from "react-native-reanimated";
 import { COPY } from "../auth/copy";
 import { GoogleMark } from "./icons";
+import { Text } from "./Text";
 
 type Props = { dark: boolean; busy: boolean; onPress: () => void };
 

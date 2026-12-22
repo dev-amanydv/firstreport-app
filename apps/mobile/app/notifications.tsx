@@ -1,5 +1,6 @@
+import type { Words } from "../src/lib/i18n";
 import { Fragment, useState, type ComponentProps, type ReactNode } from "react";
-import { Linking, Pressable, ScrollView, StyleSheet, Switch, Text, View } from "react-native";
+import { Linking, Pressable, ScrollView, StyleSheet, Switch, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { router } from "expo-router";
 import { BREAKING_DAILY_MAX, BREAKING_MIN_OUTLETS, QUIZ_QUESTIONS } from "@fr/shared";
@@ -9,16 +10,18 @@ import type { NotifyPrefs } from "../src/lib/notifications";
 import { requestPermission, setPref, useNotifications } from "../src/notifications";
 import { fonts, metrics, type Palette, sans } from "../src/theme/tokens";
 import { usePalette } from "../src/theme/useTheme";
+import { t } from "../src/lib/i18n";
+import { Text } from "../src/components/Text";
 
 type Kind = keyof NotifyPrefs;
 type IconComponent = (props: { color: string; size?: number }) => ReactNode;
 
-const KINDS: { key: Kind; icon: IconComponent; title: string; promise: string; preview: Omit<ComponentProps<typeof NotifyPreview>, "palette"> }[] = [
+const KINDS: { key: Kind; icon: IconComponent; title: Words; promise: Words; preview: Omit<ComponentProps<typeof NotifyPreview>, "palette"> }[] = [
   {
     key: "breaking",
     icon: BoltIcon,
     title: "Breaking news",
-    promise: `Up to ${BREAKING_DAILY_MAX} a day · never 10 pm–7 am`,
+    promise: "Up to {n} a day · never 10 pm–7 am",
     preview: {
       kicker: { breaking: true, when: "now" },
       title: "Kesarganj bridge collapses during evening rush",
@@ -55,7 +58,7 @@ export default function NotificationsScreen() {
       <Pressable
         onPress={() => router.back()}
         accessibilityRole="button"
-        accessibilityLabel="Back"
+        accessibilityLabel={t("Back")}
         hitSlop={8}
         style={({ pressed }) => [styles.back, pressed && { opacity: 0.5 }]}
       >
@@ -63,13 +66,13 @@ export default function NotificationsScreen() {
       </Pressable>
       <ScrollView contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + 32 }]}>
         <Text style={[styles.title, { color: palette.ink }]} accessibilityRole="header">
-          Notifications
+          {t("Notifications")}
         </Text>
 
         <Status palette={palette} />
 
         <Text style={[styles.sectionLabel, { color: palette.muted }]} accessibilityRole="header">
-          SEND ME
+          {t("SEND ME")}
         </Text>
         <View style={[styles.group, { backgroundColor: palette.card }]}>
           {KINDS.map((kind, i) => (
@@ -78,21 +81,21 @@ export default function NotificationsScreen() {
               <Pressable
                 onPress={() => setOpen(open === kind.key ? null : kind.key)}
                 accessibilityRole="button"
-                accessibilityHint={open === kind.key ? "Hides the preview" : "Shows what it looks like"}
+                accessibilityHint={open === kind.key ? t("Hides the preview") : t("Shows what it looks like")}
                 style={styles.row}
               >
                 <View style={[styles.icon, { backgroundColor: kind.key === "breaking" ? accentWash(palette) : palette.segment }, !allowed && styles.dim]}>
                   <kind.icon color={kind.key === "breaking" ? palette.accent : palette.ink} size={18} />
                 </View>
                 <View style={[styles.rowText, !allowed && styles.dim]}>
-                  <Text style={[styles.rowTitle, { color: palette.ink }]}>{kind.title}</Text>
-                  <Text style={[styles.rowPromise, { color: palette.muted }]}>{kind.promise}</Text>
+                  <Text style={[styles.rowTitle, { color: palette.ink }]}>{t(kind.title)}</Text>
+                  <Text style={[styles.rowPromise, { color: palette.muted }]}>{t(kind.promise, { n: BREAKING_DAILY_MAX })}</Text>
                 </View>
                 <Switch
                   value={prefs[kind.key]}
                   onValueChange={(value) => setPref(kind.key, value)}
                   disabled={!allowed}
-                  accessibilityLabel={kind.title}
+                  accessibilityLabel={t(kind.title)}
                   trackColor={{ false: palette.hairline, true: palette.ink }}
                   thumbColor="#FFFFFF"
                   ios_backgroundColor={palette.hairline}
@@ -106,23 +109,23 @@ export default function NotificationsScreen() {
             </Fragment>
           ))}
           <View style={[styles.divider, { backgroundColor: palette.hairline }]} />
-          <View style={styles.row} accessible accessibilityLabel="Followed stories, coming soon">
+          <View style={styles.row} accessible accessibilityLabel={t("{label}, coming soon", { label: t("Followed stories") })}>
             <View style={[styles.icon, styles.dim, { backgroundColor: palette.segment }]}>
               <BookmarkIcon color={palette.ink} size={17} />
             </View>
             <View style={[styles.rowText, styles.dim]}>
-              <Text style={[styles.rowTitle, { color: palette.ink }]}>Followed stories</Text>
-              <Text style={[styles.rowPromise, { color: palette.muted }]}>New developments in stories you follow</Text>
+              <Text style={[styles.rowTitle, { color: palette.ink }]}>{t("Followed stories")}</Text>
+              <Text style={[styles.rowPromise, { color: palette.muted }]}>{t("New developments in stories you follow")}</Text>
             </View>
             <View style={[styles.soon, { backgroundColor: palette.hairline }]}>
-              <Text style={[styles.soonText, { color: palette.muted }]}>Soon</Text>
+              <Text style={[styles.soonText, { color: palette.muted }]}>{t("Soon")}</Text>
             </View>
           </View>
         </View>
         <Text style={[styles.fine, { color: palette.muted }]}>
           {permission === "blocked"
-            ? "Your choices are kept, and apply again as soon as notifications are allowed."
-            : `Breaking alerts go out when ${BREAKING_MIN_OUTLETS} or more outlets report the same thing within an hour. Tap a row to see what it looks like.`}
+            ? t("Your choices are kept, and apply again as soon as notifications are allowed.")
+            : t("Breaking alerts go out when {n} or more outlets report the same thing within an hour. Tap a row to see what it looks like.", { n: BREAKING_MIN_OUTLETS })}
         </Text>
       </ScrollView>
     </View>
@@ -138,12 +141,12 @@ function Status({ palette }: { palette: Palette }) {
   const on = permission === "granted" && anyOn;
   const [title, body] =
     permission === "blocked"
-      ? ["Blocked in phone settings", "Your phone isn't letting FirstReport send notifications."]
+      ? [t("Blocked in phone settings"), t("Your phone isn't letting FirstReport send notifications.")]
       : permission === "undetermined"
-        ? ["Notifications are off", "Turn them on for breaking news and your daily quiz."]
+        ? [t("Notifications are off"), t("Turn them on for breaking news and your daily quiz.")]
         : anyOn
-          ? ["Notifications are on", "We'll only send what you pick below."]
-          : ["Everything is off", "Pick what you'd like below."];
+          ? [t("Notifications are on"), t("We'll only send what you pick below.")]
+          : [t("Everything is off"), t("Pick what you'd like below.")];
 
   return (
     <View style={[styles.status, { backgroundColor: palette.card }]} accessible={permission === "granted"} accessibilityLabel={`${title}. ${body}`}>
@@ -158,9 +161,9 @@ function Status({ palette }: { palette: Palette }) {
         </View>
       </View>
       {permission === "blocked" ? (
-        <StatusButton palette={palette} label="Open phone settings" onPress={() => void Linking.openSettings()} />
+        <StatusButton palette={palette} label={t("Open phone settings")} onPress={() => void Linking.openSettings()} />
       ) : permission === "undetermined" ? (
-        <StatusButton palette={palette} label="Turn on notifications" onPress={() => void requestPermission()} />
+        <StatusButton palette={palette} label={t("Turn on notifications")} onPress={() => void requestPermission()} />
       ) : null}
     </View>
   );

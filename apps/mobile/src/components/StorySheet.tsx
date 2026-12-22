@@ -1,10 +1,13 @@
+import type { Words } from "../lib/i18n";
 import { useEffect, useRef, useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
 import { useSummary, useTimeline } from "../api/client";
 import { storyDate, timelineStamp } from "../lib/time";
 import { fonts, type Palette, sans } from "../theme/tokens";
 import { Sheet, SheetMessage } from "./Sheet";
 import { Bone, Shimmer } from "./Skeleton";
+import { t } from "../lib/i18n";
+import { Text } from "./Text";
 
 export type StoryTab = "timeline" | "summary";
 
@@ -24,7 +27,7 @@ type Props = {
   onOpen: (eventId: string) => void;
 };
 
-const TABS: { id: StoryTab; label: string }[] = [
+const TABS: { id: StoryTab; label: Words }[] = [
   { id: "timeline", label: "Timeline" },
   { id: "summary", label: "Story so far" },
 ];
@@ -56,7 +59,7 @@ export function StorySheet({ palette, tab, onTabChange, story, title, eventId, e
       palette={palette}
       visible={visible}
       title={title}
-      subtitle={shown === "timeline" ? `${story.eventCount} updates` : `As of ${storyDate(eventAt)}`}
+      subtitle={shown === "timeline" ? t("{n} updates", { n: story.eventCount }) : t("As of {date}", { date: storyDate(eventAt) })}
       top={<Segmented palette={palette} value={shown} onChange={onTabChange} />}
       onClose={close}
     >
@@ -64,7 +67,7 @@ export function StorySheet({ palette, tab, onTabChange, story, title, eventId, e
         timeline.isPending ? (
           <TimelineSkeleton palette={palette} />
         ) : timeline.isError ? (
-          <SheetMessage palette={palette} text="Couldn't load the timeline." action={{ label: "Try again", onPress: () => void timeline.refetch() }} />
+          <SheetMessage palette={palette} text={t("Couldn't load the timeline.")} action={{ label: t("Try again"), onPress: () => void timeline.refetch() }} />
         ) : (
           <View style={styles.list}>
             {timeline.data.items.map((item, i, items) => (
@@ -82,16 +85,16 @@ export function StorySheet({ palette, tab, onTabChange, story, title, eventId, e
           </View>
         )
       ) : summary.isPending ? (
-        <Shimmer palette={palette} label="Loading the story so far">
+        <Shimmer palette={palette} label={t("Loading the story so far")}>
           {[100, 97, 100, 92, 100, 95, 54].map((w, i) => (
             <Bone key={i} height={16} width={`${w}%`} style={{ marginTop: i === 0 ? 6 : 12 }} />
           ))}
         </Shimmer>
       ) : summary.isError ? (
-        <SheetMessage palette={palette} text="Couldn't load the story so far." action={{ label: "Try again", onPress: () => void summary.refetch() }} />
+        <SheetMessage palette={palette} text={t("Couldn't load the story so far.")} action={{ label: t("Try again"), onPress: () => void summary.refetch() }} />
       ) : !summary.data ? (
         // The first Event of a Story has no summary, and a new one can lag a tick behind.
-        <SheetMessage palette={palette} text="There's no summary for this point in the story yet. The timeline lists every update." />
+        <SheetMessage palette={palette} text={t("There's no summary for this point in the story yet. The timeline lists every update.")} />
       ) : (
         <View style={styles.summary}>
           {summary.data.summary
@@ -121,7 +124,7 @@ function Segmented({ palette, value, onChange }: { palette: Palette; value: Stor
             accessibilityState={{ selected }}
             style={[styles.segment, selected && [styles.segmentOn, { backgroundColor: palette.segmentOn }]]}
           >
-            <Text style={[styles.segmentLabel, selected ? { ...sans.semibold, color: palette.ink } : { color: palette.muted }]}>{label}</Text>
+            <Text style={[styles.segmentLabel, selected ? { ...sans.semibold, color: palette.ink } : { color: palette.muted }]}>{t(label)}</Text>
           </Pressable>
         );
       })}
@@ -142,7 +145,7 @@ function TimelineRow({ palette, at, headline, current, first, last, onPress }: R
       disabled={current}
       onPress={onPress}
       accessibilityRole="button"
-      accessibilityLabel={`${stamp.day}, ${stamp.time}. ${headline}${current ? ". You're reading this" : ""}`}
+      accessibilityLabel={`${stamp.day}, ${stamp.time}. ${headline}${current ? `. ${t("You're reading this")}` : ""}`}
       accessibilityState={{ selected: current }}
       style={({ pressed }) => [styles.row, pressed && { opacity: 0.5 }]}
     >
@@ -162,7 +165,7 @@ function TimelineRow({ palette, at, headline, current, first, last, onPress }: R
         />
       </View>
       <View style={styles.rowText}>
-        {current ? <Text style={[styles.here, { color: palette.accent }]}>You're reading</Text> : null}
+        {current ? <Text style={[styles.here, { color: palette.accent }]}>{t("You're reading")}</Text> : null}
         <Text style={[styles.headline, current ? { ...sans.medium, color: palette.ink } : { color: palette.body }]}>{headline}</Text>
       </View>
     </Pressable>
@@ -172,7 +175,7 @@ function TimelineRow({ palette, at, headline, current, first, last, onPress }: R
 // Rows in the timeline's own layout, so nothing jumps when it loads. Also used by the Story screen.
 export function TimelineSkeleton({ palette, rows = 4 }: { palette: Palette; rows?: number }) {
   return (
-    <Shimmer palette={palette} label="Loading the timeline">
+    <Shimmer palette={palette} label={t("Loading the timeline")}>
       {Array.from({ length: rows }, (_, i) => (
         <View key={i} style={styles.row}>
           <View style={[styles.stamp, { alignItems: "flex-end" }]}>

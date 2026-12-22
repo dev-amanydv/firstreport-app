@@ -1,3 +1,4 @@
+import { t, type Words } from "../lib/i18n";
 import { Animated, Pressable, StyleSheet } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type { MaterialTopTabBarProps } from "expo-router/js-top-tabs";
@@ -6,7 +7,7 @@ import { usePalette } from "../theme/useTheme";
 import { CompassIcon, HomeIcon, PersonIcon } from "./icons";
 
 // Icon-only; each tab still has a spoken label.
-const LABELS: Record<string, string> = { explore: "Explore", index: "Today", account: "You" };
+const LABELS: Record<string, Words> = { explore: "Explore", index: "Today", account: "You" };
 // Reads the theme itself: the navigator does not re-render its tab bar when the theme changes.
 export function BottomNav({ state, emitter, navigateToTab, descriptors, position }: MaterialTopTabBarProps) {
   const insets = useSafeAreaInsets();
@@ -36,7 +37,7 @@ export function BottomNav({ state, emitter, navigateToTab, descriptors, position
             onPress={onPress}
             accessibilityRole="tab"
             accessibilityState={{ selected: focused }}
-            accessibilityLabel={LABELS[route.name] ?? descriptors[route.key]?.options.title ?? route.name}
+            accessibilityLabel={LABELS[route.name] ? t(LABELS[route.name]!) : (descriptors[route.key]?.options.title ?? route.name)}
             style={styles.item}
           >
             {route.name === "index" ? (

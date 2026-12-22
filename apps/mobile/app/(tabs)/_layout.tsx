@@ -3,6 +3,7 @@ import { BottomNav } from "../../src/components/BottomNav";
 import { useKeyboardVisible } from "../../src/keyboard";
 import { useAnyOverlayOpen } from "../../src/overlays";
 import { usePalette } from "../../src/theme/useTheme";
+import { t } from "../../src/lib/i18n";
 
 // Home is the first screen, though it sits in the middle of the bar.
 // Back from Explore or You returns to it.
@@ -27,9 +28,9 @@ export default function TabsLayout() {
         sceneStyle: { backgroundColor: palette.canvas },
       }}
     >
-      <TopTabs.Screen name="explore" options={{ title: "Explore" }} />
-      <TopTabs.Screen name="index" options={{ title: "Home" }} />
-      <TopTabs.Screen name="account" options={{ title: "Account" }} />
+      <TopTabs.Screen name="explore" options={{ title: t("Explore") }} />
+      <TopTabs.Screen name="index" options={{ title: t("Home") }} />
+      <TopTabs.Screen name="account" options={{ title: t("Account") }} />
     </TopTabs>
   );
 }

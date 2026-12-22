@@ -1,12 +1,14 @@
-import { StyleSheet, Pressable, Text, View, useWindowDimensions } from "react-native";
+import { t, type Words } from "../lib/i18n";
+import { StyleSheet, Pressable, View, useWindowDimensions } from "react-native";
 import * as Haptics from "expo-haptics";
 import type { AppearanceChoice } from "../lib/appearance";
 import { type Palette, sans } from "../theme/tokens";
 import { CheckIcon } from "./icons";
+import { Text } from "./Text";
 
 type Props = { palette: Palette; value: AppearanceChoice; onChange: (choice: AppearanceChoice) => void };
 
-const OPTIONS: { choice: AppearanceChoice; label: string }[] = [
+const OPTIONS: { choice: AppearanceChoice; label: Words }[] = [
   { choice: "light", label: "Light" },
   { choice: "dark", label: "Dark" },
   { choice: "system", label: "System" },
@@ -41,7 +43,7 @@ export function AppearancePicker({ palette, value, onChange }: Props) {
               onChange(choice);
             }}
             accessibilityRole="radio"
-            accessibilityLabel={label}
+            accessibilityLabel={t(label)}
             accessibilityState={{ checked: selected }}
             style={({ pressed }) => [styles.option, pressed && { opacity: 0.7 }]}
           >
@@ -60,7 +62,7 @@ export function AppearancePicker({ palette, value, onChange }: Props) {
                 <MiniScreen width={tile} colours={SCREENS[choice]} />
               )}
             </View>
-            <Text style={[styles.label, { color: palette.ink }]}>{label}</Text>
+            <Text style={[styles.label, { color: palette.ink }]}>{t(label)}</Text>
             <View
               style={[
                 styles.radio,

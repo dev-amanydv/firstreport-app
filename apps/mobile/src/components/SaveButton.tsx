@@ -8,6 +8,7 @@ import { showToast } from "../toast";
 import { useTour } from "../tour";
 import type { Palette } from "../theme/tokens";
 import { BookmarkIcon } from "./icons";
+import { t } from "../lib/i18n";
 
 const ICON = 26;
 // A 44 pt target around the icon, without making the byline row taller.
@@ -26,10 +27,10 @@ export function SaveButton({ palette, card }: { palette: Palette; card: CardPayl
     if (nowSaved) {
       scale.value = withSequence(withTiming(1.25, { duration: 90 }), withSpring(1, { damping: 9, stiffness: 260 }));
       void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-      showToast({ message: "Saved to your stories", icon: "saved", action: { label: "View", onPress: () => router.push("/saved") } });
+      showToast({ message: t("Saved to your stories"), icon: "saved", action: { label: t("View"), onPress: () => router.push("/saved") } });
     } else {
       void Haptics.selectionAsync();
-      showToast({ message: "Removed from saved", icon: "removed", action: { label: "Undo", onPress: () => void toggleSaved(card) } });
+      showToast({ message: t("Removed from saved"), icon: "removed", action: { label: t("Undo"), onPress: () => void toggleSaved(card) } });
     }
   };
 
@@ -39,7 +40,7 @@ export function SaveButton({ palette, card }: { palette: Palette; card: CardPayl
       onPress={onPress}
       hitSlop={SLOP}
       accessibilityRole="button"
-      accessibilityLabel={saved ? "Remove from saved stories" : "Save story"}
+      accessibilityLabel={saved ? t("Remove from saved stories") : t("Save story")}
       accessibilityState={{ selected: saved }}
       style={({ pressed }) => [styles.button, pressed && { opacity: 0.6 }]}
     >

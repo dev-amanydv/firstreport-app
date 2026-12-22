@@ -1,3 +1,4 @@
+import { t } from "./i18n";
 import {
   pushDataSchema,
   PUSH_ASK_AFTER_CARDS,
@@ -132,10 +133,10 @@ export function parseAsk(raw: string | null): AskState {
 
 // The Account row's value.
 export function prefsSummary(prefs: NotifyPrefs, permission: PermissionState) {
-  if (permission === "blocked") return "Blocked";
-  if (permission !== "granted") return "Off";
-  const on = [prefs.breaking && "Breaking", prefs.quiz && "quiz", prefs.streak && "streak"].filter(Boolean) as string[];
-  if (!on.length) return "Off";
+  if (permission === "blocked") return t("Blocked");
+  if (permission !== "granted") return t("Off");
+  const on = [prefs.breaking && t("Breaking"), prefs.quiz && t("quiz"), prefs.streak && t("streak")].filter(Boolean) as string[];
+  if (!on.length) return t("Off");
   const text = on.join(", ");
   return text.charAt(0).toUpperCase() + text.slice(1);
 }
