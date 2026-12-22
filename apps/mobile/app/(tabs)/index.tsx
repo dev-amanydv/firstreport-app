@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { router, useIsFocused } from "expo-router";
-import { tourAtLaunch, useFeed } from "../../src/api/client";
+import { tourAtLaunch, useAppConfig, useFeed } from "../../src/api/client";
 import { CategoryStrip, type FeedCategory } from "../../src/components/CategoryStrip";
 import { Feed } from "../../src/components/Feed";
 import { useAnyOverlayOpen } from "../../src/overlays";
@@ -16,6 +16,7 @@ const TOUR_DELAY_MS = 600;
 export default function Home() {
   const palette = usePalette();
   const insets = useSafeAreaInsets();
+  const canListen = !!useAppConfig().data?.tts;
   const [category, setCategory] = useState<FeedCategory | null>(null);
   // Bumped by a tap on the FirstReport name: Top stories, from the newest card.
   const [toNewest, setToNewest] = useState(0);
@@ -53,7 +54,13 @@ export default function Home() {
 
   return (
     <View style={{ flex: 1, paddingTop: insets.top, paddingBottom: metrics.navGap, backgroundColor: palette.feedCanvas }}>
-      <CategoryStrip palette={palette} value={category} onChange={setCategory} onHome={goToNewest} />
+      <CategoryStrip
+        palette={palette}
+        value={category}
+        onChange={setCategory}
+        onHome={goToNewest}
+        onListen={canListen ? () => router.push({ pathname: "/drive", params: category ? { category } : {} }) : undefined}
+      />
       <Feed palette={palette} category={category} toNewest={toNewest} />
     </View>
   );

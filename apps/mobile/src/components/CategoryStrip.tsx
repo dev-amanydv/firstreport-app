@@ -6,6 +6,7 @@ import { ScrollView } from "react-native-gesture-handler";
 import { CATEGORY_SHORT_LABELS } from "@fr/shared";
 import { dark, metrics, type Palette, sans } from "../theme/tokens";
 import { t } from "../lib/i18n";
+import { HeadphonesIcon } from "./icons";
 import { Text } from "./Text";
 
 // The categories a reader can pick; null is "Top stories", every category together.
@@ -25,9 +26,11 @@ type Props = {
   value: FeedCategory | null;
   onChange: (category: FeedCategory | null) => void;
   onHome: () => void;
+  // Opens driving mode; left out while the server has no voice.
+  onListen?: () => void;
 };
 
-export function CategoryStrip({ palette, value, onChange, onHome }: Props) {
+export function CategoryStrip({ palette, value, onChange, onHome, onListen }: Props) {
   const scroll = useRef<ScrollViewInstance>(null);
   const offsets = useRef(new Map<FeedCategory | null, number>());
 
@@ -81,7 +84,23 @@ export function CategoryStrip({ palette, value, onChange, onHome }: Props) {
           pointerEvents="none"
           style={[styles.fade, { backgroundImage: `linear-gradient(to right, ${palette.feedCanvas}, ${palette.feedCanvas}00)` }]}
         />
+        {onListen ? (
+          <View
+            pointerEvents="none"
+            style={[styles.fadeEnd, { backgroundImage: `linear-gradient(to left, ${palette.feedCanvas}, ${palette.feedCanvas}00)` }]}
+          />
+        ) : null}
       </View>
+      {onListen ? (
+        <Pressable
+          onPress={onListen}
+          accessibilityRole="button"
+          accessibilityLabel={t("Driving mode, hear the headlines")}
+          style={({ pressed }) => [styles.listen, pressed && { opacity: 0.5 }]}
+        >
+          <HeadphonesIcon color={palette.ink} size={24} />
+        </Pressable>
+      ) : null}
     </View>
   );
 }
@@ -94,6 +113,8 @@ const styles = StyleSheet.create({
   divider: { position: "absolute", right: 0, top: 14, width: 1, height: 16 },
   scroller: { flex: 1 },
   fade: { position: "absolute", left: 0, top: 0, bottom: 0, width: 14 },
+  fadeEnd: { position: "absolute", right: 0, top: 0, bottom: 0, width: 28 },
+  listen: { width: 52, height: metrics.stripHeight, alignItems: "center", justifyContent: "center" },
   content: { paddingLeft: 14, paddingRight: 20, gap: 22 },
   tab: { height: metrics.stripHeight, justifyContent: "center" },
   label: { ...sans.regular, fontSize: 15, letterSpacing: -0.1, includeFontPadding: false },

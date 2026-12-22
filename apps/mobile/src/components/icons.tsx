@@ -154,6 +154,59 @@ export function PauseIcon({ color, size = 22 }: IconProps) {
   );
 }
 
+// Driving mode: its button on the home screen, and the player's controls.
+export function HeadphonesIcon({ color, size = 24 }: IconProps) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" {...stroke(color)}>
+      <Path d="M4 15v-2.5a8 8 0 0 1 16 0V15" />
+      <Path d="M4 14.5h2.2c.7 0 1.3.6 1.3 1.3v2.9c0 .7-.6 1.3-1.3 1.3h-.7A1.5 1.5 0 0 1 4 18.5z" />
+      <Path d="M20 14.5h-2.2c-.7 0-1.3.6-1.3 1.3v2.9c0 .7.6 1.3 1.3 1.3h.7a1.5 1.5 0 0 0 1.5-1.5z" />
+    </Svg>
+  );
+}
+
+export function PlayIcon({ color, size = 24 }: IconProps) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" {...stroke(color)} fill={color}>
+      <Path d="M8 5.5v13l10.5-6.5z" />
+    </Svg>
+  );
+}
+
+export function NextTrackIcon({ color, size = 24 }: IconProps) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" {...stroke(color)}>
+      <Path d="M6 6v12l8.5-6z" fill={color} />
+      <Line x1="18" x2="18" y1="6" y2="18" strokeWidth={2.6} />
+    </Svg>
+  );
+}
+
+export function PreviousTrackIcon({ color, size = 24 }: IconProps) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" {...stroke(color)}>
+      <Path d="M18 6v12l-8.5-6z" fill={color} />
+      <Line x1="6" x2="6" y1="6" y2="18" strokeWidth={2.6} />
+    </Svg>
+  );
+}
+
+export function MoreTextIcon({ color, size = 24 }: IconProps) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" {...stroke(color)}>
+      <Path d="M5 6h14M5 11h14M5 16h8" />
+    </Svg>
+  );
+}
+
+export function AgainIcon({ color, size = 24 }: IconProps) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" {...stroke(color)}>
+      <Path d="M4.5 12a7.5 7.5 0 1 0 2.3-5.4M4.5 4v3.5H8" />
+    </Svg>
+  );
+}
+
 export function BellIcon({ color, size = 22 }: IconProps) {
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24" {...stroke(color)}>
