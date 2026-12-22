@@ -3,14 +3,14 @@ import { AppState, Pressable, StyleSheet, Text, View, type LayoutChangeEvent } f
 import PagerView from "react-native-pager-view";
 import { Image } from "expo-image";
 import { useIsFocused } from "expo-router";
-import { useQueryClient } from "@tanstack/react-query";
-import { AD_VIEW_MIN_MS, CATEGORY_SHORT_LABELS, type AdPayload } from "@fr/shared";
+import { type InfiniteData, useQueryClient } from "@tanstack/react-query";
+import { AD_VIEW_MIN_MS, CATEGORY_SHORT_LABELS, type AdPayload, type Feed as FeedPage } from "@fr/shared";
 import { getAdHistory, loadAdHistory, recordAdView } from "../ads";
-import { useAds, useAppConfig, useFeed } from "../api/client";
+import { fetchFeedPage, useAds, useAppConfig, useFeed } from "../api/client";
 import { useSession } from "../auth/session";
 import { markCardSeen } from "../authPrompt";
 import { adBudget, adsAllowedToday, feedPages, nextAdSlots, shownToday, type AdSlot } from "../lib/ads";
-import { finishPosition, imageHeight, isRendered, progress, RENDER_AHEAD } from "../lib/layout";
+import { finishPosition, imageHeight, isRendered, RENDER_AHEAD } from "../lib/layout";
 import { softAskDue } from "../lib/notifications";
 import { getNotifyState, markAsked } from "../notifications";
 import { useAnyOverlayOpen } from "../overlays";
@@ -31,9 +31,10 @@ const STALE_AFTER_MS = 10 * 60_000;
 const PROMPT_SETTLE_MS = 450;
 const NO_SLOTS: AdSlot[] = [];
 
-type Props = { palette: Palette; category: FeedCategory | null };
+// toNewest goes up each time the reader taps the FirstReport name.
+type Props = { palette: Palette; category: FeedCategory | null; toNewest: number };
 
-export function Feed({ palette, category }: Props) {
+export function Feed({ palette, category, toNewest }: Props) {
   const [size, setSize] = useState<{ width: number; height: number } | null>(null);
   const [index, setIndex] = useState(0);
   const [generation, setGeneration] = useState(0);
@@ -77,6 +78,34 @@ export function Feed({ palette, category }: Props) {
     return () => subscription.remove();
   }, [queryClient]);
 
+  // Back to the first card at once, then the newest stories if they arrive before the reader swipes on. The
+  // loaded cards stay until then, so a tap while offline never empties the feed. It is the same visit, so the
+  // ad and prompt limits carry on.
+  const position = useRef(0);
+  useEffect(() => {
+    if (!toNewest) return;
+    const queryKey = ["feed", "top"];
+    let live = true;
+    const toTop = () => {
+      position.current = 0;
+      setIndex(0);
+      setGeneration((n) => n + 1);
+    };
+    toTop();
+    fetchFeedPage(null, null)
+      .then((page) => {
+        const loaded = queryClient.getQueryData<InfiniteData<FeedPage, string | null>>(queryKey);
+        const fresh = page.items[0] && page.items[0].id !== loaded?.pages[0]?.items[0]?.id;
+        if (!live || !loaded || !fresh || position.current !== 0) return;
+        queryClient.setQueryData(queryKey, { pages: [page], pageParams: [null] });
+        toTop();
+      })
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, [toNewest, queryClient]);
+
   const onLayout = (event: LayoutChangeEvent) => {
     const { width, height } = event.nativeEvent.layout;
     setSize((old) => (old?.width === width && old.height === height ? old : { width, height }));
@@ -106,7 +135,6 @@ export function Feed({ palette, category }: Props) {
   const pages = useMemo(() => feedPages(cardIds, finishAt, slots), [cardIds, finishAt, slots]);
   const pageCount = pages.length;
   const currentPage = pages[Math.min(index, pageCount - 1)];
-  const onFinish = currentPage?.kind === "finish";
   const onAd = currentPage?.kind === "ad";
   const cardIndex = currentPage?.card ?? 0;
   const currentId = currentPage?.kind === "card" ? items[cardIndex]?.id : undefined;
@@ -210,9 +238,10 @@ export function Feed({ palette, category }: Props) {
 
   // Nothing here may hold up the pager while it settles: the re-render is a transition,
   // and the next page is requested after the frame.
-  const onPageSelected = (position: number) => {
-    startTransition(() => setIndex(position));
-    if (position >= pageCount - PREFETCH_FROM_END && feed.hasNextPage && !feed.isFetchingNextPage) {
+  const onPageSelected = (page: number) => {
+    position.current = page;
+    startTransition(() => setIndex(page));
+    if (page >= pageCount - PREFETCH_FROM_END && feed.hasNextPage && !feed.isFetchingNextPage) {
       requestAnimationFrame(() => void feed.fetchNextPage());
     }
   };
@@ -243,7 +272,7 @@ export function Feed({ palette, category }: Props) {
             return (
               <View key={entry.key} style={styles.page}>
                 {mounted ? (
-                  <FinishCard palette={palette} category={category} total={Math.min(windowTotal, items.length)} more={feed.hasNextPage || entry.card + 1 < items.length} />
+                  <FinishCard palette={palette} category={category} total={Math.min(windowTotal, items.length)} more={feed.hasNextPage || entry.card + 1 < items.length} active={page === index} />
                 ) : null}
               </View>
             );
@@ -281,21 +310,8 @@ export function Feed({ palette, category }: Props) {
     // Frozen when the sheet opens, so it does not change under the reader.
   }, [askOpen]);
 
-  // One reading-progress hairline for the whole feed, under the category tabs: position among the
-  // category's cards from the past day (windowTotal). Full on the "all caught up" page.
-  const showProgress = items.length > 0 && !feed.isPending;
-  const fraction = onFinish ? 1 : progress(cardIndex, windowTotal);
-
   return (
     <View style={styles.feed}>
-      <View
-        style={styles.progress}
-        accessible={showProgress}
-        accessibilityRole={showProgress ? "progressbar" : undefined}
-        accessibilityLabel={showProgress ? `Story ${cardIndex + 1} of ${Math.max(windowTotal, cardIndex + 1)}` : undefined}
-      >
-        {showProgress ? <View style={[styles.progressFill, { width: `${fraction * 100}%`, backgroundColor: palette.accent }]} /> : null}
-      </View>
       <View style={styles.pager} onLayout={onLayout}>
         {content}
       </View>
@@ -354,8 +370,6 @@ export function Message({ palette, title, action }: MessageProps) {
 
 const styles = StyleSheet.create({
   feed: { flex: 1 },
-  progress: { height: 2 },
-  progressFill: { height: 2 },
   pager: { flex: 1 },
   page: { flex: 1, paddingHorizontal: metrics.cardInset },
   frame: { flex: 1, marginHorizontal: metrics.cardInset, borderRadius: metrics.cardRadius, overflow: "hidden" },

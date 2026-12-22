@@ -6,14 +6,14 @@ import { isFinished, quizDateLabel, quizEntryLine } from "../lib/quiz";
 import { useQuizAnswers } from "../quiz";
 import { fonts, metrics, type Palette, sans } from "../theme/tokens";
 import type { FeedCategory } from "./CategoryStrip";
-import { CheckIcon } from "./icons";
+import { ClosingMark } from "./ClosingMark";
 import { NotifyRow } from "./NotifyRow";
 import { StreakBadge } from "./StreakBadge";
 
-type Props = { palette: Palette; category: FeedCategory | null; total: number; more: boolean };
+type Props = { palette: Palette; category: FeedCategory | null; total: number; more: boolean; active: boolean };
 
 // The page after the last card of the past day: the feed can be finished, and finishing it is worth a moment.
-export function FinishCard({ palette, category, total, more }: Props) {
+export function FinishCard({ palette, category, total, more, active }: Props) {
   const quiz = useQuiz();
   const answers = useQuizAnswers(quiz.data?.date);
   const where = category ? ` in ${CATEGORY_SHORT_LABELS[category]}` : "";
@@ -22,8 +22,8 @@ export function FinishCard({ palette, category, total, more }: Props) {
   return (
     <View style={[styles.frame, { backgroundColor: palette.card }]}>
       <View style={styles.body}>
-        <View style={[styles.check, { backgroundColor: palette.ink }]}>
-          <CheckIcon color={palette.canvas} size={30} />
+        <View style={styles.mark}>
+          <ClosingMark palette={palette} size={76} play={active} />
         </View>
         <Text style={[styles.title, { color: palette.ink }]} accessibilityRole="header">
           You're all caught up
@@ -65,7 +65,7 @@ export function FinishCard({ palette, category, total, more }: Props) {
 const styles = StyleSheet.create({
   frame: { flex: 1, borderRadius: metrics.cardRadius, overflow: "hidden", justifyContent: "center" },
   body: { paddingHorizontal: 24, alignItems: "center" },
-  check: { width: 56, height: 56, borderRadius: 28, alignItems: "center", justifyContent: "center", marginBottom: 18 },
+  mark: { marginBottom: 14 },
   title: { fontFamily: fonts.headline, fontSize: 28, lineHeight: 32, letterSpacing: -0.4, textAlign: "center" },
   line: { ...sans.regular, fontSize: 15, lineHeight: 22, textAlign: "center", marginTop: 8 },
   badge: { alignSelf: "stretch", marginTop: 24 },

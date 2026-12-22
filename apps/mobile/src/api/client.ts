@@ -69,15 +69,17 @@ async function getOrNull<T extends z.ZodType>(path: string, schema: T): Promise<
 }
 
 // null is the "Top stories" feed: every category.
+export function fetchFeedPage(category: Category | null, cursor: string | null) {
+  const params = new URLSearchParams({ limit: String(PAGE_SIZE) });
+  if (category) params.set("category", category);
+  if (cursor) params.set("cursor", cursor);
+  return get(`/v1/feed?${params}`, feedSchema);
+}
+
 export function useFeed(category: Category | null) {
   return useInfiniteQuery({
     queryKey: ["feed", category ?? "top"],
-    queryFn: ({ pageParam }) => {
-      const params = new URLSearchParams({ limit: String(PAGE_SIZE) });
-      if (category) params.set("category", category);
-      if (pageParam) params.set("cursor", pageParam);
-      return get(`/v1/feed?${params}`, feedSchema);
-    },
+    queryFn: ({ pageParam }) => fetchFeedPage(category, pageParam),
     initialPageParam: null as string | null,
     getNextPageParam: (last) => last.nextCursor,
     // A refetch would put new cards on top and move the reader's card; Feed resets after a long absence instead.

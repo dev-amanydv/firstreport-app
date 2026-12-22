@@ -155,7 +155,7 @@ export const FEED_PAGE_MAX = 50;
 export const FEED_BOOST_MINUTES = 10;
 export const FEED_BOOST_MAX_ARTICLES = 5;
 export const CARD_MAX_SOURCES = 5;
-// The app's progress bar counts the category's cards from this window.
+// The "all caught up" page comes after the category's cards from this window.
 export const FEED_PROGRESS_WINDOW_HOURS = 24;
 export const SHOW_AI_LABEL = false;
 // Explore tab: storylines still developing, the Events most outlets covered, and today's topics.

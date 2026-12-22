@@ -14,6 +14,7 @@ import { loadSession } from "../src/auth/session";
 import { loadCardsSeen } from "../src/authPrompt";
 import { loadHintCount } from "../src/hints";
 import { InAppBanner } from "../src/components/InAppBanner";
+import { LaunchFold } from "../src/components/LaunchFold";
 import { ToastHost } from "../src/components/ToastHost";
 import { handleNotificationTaps, setupNotifications } from "../src/notifications";
 import { loadQuizAnswers } from "../src/quiz";
@@ -67,10 +68,8 @@ export default function RootLayout() {
     void appearanceReady.then(() => setThemed(true));
   }, []);
 
+  // LaunchFold takes over from the splash screen and hides it.
   const ready = (loaded || error) && themed;
-  useEffect(() => {
-    if (ready) void SplashScreen.hideAsync();
-  }, [ready]);
 
   // A tapped notification opens its card or the quiz, once the navigator is mounted.
   useEffect(() => {
@@ -100,6 +99,7 @@ export default function RootLayout() {
           </Stack>
           <ToastHost />
           <InAppBanner />
+          <LaunchFold />
         </QueryClientProvider>
       </SafeAreaProvider>
     </GestureHandlerRootView>

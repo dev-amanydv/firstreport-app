@@ -1,9 +1,9 @@
 import { useEffect, useRef } from "react";
-import { Pressable, StyleSheet, Text, View, type ScrollViewInstance } from "react-native";
+import { Image, Pressable, StyleSheet, Text, View, type ScrollViewInstance } from "react-native";
 // A sideways drag on this row scrolls the row; elsewhere it moves between the tabs (see app/(tabs)/_layout.tsx).
 import { ScrollView } from "react-native-gesture-handler";
 import { CATEGORY_SHORT_LABELS } from "@fr/shared";
-import { metrics, type Palette, sans } from "../theme/tokens";
+import { dark, metrics, type Palette, sans } from "../theme/tokens";
 
 // The categories a reader can pick; null is "Top stories", every category together.
 export type FeedCategory = keyof typeof CATEGORY_SHORT_LABELS;
@@ -13,9 +13,18 @@ const TABS: { id: FeedCategory | null; label: string }[] = [
   ...(Object.keys(CATEGORY_SHORT_LABELS) as FeedCategory[]).map((id) => ({ id, label: CATEGORY_SHORT_LABELS[id] })),
 ];
 
-type Props = { palette: Palette; value: FeedCategory | null; onChange: (category: FeedCategory | null) => void };
+const NAME_LIGHT = require("../../assets/images/wordmark.png");
+const NAME_DARK = require("../../assets/images/wordmark-dark.png");
+const NAME_WIDTH = 87;
 
-export function CategoryStrip({ palette, value, onChange }: Props) {
+type Props = {
+  palette: Palette;
+  value: FeedCategory | null;
+  onChange: (category: FeedCategory | null) => void;
+  onHome: () => void;
+};
+
+export function CategoryStrip({ palette, value, onChange, onHome }: Props) {
   const scroll = useRef<ScrollViewInstance>(null);
   const offsets = useRef(new Map<FeedCategory | null, number>());
 
@@ -26,40 +35,63 @@ export function CategoryStrip({ palette, value, onChange }: Props) {
   }, [value]);
 
   return (
-    <ScrollView
-      ref={scroll}
-      horizontal
-      showsHorizontalScrollIndicator={false}
-      style={[styles.strip, { borderBottomColor: palette.hairline }]}
-      contentContainerStyle={styles.content}
-      accessibilityRole="tablist"
-      accessibilityLabel="Categories"
-    >
-      {TABS.map((tab) => {
-        const selected = tab.id === value;
-        return (
-          <Pressable
-            key={tab.label}
-            onPress={() => onChange(tab.id)}
-            onLayout={(event) => offsets.current.set(tab.id, event.nativeEvent.layout.x)}
-            accessibilityRole="tab"
-            accessibilityState={{ selected }}
-            style={styles.tab}
-          >
-            <Text style={[styles.label, selected ? { color: palette.ink, ...sans.semibold } : { color: palette.navInactive }]}>
-              {tab.label}
-            </Text>
-            {selected ? <View style={[styles.underline, { backgroundColor: palette.ink }]} /> : null}
-          </Pressable>
-        );
-      })}
-    </ScrollView>
+    <View style={[styles.strip, { borderBottomColor: palette.hairline }]}>
+      {/* The FirstReport name, always in view; the categories scroll under its edge. */}
+      <Pressable
+        onPress={onHome}
+        accessibilityRole="button"
+        accessibilityLabel="FirstReport, go to the newest story"
+        style={({ pressed }) => [styles.home, pressed && { opacity: 0.5 }]}
+      >
+        <Image source={palette === dark ? NAME_DARK : NAME_LIGHT} style={styles.name} fadeDuration={0} />
+        <View style={[styles.divider, { backgroundColor: palette.actionDivider }]} />
+      </Pressable>
+      <View style={styles.scroller}>
+        <ScrollView
+          ref={scroll}
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.content}
+          accessibilityRole="tablist"
+          accessibilityLabel="Categories"
+        >
+          {TABS.map((tab) => {
+            const selected = tab.id === value;
+            return (
+              <Pressable
+                key={tab.label}
+                onPress={() => onChange(tab.id)}
+                onLayout={(event) => offsets.current.set(tab.id, event.nativeEvent.layout.x)}
+                accessibilityRole="tab"
+                accessibilityState={{ selected }}
+                style={styles.tab}
+              >
+                <Text style={[styles.label, selected ? { color: palette.ink, ...sans.semibold } : { color: palette.navInactive }]}>
+                  {tab.label}
+                </Text>
+                {selected ? <View style={[styles.underline, { backgroundColor: palette.ink }]} /> : null}
+              </Pressable>
+            );
+          })}
+        </ScrollView>
+        <View
+          pointerEvents="none"
+          style={[styles.fade, { backgroundImage: `linear-gradient(to right, ${palette.feedCanvas}, ${palette.feedCanvas}00)` }]}
+        />
+      </View>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  strip: { flexGrow: 0, height: metrics.stripHeight, borderBottomWidth: StyleSheet.hairlineWidth },
-  content: { paddingHorizontal: 20, gap: 22 },
+  strip: { flexDirection: "row", height: metrics.stripHeight, borderBottomWidth: StyleSheet.hairlineWidth },
+  home: { height: metrics.stripHeight, paddingLeft: 20, paddingRight: 13 },
+  // Stands on the same baseline as the category labels.
+  name: { width: NAME_WIDTH, height: (NAME_WIDTH * 206) / 1081, marginTop: 14.3 },
+  divider: { position: "absolute", right: 0, top: 14, width: 1, height: 16 },
+  scroller: { flex: 1 },
+  fade: { position: "absolute", left: 0, top: 0, bottom: 0, width: 14 },
+  content: { paddingLeft: 14, paddingRight: 20, gap: 22 },
   tab: { height: metrics.stripHeight, justifyContent: "center" },
   label: { ...sans.regular, fontSize: 15, letterSpacing: -0.1, includeFontPadding: false },
   // The active tab is underlined, as wide as its label.

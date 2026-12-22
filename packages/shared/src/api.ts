@@ -31,7 +31,7 @@ export type CardPayload = z.infer<typeof cardPayloadSchema>;
 export const feedSchema = z.object({
   items: z.array(cardPayloadSchema),
   nextCursor: z.string().nullable(),
-  // Published Events in this category from the last FEED_PROGRESS_WINDOW_HOURS, for the app's progress bar.
+  // Published Events in this category from the last FEED_PROGRESS_WINDOW_HOURS, for the "all caught up" page.
   windowTotal: z.number().int(),
 });
 export type Feed = z.infer<typeof feedSchema>;

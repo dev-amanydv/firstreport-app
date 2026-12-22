@@ -67,14 +67,14 @@ async function createChannels() {
     name: "Breaking news",
     description: "Up to 3 a day, never between 10 pm and 7 am",
     importance: Notifications.AndroidImportance.HIGH,
-    lightColor: "#D2401E",
+    lightColor: "#C43D2F",
     lockscreenVisibility: Notifications.AndroidNotificationVisibility.PUBLIC,
   });
   await Notifications.setNotificationChannelAsync(PUSH_CHANNEL_DAILY, {
     name: "Daily quiz and streak",
     description: "The 7 am quiz and the evening streak reminder",
     importance: Notifications.AndroidImportance.DEFAULT,
-    lightColor: "#D2401E",
+    lightColor: "#C43D2F",
   });
 }
 
@@ -237,6 +237,9 @@ export function useNotifications() {
 
 // Opens what a tapped notification points at: on a cold start (the tap that launched the app) and while running.
 // Returns the unsubscribe. Only card, quiz and Today links are followed (tapTarget).
+// Whether a tapped notification started the app (read before handleNotificationTaps clears it).
+export const openedFromNotification = () => Notifications.getLastNotificationResponse() !== null;
+
 export function handleNotificationTaps(open: (target: "/" | "/quiz" | `/event/${string}`) => void) {
   const follow = (response: Notifications.NotificationResponse | null) => {
     if (!response || response.actionIdentifier !== Notifications.DEFAULT_ACTION_IDENTIFIER) return;

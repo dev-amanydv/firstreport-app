@@ -17,6 +17,12 @@ export default function Home() {
   const palette = usePalette();
   const insets = useSafeAreaInsets();
   const [category, setCategory] = useState<FeedCategory | null>(null);
+  // Bumped by a tap on the FirstReport name: Top stories, from the newest card.
+  const [toNewest, setToNewest] = useState(0);
+  const goToNewest = () => {
+    setCategory(null);
+    setToNewest((n) => n + 1);
+  };
 
   // A new reader gets the quick tour once, a moment after the first card shows, and only once its card,
   // timeline, summary and photo are already on the phone, so it never opens to a loading screen. Without
@@ -47,8 +53,8 @@ export default function Home() {
 
   return (
     <View style={{ flex: 1, paddingTop: insets.top, paddingBottom: metrics.navGap, backgroundColor: palette.feedCanvas }}>
-      <CategoryStrip palette={palette} value={category} onChange={setCategory} />
-      <Feed palette={palette} category={category} />
+      <CategoryStrip palette={palette} value={category} onChange={setCategory} onHome={goToNewest} />
+      <Feed palette={palette} category={category} toNewest={toNewest} />
     </View>
   );
 }

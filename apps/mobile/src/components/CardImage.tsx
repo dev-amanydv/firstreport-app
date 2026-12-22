@@ -4,6 +4,7 @@ import { Image } from "expo-image";
 import { CATEGORY_SHORT_LABELS, type Category } from "@fr/shared";
 import { IMAGE_MIN } from "../lib/layout";
 import { fonts, type Palette, sans } from "../theme/tokens";
+import { MarkIcon } from "./icons";
 
 type Props = {
   palette: Palette;
@@ -46,9 +47,14 @@ export function CardImage({ palette, uri, credit, category, height, recyclingKey
           ) : null}
         </>
       ) : (
-        <Text style={[styles.placeholder, { color: palette.placeholderInk }]} accessible={false}>
-          {category === "other" ? "FirstReport" : CATEGORY_SHORT_LABELS[category]}
-        </Text>
+        <>
+          <View style={styles.ghost} pointerEvents="none">
+            <MarkIcon size={276} left={palette.placeholderInk} right={palette.placeholderInk} />
+          </View>
+          <Text style={[styles.placeholder, { color: palette.placeholderInk }]} accessible={false}>
+            {category === "other" ? "FirstReport" : CATEGORY_SHORT_LABELS[category]}
+          </Text>
+        </>
       )}
     </View>
   );
@@ -70,5 +76,7 @@ const styles = StyleSheet.create({
     backgroundImage: "linear-gradient(to top, rgba(0,0,0,0.42), rgba(0,0,0,0))",
   },
   creditText: { ...sans.regular, fontSize: 10.5, lineHeight: 14, letterSpacing: 0.2, color: "rgba(255,255,255,0.85)", includeFontPadding: false },
+  // The FirstReport pages, large and cropped, fainter than the word in front of them.
+  ghost: { position: "absolute", top: -34, right: -44, opacity: 0.5 },
   placeholder: { fontFamily: fonts.headline, fontSize: 52, lineHeight: 56, letterSpacing: -1, paddingHorizontal: 16, paddingBottom: 10 },
 });

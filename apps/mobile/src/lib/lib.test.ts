@@ -6,7 +6,7 @@ import { NO_CARDS_SEEN, parseSeen, recordSeen, shouldPrompt } from "./authPrompt
 import { contrast } from "./contrast";
 import { addRecent, parseRecent, RECENT_SEARCHES_MAX, storyTitle } from "./explore";
 import { DEVELOPING_HOURS, kicker } from "./kicker";
-import { finishPosition, IMAGE_MAX, IMAGE_MIN, imageHeight, isRendered, progress } from "./layout";
+import { finishPosition, IMAGE_MAX, IMAGE_MIN, imageHeight, isRendered } from "./layout";
 import { shareText } from "./share";
 import { initials, logoStack, logoStackLabel, logoUrl } from "./sources";
 import { relativeTime, storyDate, timelineStamp } from "./time";
@@ -48,14 +48,6 @@ describe("imageHeight", () => {
   });
 });
 
-describe("progress", () => {
-  it("counts position within the window and stays full past it", () => {
-    expect(progress(3, 12)).toBeCloseTo(1 / 3);
-    expect(progress(20, 12)).toBe(1);
-    expect(progress(0, 0)).toBe(1);
-  });
-});
-
 describe("isRendered", () => {
   it("mounts two cards behind and two ahead", () => {
     const mounted = Array.from({ length: 10 }, (_, page) => page).filter((page) => isRendered(page, 4));
@@ -67,6 +59,16 @@ describe("isRendered", () => {
 describe("shareText", () => {
   it("includes headline, the pane text and the app link", () => {
     expect(shareText("H", "Body")).toBe("H\n\nBody\n\nRead on FirstReport: https://firstreport.in");
+  });
+});
+
+describe("accent", () => {
+  it("is readable as small text on cards and the page, and under text drawn on it, in both themes", () => {
+    for (const palette of [light, dark]) {
+      expect(contrast(palette.accent, palette.card)).toBeGreaterThanOrEqual(4.5);
+      expect(contrast(palette.accent, palette.canvas)).toBeGreaterThanOrEqual(4.5);
+      expect(contrast(palette.onAccent, palette.accent)).toBeGreaterThanOrEqual(4.5);
+    }
   });
 });
 
