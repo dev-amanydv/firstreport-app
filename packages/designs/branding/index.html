@@ -27,12 +27,14 @@
   .status { height: 54px; flex: none; padding: 18px 40px 0; font: 600 16px var(--sans); }
   .status i { position: absolute; left: 135px; top: 12px; width: 120px; height: 34px; border-radius: 20px; background: #000; }
   .strip { height: 44px; flex: none; display: flex; position: relative; border-bottom: 1px solid var(--line); }
-  .home { width: 44px; height: 44px; margin-left: 9px; flex: none; display: grid; place-items: center; background: none; border: 0; cursor: pointer; }
+  .home { display: flex; align-items: flex-start; height: 44px; padding: 13.4px 13px 0 20px; flex: none; position: relative; background: none; border: 0; cursor: pointer; }
+  .home img { display: block; width: 87px; }
+  .home::after { content: ""; position: absolute; right: 0; top: 14px; width: 1px; height: 16px; background: var(--line); }
   .home:active { opacity: .5; }
-  .tabs { flex: 1; display: flex; gap: 22px; padding: 0 20px 0 10px; overflow-x: auto; scrollbar-width: none; }
+  .tabs { flex: 1; display: flex; gap: 22px; padding: 0 20px 0 14px; overflow-x: auto; scrollbar-width: none; }
   .tabs span { flex: none; font-size: 15px; line-height: 43px; letter-spacing: -.1px; color: var(--muted); }
   .tabs .on { color: var(--ink); font-weight: 600; box-shadow: inset 0 -2px var(--ink); }
-  .fade { position: absolute; left: 53px; top: 0; bottom: 0; width: 14px; background: linear-gradient(to right, var(--feed), var(--feed0)); pointer-events: none; }
+  .fade { position: absolute; left: 120px; top: 0; bottom: 0; width: 14px; background: linear-gradient(to right, var(--feed), var(--feed0)); pointer-events: none; }
   .progress { height: 2px; flex: none; } .progress i { display: block; height: 2px; background: var(--accent); }
   .card { flex: 1; margin: 0 8px 4px; border-radius: 20px; overflow: hidden; background: var(--card); position: relative; }
   .photo { height: 208px; background: var(--fallback) center/cover; position: relative; overflow: hidden; }
@@ -82,8 +84,8 @@
     <p>The app's accent moves to the logo's red. Dark mode uses a lighter version of it, so small text such as "BREAKING" stays readable.</p>
     <div class="colour" id="colour"></div></section>
 
-  <section><h2>The mark on Today</h2>
-    <p>Pinned at the left of the categories, which scroll under it. Tapping it goes to the newest top story. No card loses height. Try scrolling the categories.</p>
+  <section><h2>The name on Today</h2>
+    <p>The FirstReport name is pinned at the left of the categories, which scroll under it. Tapping it goes to the newest top story. No card loses height. Try scrolling the categories.</p>
     <div class="row" id="today"></div></section>
 
   <section><h2>Launch</h2>
@@ -118,18 +120,18 @@ const news = (photo) => `${photo ? `<div class="photo" style="background-image:u
   <div class="by"><span><b>Indian Express</b> +2  ·  2h ago</span>${icon('<path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4zM15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/>', 22, "var(--muted)")}${icon('<path d="M6 3.5h12v17l-6-4.25-6 4.25z"/>', 22, "var(--muted)")}</div>
   <div class="copy">Prime Minister Narendra Modi greeted citizens on Constitution Day, which marks the adoption of the Indian Constitution on November 26, 1949. He paid tribute to Dr BR Ambedkar, Dr Rajendra Prasad and other members of the 389-member Constituent Assembly.</div></div>${actions}`;
 const done = `<div class="done"><div class="close">${mark(76)}</div><h3>You're all caught up</h3><div class="line">That's all 84 stories from the last 24 hours.</div><div class="streak">6-day streak<small>Today counts. See you tomorrow.</small></div><div class="quiz">Quiz · 22 Dec · 5 questions</div></div>`;
-const app = (body, p) => `<div class="status">9:41<i></i></div>
-  <div class="strip"><button class="home" aria-label="FirstReport, go to the newest story">${mark(24)}</button><div class="tabs"><span class="on">Top stories</span><span>National</span><span>Business</span><span>Technology</span><span>Sports</span><span>Entertainment</span><span>World</span></div><div class="fade"></div></div>
+const app = (body, p, t) => `<div class="status">9:41<i></i></div>
+  <div class="strip"><button class="home" aria-label="FirstReport, go to the newest story"><img src="wordmark-${t}.png" alt=""></button><div class="tabs"><span class="on">Top stories</span><span>National</span><span>Business</span><span>Technology</span><span>Sports</span><span>Entertainment</span><span>World</span></div><div class="fade"></div></div>
   <div class="progress"><i style="width:${p}%"></i></div><div class="card">${body}</div>
   <div class="nav">${icon('<circle cx="12" cy="12" r="9.5"/><path d="m15.8 8.2-1.9 5.7-5.7 1.9 1.9-5.7z"/>', 24, "var(--muted)")}${icon('<path fill="var(--ink)" d="M3 10a2 2 0 0 1 .7-1.5l7-6a2 2 0 0 1 2.6 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path stroke="var(--feed)" d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/>', 24)}${icon('<path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>', 24, "var(--muted)")}</div><div class="homebar"></div>`;
 // The splash lockup's pages, traced from splash-logo.png on its own 1529 x 350 canvas.
 const splash = (t) => `<div class="splash"><div class="back"></div><div class="lock"><svg class="l" viewBox="0 0 1529 350"><path fill="var(--page)" d="M9 100Q9 88 20 82L146 11Q165 4 165 24V250Q165 259 156 265L29 338Q9 345 9 326Z"/></svg><svg class="r" viewBox="0 0 1529 350"><path fill="var(--accent)" d="M196 32Q196 12 215 19L340 85Q350 91 350 102V325Q350 345 331 338L206 271Q196 265 196 256Z"/></svg><div class="word"><img src="wordmark-${t}.png" alt="FirstReport"><div class="tagline">NEWS IN 60 WORDS</div></div></div></div>`;
 const both = (id, f) => document.getElementById(id).innerHTML = ["light", "dark"].map((t) => `<div class="phone ${t}">${f(t)}</div>`).join("");
-both("today", () => app(news(true), 14));
-both("launch", (t) => app(news(true), 1) + splash(t));
+both("today", (t) => app(news(true), 14, t));
+both("launch", (t) => app(news(true), 1, t) + splash(t));
 both("splash", (t) => splash(t));
-both("nophoto", () => app(news(false), 32));
-both("caught", () => app(done, 100));
+both("nophoto", (t) => app(news(false), 32, t));
+both("caught", (t) => app(done, 100, t));
 document.getElementById("colour").innerHTML = [["light", "#D2401E", "#C43D2F", "5.2"], ["dark", "#FF6B47", "#E8604F", "5.0"]].map(([t, a, b, c]) => `<div class="panel ${t}">${mark(64)}<div><i class="sw" style="display:inline-block;background:${a}"></i><small>Now ${a}</small></div><div><i class="sw" style="display:inline-block;background:${b}"></i><small>New ${b}</small></div><div><b style="color:${b};font-size:12px;letter-spacing:.4px">BREAKING</b><small>${c}:1</small></div></div>`).join("");
 
 const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
