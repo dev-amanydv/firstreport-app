@@ -323,8 +323,8 @@ export function PencilIcon({ color, size = 14 }: IconProps) {
   );
 }
 
-// The FirstReport mark (two leaves of an open page), in its own colours or one colour.
-export function MarkIcon({ size = 20, left = "#1C1D21", right = "#C63F31" }: { size?: number; left?: string; right?: string }) {
+// The FirstReport mark (two leaves of an open page). The defaults are the light app icon's colours.
+export function MarkIcon({ size = 20, left = "#1A1C20", right = "#C43D2F" }: { size?: number; left?: string; right?: string }) {
   return (
     <Svg width={size} height={size} viewBox="212 212 600 600">
       <Path d="M255 352 L466 232 Q492 220 492 248 L492 632 Q492 646 480 654 L268 774 Q232 790 232 752 L232 392 Q232 366 255 352 Z" fill={left} />

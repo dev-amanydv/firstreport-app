@@ -1,7 +1,7 @@
 import type { TextStyle } from "react-native";
 
 // The home redesign (packages/designs/home-redesign, 2026-12-12): warm paper and ink instead of neutral
-// grey, and one vermilion accent that means only "where you are".
+// grey, and one accent, the logo's red, that means only "where you are" (the FirstReport name is the exception).
 
 export const light = {
   // The page: the home card sits straight on it, edge to edge.
@@ -16,8 +16,8 @@ export const light = {
   muted: "#7A7268",
   navInactive: "#7A7268",
   hairline: "rgba(23,20,15,0.10)",
-  // The one signal colour: reading progress and the current timeline row.
-  accent: "#D2401E",
+  // The one signal colour, the logo's own red: the current timeline row, breaking news.
+  accent: "#C43D2F",
   onAccent: "#FFFFFF",
   // Segmented control: its track and the selected segment.
   segment: "rgba(23,20,15,0.05)",
@@ -66,7 +66,8 @@ export const dark: Palette = {
   muted: "#8C857B",
   navInactive: "#8C857B",
   hairline: "rgba(242,238,232,0.10)",
-  accent: "#FF6B47",
+  // A lighter logo red: #C43D2F is too dim for small text on the dark card.
+  accent: "#E8604F",
   onAccent: "#100F0E",
   segment: "rgba(242,238,232,0.07)",
   segmentOn: "#3A3733",

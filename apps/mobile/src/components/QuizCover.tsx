@@ -9,7 +9,7 @@ import { useOverlay } from "../overlays";
 
 const city = require("../../assets/images/quiz-city.png");
 const night = require("../../assets/images/quiz-city-dark.png");
-const masthead = require("../../assets/images/splash-logo.png");
+const masthead = require("../../assets/images/logo-plain.png");
 
 export function QuizScore({
   points,

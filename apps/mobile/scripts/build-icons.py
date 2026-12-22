@@ -39,7 +39,7 @@ def place(m, size, height_share, bg=None):
 
 hex_ = lambda s: tuple(int(s[i:i + 2], 16) for i in (1, 3, 5))
 LIGHT = mark(hex_("#1A1C20"), hex_("#C43D2F"))
-DARK = mark(hex_("#FEFCF7"), hex_("#D03F2F"))
+DARK = mark(hex_("#FEFCF7"), hex_("#E8604F"))
 TINT = mark(hex_("#FFFFFF"), hex_("#A6A6A6"))
 MONO = mark(hex_("#FFFFFF"), hex_("#FFFFFF"))
 

@@ -19,7 +19,7 @@ type Props = {
 };
 
 const LABELS: Record<Pane, string> = { left: "Left-leaning view", neutral: "Neutral", right: "Right-leaning view" };
-const LOGO = require("../../assets/images/splash-logo.png");
+const LOGO = require("../../assets/images/logo-plain.png");
 const LOGO_RATIO = 1529 / 350;
 // Never hold the share sheet hostage to a slow image: capture whatever has loaded by then.
 const IMAGE_WAIT_MS = 3000;
