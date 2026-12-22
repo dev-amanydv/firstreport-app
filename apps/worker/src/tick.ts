@@ -1,9 +1,10 @@
 import { and, articles, count, eq, gte, ne, sources, startOfToday, type Database, type Db } from "@fr/db";
-import { appMode, modeLimits, TICK_LOCK_ID } from "@fr/shared";
-import type { Gemini } from "./gemini/client.js";
+import { appMode, DAILY_BUDGET_SOFT, modeLimits, TICK_LOCK_ID, translateLanguages } from "@fr/shared";
+import { spentToday, type Gemini } from "./gemini/client.js";
 import { ingestSource } from "./ingest/ingestSource.js";
 import { assignArticles } from "./pipeline/assignEvents.js";
 import { budgetBrake } from "./pipeline/budget.js";
+import { translateNews } from "./pipeline/translate.js";
 import { embedArticles } from "./pipeline/embed.js";
 import { triageArticles } from "./pipeline/triage.js";
 import { linkStories } from "./pipeline/linkStories.js";
@@ -77,6 +78,7 @@ async function runSteps(db: Db, { dryRun, gemini, articleCaps = defaultArticleCa
   let summaries = null;
   let material = null;
   let notify = null;
+  let translate = null;
 
   if (dryRun) {
     console.log("dry run: nothing written, later steps skipped");
@@ -99,10 +101,14 @@ async function runSteps(db: Db, { dryRun, gemini, articleCaps = defaultArticleCa
     }
     summaries = await runStep("summaries", () => updateSummaries(db, gemini));
     if (!brake.skipMaterial) material = await runStep("material", () => checkMaterialChanges(db, gemini));
+    // Translations give way first: past the soft budget the money left is for English cards.
+    if (translateLanguages().length && (await spentToday(db)) <= DAILY_BUDGET_SOFT) {
+      translate = await runStep("translate", () => translateNews(db, gemini));
+    }
   }
 
   console.log(`tick finished in ${((Date.now() - startedAt.getTime()) / 1000).toFixed(1)}s`);
-  return { ingest, triage, embed, assign, cards, stories, summaries, material, notify };
+  return { ingest, triage, embed, assign, cards, stories, summaries, material, notify, translate };
 }
 
 export async function runTick({ db, client }: Database, options: TickOptions) {

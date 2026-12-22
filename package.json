@@ -19,6 +19,7 @@
     "label:report": "pnpm --filter @fr/worker label:report",
     "events:reset": "pnpm --filter @fr/worker events:reset",
     "cards:report": "pnpm --filter @fr/worker cards:report",
+    "translate:report": "pnpm --filter @fr/worker translate:report",
     "worker:nightly": "pnpm --filter @fr/worker nightly",
     "worker:quiz": "pnpm --filter @fr/worker quiz",
     "push:test": "pnpm --filter @fr/worker push:test",

@@ -207,6 +207,8 @@ export type ModeLimits = {
   // Step 12 (material-change rewrites) runs at all, and stops once a model has used this share of its daily cap.
   materialChecks: boolean;
   materialStopShare: number;
+  // Cards translated per language per IST day; null = no cap (TRANSLATION_DAILY_USD still applies).
+  translationsPerDay: number | null;
 };
 export const MODE_LIMITS: Record<AppMode, ModeLimits> = {
   // Starting values for about ₹20–30 a day; compare the admin cost page with the Google bill and tune.
@@ -220,6 +222,7 @@ export const MODE_LIMITS: Record<AppMode, ModeLimits> = {
     triageFlushMinutes: 15, // keep under TRIAGE_MAX_WAIT_MINUTES, or articles skip the triage unread
     materialChecks: false,
     materialStopShare: 0.8,
+    translationsPerDay: 20,
   },
   production: {
     dailySpendStopUsd: null,
@@ -231,6 +234,7 @@ export const MODE_LIMITS: Record<AppMode, ModeLimits> = {
     triageFlushMinutes: 0,
     materialChecks: true,
     materialStopShare: 0.8,
+    translationsPerDay: null,
   },
 };
 export function modeLimits(): ModeLimits {
@@ -416,3 +420,25 @@ export const AD_STATS_MAX_ITEMS = 20;
 export const AD_STATS_MAX_COUNT = 50;
 // The admin's stats columns.
 export const AD_STATS_DAYS = [7, 30];
+
+// Languages. English is written first and is the only source of facts; the worker translates approved cards into the
+// others. TRANSLATE_LANGUAGES lists the ones that are on ("hi"); unset = English only, everywhere. Read at call time.
+export const LANGUAGES = ["en", "hi"] as const;
+export type Lang = (typeof LANGUAGES)[number];
+export type TargetLang = Exclude<Lang, "en">;
+export function translateLanguages(): TargetLang[] {
+  const on = (process.env.TRANSLATE_LANGUAGES ?? "").split(",").map((lang) => lang.trim());
+  return LANGUAGES.filter((lang): lang is TargetLang => lang !== "en" && on.includes(lang));
+}
+export const TRANSLATION_MODEL = TEXT_MODEL;
+// Hard daily stop (IST day, estimated prices) for all translation calls together: about $3 a month.
+export const TRANSLATION_DAILY_USD = 0.1;
+export const TRANSLATIONS_PER_TICK = 40;
+export const TRANSLATION_WINDOW_HOURS = 24;
+// Hindi needs more words than English for the same facts, so the limits are looser than the English card's.
+export const TRANSLATION_HEADLINE_MAX_WORDS = 15;
+export const TRANSLATION_TARGET_WORDS = 60;
+export const TRANSLATION_MAX_WORDS = 70;
+export const TRANSLATION_SUMMARY_MAX_WORDS = 175;
+// Share of letters that must be in the language's own script; the rest leaves room for LNG, BJP and the like.
+export const TRANSLATION_MIN_SCRIPT_SHARE = 0.7;

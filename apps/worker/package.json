@@ -11,6 +11,7 @@
     "label:report": "tsx src/cli/labelReport.ts",
     "events:reset": "tsx --env-file-if-exists=../../.env src/cli/resetEvents.ts",
     "cards:report": "tsx --env-file-if-exists=../../.env src/cli/cardReport.ts",
+    "translate:report": "tsx --env-file-if-exists=../../.env src/cli/translateReport.ts",
     "nightly": "tsx --env-file-if-exists=../../.env src/cli/nightly.ts",
     "quiz": "tsx --env-file-if-exists=../../.env src/cli/quiz.ts",
     "push:test": "tsx --env-file-if-exists=../../.env src/cli/pushTest.ts"

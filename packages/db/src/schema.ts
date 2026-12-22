@@ -17,7 +17,7 @@ import {
   vector,
   type AnyPgColumn,
 } from "drizzle-orm/pg-core";
-import { EMBEDDING_DIMENSIONS } from "@fr/shared";
+import { EMBEDDING_DIMENSIONS, type TargetLang } from "@fr/shared";
 
 export type FeedState = Record<string, { etag: string | null; lastModified: string | null }>;
 
@@ -48,6 +48,8 @@ export const llmPurpose = pgEnum("llm_purpose", [
   "material_change",
   "triage",
   "quiz",
+  "translate",
+  "translate_check",
 ]);
 export const adminActionType = pgEnum("admin_action_type", [
   "hide",
@@ -64,6 +66,8 @@ export const adminActionType = pgEnum("admin_action_type", [
   "ad_create",
   "ad_update",
   "ad_toggle",
+  "retranslate",
+  "edit_name",
 ]);
 
 export const sources = pgTable("sources", {
@@ -176,6 +180,76 @@ export const storySummaries = pgTable("story_summaries", {
   summary: text("summary").notNull(),
   createdAt: createdAt(),
 });
+
+// Translated story text, written by the worker's last tick step. A failed row stops the same text from being tried
+// again; readers get English instead.
+export const translationStatus = pgEnum("translation_status", ["ok", "failed"]);
+const lang = () => text("lang").$type<TargetLang>().notNull();
+
+// source_hash is cardTextHash of the English card it was made from (translations.ts): after a rewrite it no longer
+// matches, so the old translation is not served and a new one is written.
+export const eventTranslations = pgTable(
+  "event_translations",
+  {
+    eventId: uuid("event_id")
+      .notNull()
+      .references(() => events.id, { onDelete: "cascade" }),
+    lang: lang(),
+    status: translationStatus("status").notNull(),
+    headline: text("headline"),
+    neutral: text("neutral"),
+    sourceHash: text("source_hash").notNull(),
+    errors: text("errors").array().notNull().default([]),
+    promptVersion: integer("prompt_version").notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [primaryKey({ columns: [t.eventId, t.lang] })],
+);
+
+// Summaries are never edited, so they need no hash.
+export const summaryTranslations = pgTable(
+  "summary_translations",
+  {
+    summaryId: uuid("summary_id")
+      .notNull()
+      .references(() => storySummaries.id, { onDelete: "cascade" }),
+    lang: lang(),
+    status: translationStatus("status").notNull(),
+    summary: text("summary"),
+    errors: text("errors").array().notNull().default([]),
+    promptVersion: integer("prompt_version").notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [primaryKey({ columns: [t.summaryId, t.lang] })],
+);
+
+// The Story's name as shown above a headline; served only while source_label is still the Story's label.
+export const storyTranslations = pgTable(
+  "story_translations",
+  {
+    storyId: uuid("story_id")
+      .notNull()
+      .references(() => stories.id, { onDelete: "cascade" }),
+    lang: lang(),
+    sourceLabel: text("source_label").notNull(),
+    label: text("label").notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.storyId, t.lang] })],
+);
+
+// The names list: one spelling per person, place or organisation, so every card writes it the same way.
+// name_key is the English name in lower case. edited: corrected in the admin.
+export const nameTranslations = pgTable(
+  "name_translations",
+  {
+    lang: lang(),
+    nameKey: text("name_key").notNull(),
+    name: text("name").notNull(),
+    edited: boolean("edited").notNull().default(false),
+    createdAt: createdAt(),
+  },
+  (t) => [primaryKey({ columns: [t.lang, t.nameKey] })],
+);
 
 export const llmCalls = pgTable("llm_calls", {
   id: id(),
