@@ -1,12 +1,17 @@
 import { z } from "zod";
-import { AD_STATS_MAX_COUNT, AD_STATS_MAX_ITEMS, PROFILE_NAME_MAX, SAVED_MAX } from "./config.js";
+import { AD_STATS_MAX_COUNT, AD_STATS_MAX_ITEMS, LANGUAGES, PROFILE_NAME_MAX, SAVED_MAX } from "./config.js";
 
 // Public API payloads, shared by apps/api and the mobile app.
 
 export const categorySchema = z.enum(["national", "business", "technology", "sports", "entertainment", "world", "other"]);
 export type Category = z.infer<typeof categorySchema>;
 
+// ?lang= on the public routes. Text with no translation is answered in English, and `lang` on a payload says
+// which one it is; it is only sent when the request asked for a language, so older apps see no change.
+export const langSchema = z.enum(LANGUAGES);
+
 export const cardPayloadSchema = z.object({
+  lang: langSchema.optional(),
   id: z.uuid(),
   headline: z.string(),
   category: categorySchema,
@@ -45,6 +50,7 @@ export const summarySchema = z.object({
   storyId: z.uuid(),
   asOfEventId: z.uuid(),
   summary: z.string(),
+  lang: langSchema.optional(),
   createdAt: z.iso.datetime({ offset: true }),
 });
 export type Summary = z.infer<typeof summarySchema>;
@@ -66,6 +72,8 @@ export const appConfigSchema = z.object({
   tts: z.boolean().optional(),
   // House ads are on: the app fetches /v1/ads.
   ads: z.boolean().optional(),
+  // Languages the reader can choose; absent = English only.
+  languages: z.array(langSchema).optional().catch(undefined),
 });
 export type AppConfig = z.infer<typeof appConfigSchema>;
 
@@ -137,7 +145,7 @@ export const exploreSchema = z.object({
     }),
   ),
   mostCovered: z.array(exploreEventSchema.extend({ sourceCount: z.number().int() })),
-  topics: z.array(z.object({ name: z.string(), count: z.number().int() })),
+  topics: z.array(z.object({ name: z.string(), label: z.string().optional(), count: z.number().int() })),
 });
 export type Explore = z.infer<typeof exploreSchema>;
 

@@ -7,6 +7,7 @@ import {
   categorySchema,
   FEED_PAGE_DEFAULT,
   FEED_PAGE_MAX,
+  langSchema,
   MIN_APP_VERSION,
   perspectivesEnabled,
   PUBLIC_CACHE_SECONDS,
@@ -15,18 +16,20 @@ import {
   SEARCH_QUERY_MAX,
   SEARCH_QUERY_MIN,
   SHOW_AI_LABEL,
+  translateLanguages,
   ttsSwitchedOn,
 } from "@fr/shared";
 import { decodeCursor, eventCard, explore, feed, latestQuiz, search, summary, timeline, tour } from "./queries.js";
 
-const feedQuery = z.object({
+const langQuery = z.object({ lang: langSchema.optional() });
+const feedQuery = langQuery.extend({
   category: categorySchema.optional(),
   cursor: z.string().optional(),
   limit: z.coerce.number().int().min(1).max(FEED_PAGE_MAX).default(FEED_PAGE_DEFAULT),
 });
 const idParams = z.object({ id: z.uuid() });
-const summaryQuery = z.object({ asOf: z.uuid() });
-const searchQuery = z.object({
+const summaryQuery = langQuery.extend({ asOf: z.uuid() });
+const searchQuery = langQuery.extend({
   q: z.string().trim().min(SEARCH_QUERY_MIN).max(SEARCH_QUERY_MAX),
   limit: z.coerce.number().int().min(1).max(SEARCH_LIMIT_MAX).default(SEARCH_LIMIT_DEFAULT),
 });
@@ -41,39 +44,40 @@ export async function publicRoutes(app: FastifyInstance, { db, ttsAvailable = fa
     const query = feedQuery.parse(request.query);
     const cursor = query.cursor ? decodeCursor(query.cursor) : undefined;
     if (cursor === null) return reply.code(400).send({ error: "invalid cursor" });
-    return feed(db, { category: query.category, cursor, limit: query.limit });
+    return feed(db, { category: query.category, cursor, limit: query.limit, lang: query.lang });
   });
 
   app.get("/events/:id", async (request, reply) => {
     const { id } = idParams.parse(request.params);
-    const result = await eventCard(db, id);
+    const { lang } = langQuery.parse(request.query);
+    const result = await eventCard(db, id, lang);
     if (!result) return reply.code(404).send({ error: "not found" });
-    if ("mergedIntoId" in result) return reply.redirect(`/v1/events/${result.mergedIntoId}`, 301);
+    if ("mergedIntoId" in result) return reply.redirect(`/v1/events/${result.mergedIntoId}${lang ? `?lang=${lang}` : ""}`, 301);
     return result.card;
   });
 
   app.get("/stories/:id/timeline", async (request) => {
     const { id } = idParams.parse(request.params);
-    return { items: await timeline(db, id) };
+    return { items: await timeline(db, id, langQuery.parse(request.query).lang) };
   });
 
   app.get("/stories/:id/summary", async (request, reply) => {
     const { id } = idParams.parse(request.params);
-    const { asOf } = summaryQuery.parse(request.query);
-    return (await summary(db, id, asOf)) ?? reply.code(404).send({ error: "not found" });
+    const { asOf, lang } = summaryQuery.parse(request.query);
+    return (await summary(db, id, asOf, lang)) ?? reply.code(404).send({ error: "not found" });
   });
 
-  app.get("/explore", async () => explore(db));
+  app.get("/explore", async (request) => explore(db, langQuery.parse(request.query).lang));
 
   // The same tour for everyone, so it caches like the rest; 404 when no Story qualifies.
-  app.get("/tour", async (_request, reply) => (await tour(db)) ?? reply.code(404).send({ error: "not found" }));
+  app.get("/tour", async (request, reply) => (await tour(db, langQuery.parse(request.query).lang)) ?? reply.code(404).send({ error: "not found" }));
 
   // The same quiz for everyone, answers included (scores stay on the phone); 404 when none was written.
   app.get("/quiz/today", async (_request, reply) => (await latestQuiz(db)) ?? reply.code(404).send({ error: "not found" }));
 
   app.get("/search", async (request) => {
-    const { q, limit } = searchQuery.parse(request.query);
-    return search(db, q, limit);
+    const { q, limit, lang } = searchQuery.parse(request.query);
+    return search(db, q, limit, lang);
   });
 
   app.get("/categories", async () => ({
@@ -85,8 +89,10 @@ export async function publicRoutes(app: FastifyInstance, { db, ttsAvailable = fa
   app.get("/config", async () => {
     const tts = ttsAvailable && ttsSwitchedOn();
     const ads = adsEnabled();
+    const translated = translateLanguages();
+    const languages = translated.length ? { languages: ["en" as const, ...translated] } : {};
     return perspectivesEnabled()
-      ? { showAiLabel: SHOW_AI_LABEL, perspectives: true, minAppVersion: MIN_APP_VERSION, tts, ads }
-      : { minAppVersion: MIN_APP_VERSION, tts, ads };
+      ? { showAiLabel: SHOW_AI_LABEL, perspectives: true, minAppVersion: MIN_APP_VERSION, tts, ads, ...languages }
+      : { minAppVersion: MIN_APP_VERSION, tts, ads, ...languages };
   });
 }

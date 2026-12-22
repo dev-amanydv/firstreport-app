@@ -5,9 +5,11 @@ import {
   and,
   eq,
   events,
+  eventTranslations,
   inArray,
   isNotNull,
   mergeEventInto,
+  nameTranslations,
   ne,
   recountStory,
   sources,
@@ -16,7 +18,7 @@ import {
   storySummaries,
   type Tx,
 } from "@fr/db";
-import { perspectivesEnabled, PUSH_QUEUE, REGEN_QUEUE } from "@fr/shared";
+import { langSchema, perspectivesEnabled, PUSH_QUEUE, REGEN_QUEUE, TRANSLATION_WINDOW_HOURS } from "@fr/shared";
 import type { AdminDeps } from "./routes.js";
 
 type Action = (typeof adminActions.$inferInsert)["action"];
@@ -25,6 +27,11 @@ const idParams = z.object({ id: z.uuid() });
 const mergeBody = z.object({ targetId: z.string().trim().pipe(z.uuid()) });
 const moveBody = z.object({ storyId: z.string().trim().pipe(z.uuid()) });
 const renameBody = z.object({ label: z.string().trim().min(1).max(200) });
+const nameBody = z.object({
+  lang: langSchema.exclude(["en"]),
+  english: z.string().trim().toLowerCase().min(1).max(200),
+  name: z.string().trim().min(1).max(200),
+});
 const mergeStoriesBody = z.object({ fromId: z.string().trim().pipe(z.uuid()) });
 
 // Back to the page the action came from, with a one-line message.
@@ -80,6 +87,37 @@ export async function actionRoutes(app: FastifyInstance, { db, queue }: AdminDep
     await queue.send(REGEN_QUEUE, { eventId: id });
     await db.transaction((tx) => record(tx, "regen", id));
     return back(reply, `/admin/events/${id}`, "Regeneration queued. The worker writes the new card shortly; reload to see it.");
+  });
+
+  // Dropping the translation is enough: the next tick writes a new one, and readers get English until then.
+  app.post("/events/:id/retranslate", async (request, reply) => {
+    const { id } = idParams.parse(request.params);
+    await db.transaction(async (tx) => {
+      await tx.delete(eventTranslations).where(eq(eventTranslations.eventId, id));
+      await record(tx, "retranslate", id);
+    });
+    return back(reply, `/admin/events/${id}`, "Dropped. A card from the last day is translated again on the next tick; until then readers see English.");
+  });
+
+  // A corrected spelling, used from now on. Recent cards that name it lose their translation and get a new one.
+  app.post("/names", async (request, reply) => {
+    const { lang, english, name } = nameBody.parse(request.body);
+    const redone = await db.transaction(async (tx) => {
+      await tx
+        .insert(nameTranslations)
+        .values({ lang, nameKey: english, name, edited: true })
+        .onConflictDoUpdate({ target: [nameTranslations.lang, nameTranslations.nameKey], set: { name, edited: true } });
+      const dropped = await tx.execute<{ event_id: string }>(sql`
+        delete from event_translations t using events e
+        where e.id = t.event_id and t.lang = ${lang}
+          and e.first_seen_at > now() - ${TRANSLATION_WINDOW_HOURS}::int * interval '1 hour'
+          and exists (select 1 from unnest(e.entities) entity where lower(trim(entity)) = ${english})
+        returning t.event_id
+      `);
+      for (const row of dropped) await record(tx, "edit_name", row.event_id, `${english} → ${name}`);
+      return dropped.length;
+    });
+    return back(reply, "/admin/names", `${english} is now ${name}. ${redone} recent cards will be translated again.`);
   });
 
   // "Send as breaking": the worker pushes it (quiet hours and the once-per-card rule still apply).

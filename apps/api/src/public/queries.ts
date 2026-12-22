@@ -1,4 +1,24 @@
-import { and, articles, asc, desc, eq, events, gte, quizzes, sql, sources, stories, storySummaries, todayDate, type Db } from "@fr/db";
+import {
+  and,
+  articles,
+  asc,
+  cardTextHash,
+  desc,
+  eq,
+  events,
+  eventTranslations,
+  gte,
+  quizzes,
+  sql,
+  sources,
+  stories,
+  storySummaries,
+  storyTranslations,
+  summaryTranslations,
+  todayDate,
+  translationOf,
+  type Db,
+} from "@fr/db";
 import {
   CARD_MAX_SOURCES,
   EXPLORE_DEVELOPING_LIMIT,
@@ -20,6 +40,7 @@ import {
   type CardPayload,
   type Category,
   type Explore,
+  type Lang,
   type Quiz,
   type SearchResult,
   type Tour,
@@ -44,7 +65,28 @@ const cardColumns = {
   storyLabel: stories.label,
   audioUrl: events.audioUrl,
   audioTextHash: events.audioTextHash,
+  translatedHeadline: eventTranslations.headline,
+  translatedNeutral: eventTranslations.neutral,
+  translatedLabel: storyTranslations.label,
 };
+
+// lang: the language asked for; undefined when the request named none (older apps).
+type MaybeLang = Lang | undefined;
+
+// The translation a reader may see: checked, and made from the card's current English text.
+const translationJoin = (lang: MaybeLang) =>
+  and(
+    eq(eventTranslations.eventId, events.id),
+    sql`${eventTranslations.lang} = ${lang ?? "en"}`,
+    eq(eventTranslations.status, "ok"),
+    eq(eventTranslations.sourceHash, cardTextHash),
+  );
+const labelJoin = (lang: MaybeLang) =>
+  and(
+    eq(storyTranslations.storyId, stories.id),
+    sql`${storyTranslations.lang} = ${lang ?? "en"}`,
+    eq(storyTranslations.sourceLabel, stories.label),
+  );
 
 type CardRow = {
   id: string;
@@ -61,6 +103,9 @@ type CardRow = {
   storyLabel: string | null;
   audioUrl: string | null;
   audioTextHash: string | null;
+  translatedHeadline: string | null;
+  translatedNeutral: string | null;
+  translatedLabel: string | null;
 };
 
 // One article per outlet, newest first, at most CARD_MAX_SOURCES per Event.
@@ -106,30 +151,34 @@ async function imageCreditsFor(db: Db, eventIds: string[]) {
   return credits;
 }
 
-function toCard(row: CardRow, cardSources: { name: string; url: string }[], imageCredit: string | null): CardPayload {
+function toCard(row: CardRow, cardSources: { name: string; url: string }[], imageCredit: string | null, lang: MaybeLang): CardPayload {
+  const perspectives = perspectivesEnabled();
+  // Left/right are not translated, so a contested card stays in English as a whole.
+  const translated = lang && lang !== "en" && row.translatedHeadline && row.translatedNeutral && !(perspectives && row.contested) ? lang : null;
   const card: CardPayload = {
     id: row.id,
-    headline: row.headline ?? "",
+    ...(lang ? { lang: translated ?? "en" } : {}),
+    headline: (translated ? row.translatedHeadline : row.headline) ?? "",
     category: row.category ?? "other",
     firstSeenAt: row.firstSeenAt.toISOString(),
     imageUrl: row.imageUrl,
     imageCredit: row.imageUrl ? imageCredit : null,
-    neutral: row.neutral ?? "",
+    neutral: (translated ? row.translatedNeutral : row.neutral) ?? "",
     sources: cardSources,
     // Only while it still speaks the card's current text; after a rewrite the next tap voices it again.
     audioUrl: row.audioUrl && row.audioTextHash === currentAudioHash(row) ? row.audioUrl : null,
-    story: row.storyId ? { id: row.storyId, eventCount: row.storyEventCount ?? 1, label: row.storyLabel ?? "" } : null,
+    story: row.storyId ? { id: row.storyId, eventCount: row.storyEventCount ?? 1, label: (translated ? row.translatedLabel : row.storyLabel) ?? "" } : null,
   };
   // While perspectives are disabled the keys are left out entirely, even for cards stored with them.
-  if (!perspectivesEnabled()) return card;
+  if (!perspectives) return card;
   const contested = row.contested ?? false;
   return { ...card, contested, left: contested ? row.leftText : null, right: contested ? row.rightText : null };
 }
 
-async function withSources(db: Db, rows: CardRow[]) {
+async function withSources(db: Db, rows: CardRow[], lang: MaybeLang) {
   const ids = rows.map((row) => row.id);
   const [bySource, credits] = await Promise.all([sourcesFor(db, ids), imageCreditsFor(db, ids)]);
-  return rows.map((row) => toCard(row, bySource.get(row.id) ?? [], credits.get(row.id) ?? null));
+  return rows.map((row) => toCard(row, bySource.get(row.id) ?? [], credits.get(row.id) ?? null, lang));
 }
 
 // The cursor carries the sort key as Postgres text, so no microseconds are lost in a JS Date.
@@ -150,11 +199,13 @@ export function decodeCursor(value: string): Cursor | null {
   }
 }
 
-export async function feed(db: Db, { category, cursor, limit }: { category?: Category; cursor?: Cursor; limit: number }) {
+export async function feed(db: Db, { category, cursor, limit, lang }: { category?: Category; cursor?: Cursor; limit: number; lang?: Lang }) {
   const rows = await db
     .select({ ...cardColumns, sortKey: sql<string>`${sortKey}::text` })
     .from(events)
     .leftJoin(stories, eq(stories.id, events.storyId))
+    .leftJoin(eventTranslations, translationJoin(lang))
+    .leftJoin(storyTranslations, labelJoin(lang))
     .where(
       and(
         eq(events.status, "published"),
@@ -179,41 +230,64 @@ export async function feed(db: Db, { category, cursor, limit }: { category?: Cat
   const page = rows.slice(0, limit);
   const last = page.at(-1);
   return {
-    items: await withSources(db, page),
+    items: await withSources(db, page, lang),
     nextCursor: rows.length > limit && last ? encodeCursor({ key: last.sortKey, id: last.id }) : null,
     windowTotal: windowCount?.total ?? 0,
   };
 }
 
 // A published Event's card; for a merged Event, the id of the Event it was merged into.
-export async function eventCard(db: Db, id: string) {
+export async function eventCard(db: Db, id: string, lang?: Lang) {
   const [row] = await db
     .select({ ...cardColumns, status: events.status, mergedIntoId: events.mergedIntoId })
     .from(events)
     .leftJoin(stories, eq(stories.id, events.storyId))
+    .leftJoin(eventTranslations, translationJoin(lang))
+    .leftJoin(storyTranslations, labelJoin(lang))
     .where(eq(events.id, id));
   if (row?.status === "merged" && row.mergedIntoId) return { mergedIntoId: row.mergedIntoId };
   if (row?.status !== "published") return null;
-  const [card] = await withSources(db, [row]);
+  const [card] = await withSources(db, [row], lang);
   return { card: card! };
 }
 
-export async function timeline(db: Db, storyId: string) {
+export async function timeline(db: Db, storyId: string, lang?: Lang) {
   const rows = await db
-    .select({ id: events.id, headline: events.headline, firstSeenAt: events.firstSeenAt })
+    .select({ id: events.id, headline: sql<string>`coalesce(${eventTranslations.headline}, ${events.headline}, '')`, firstSeenAt: events.firstSeenAt })
     .from(events)
+    .leftJoin(eventTranslations, translationJoin(lang))
     .where(and(eq(events.storyId, storyId), eq(events.status, "published")))
     .orderBy(asc(events.firstSeenAt), asc(events.id));
-  return rows.map((row) => ({ id: row.id, headline: row.headline ?? "", firstSeenAt: row.firstSeenAt.toISOString() }));
+  return rows.map((row) => ({ id: row.id, headline: row.headline, firstSeenAt: row.firstSeenAt.toISOString() }));
 }
 
-export async function summary(db: Db, storyId: string, asOfEventId: string) {
+export async function summary(db: Db, storyId: string, asOfEventId: string, lang?: Lang) {
   const [row] = await db
-    .select()
+    .select({
+      storyId: storySummaries.storyId,
+      asOfEventId: storySummaries.asOfEventId,
+      summary: storySummaries.summary,
+      createdAt: storySummaries.createdAt,
+      translated: summaryTranslations.summary,
+    })
     .from(storySummaries)
+    .leftJoin(
+      summaryTranslations,
+      and(
+        eq(summaryTranslations.summaryId, storySummaries.id),
+        sql`${summaryTranslations.lang} = ${lang ?? "en"}`,
+        eq(summaryTranslations.status, "ok"),
+      ),
+    )
     .where(and(eq(storySummaries.storyId, storyId), eq(storySummaries.asOfEventId, asOfEventId)));
   if (!row) return null;
-  return { storyId: row.storyId, asOfEventId: row.asOfEventId, summary: row.summary, createdAt: row.createdAt.toISOString() };
+  return {
+    storyId: row.storyId,
+    asOfEventId: row.asOfEventId,
+    summary: row.translated ?? row.summary,
+    ...(lang ? { lang: row.translated ? lang : ("en" as const) } : {}),
+    createdAt: row.createdAt.toISOString(),
+  };
 }
 
 // The onboarding tour: the newest published Event of a recent active Story with several Events, with the
@@ -227,7 +301,7 @@ const TOUR_PASSES = [
   { minEvents: 2, windowHours: TOUR_FALLBACK_WINDOW_HOURS },
 ];
 
-export async function tour(db: Db): Promise<Tour | null> {
+export async function tour(db: Db, lang?: Lang): Promise<Tour | null> {
   for (const pass of TOUR_PASSES) {
     const [row] = await db.execute<{ id: string; story_id: string }>(sql`
       select latest.id, s.id as story_id
@@ -245,7 +319,7 @@ export async function tour(db: Db): Promise<Tour | null> {
       limit 1
     `);
     if (!row) continue;
-    const [result, items, storySoFar] = await Promise.all([eventCard(db, row.id), timeline(db, row.story_id), summary(db, row.story_id, row.id)]);
+    const [result, items, storySoFar] = await Promise.all([eventCard(db, row.id, lang), timeline(db, row.story_id, lang), summary(db, row.story_id, row.id, lang)]);
     const card = result && "card" in result ? result.card : undefined;
     if (!card || !storySoFar) continue;
     return { card, timeline: { items }, summary: storySoFar };
@@ -257,14 +331,15 @@ export async function tour(db: Db): Promise<Tour | null> {
 const iso = (ms: number | string) => new Date(Number(ms)).toISOString();
 
 // The Explore tab: developing Stories, the Events most outlets covered today, and today's topics.
-export async function explore(db: Db): Promise<Explore> {
+export async function explore(db: Db, lang: Lang = "en"): Promise<Explore> {
   const [developing, mostCovered, topics] = await Promise.all([
     db.execute<{ id: string; label: string; event_count: number; last_event_ms: string; event_id: string; headline: string | null; image_url: string | null }>(sql`
-      select s.id, s.label, s.event_count, extract(epoch from s.last_event_at) * 1000 as last_event_ms,
+      select s.id, coalesce(st.label, s.label) as label, s.event_count, extract(epoch from s.last_event_at) * 1000 as last_event_ms,
              latest.id as event_id, latest.headline, image.image_url
       from ${stories} s
       join lateral (
-        select e.id, e.headline from ${events} e
+        select e.id, coalesce(t.headline, e.headline) as headline
+        from ${events} e left join event_translations t on ${translationOf("e", lang)}
         where e.story_id = s.id and e.status = 'published'
         order by e.first_seen_at desc, e.id desc limit 1
       ) latest on true
@@ -273,6 +348,7 @@ export async function explore(db: Db): Promise<Explore> {
         where e.story_id = s.id and e.status = 'published' and e.image_url is not null
         order by e.first_seen_at desc limit 1
       ) image on true
+      left join story_translations st on st.story_id = s.id and st.lang = ${lang} and st.source_label = s.label
       where s.status = 'active'
         and s.event_count >= ${EXPLORE_DEVELOPING_MIN_EVENTS}
         and s.last_event_at > now() - ${EXPLORE_DEVELOPING_WINDOW_HOURS}::int * interval '1 hour'
@@ -280,26 +356,31 @@ export async function explore(db: Db): Promise<Explore> {
       limit ${EXPLORE_DEVELOPING_LIMIT}
     `),
     db.execute<{ id: string; headline: string | null; image_url: string | null; category: Category | null; first_seen_ms: string; source_count: number }>(sql`
-      select e.id, e.headline, e.image_url, e.category, extract(epoch from e.first_seen_at) * 1000 as first_seen_ms,
+      select e.id, coalesce(t.headline, e.headline) as headline, e.image_url, e.category, extract(epoch from e.first_seen_at) * 1000 as first_seen_ms,
              count(distinct a.source_id)::int as source_count
       from ${events} e join ${articles} a on a.event_id = e.id
+      left join event_translations t on ${translationOf("e", lang)}
       where e.status = 'published' and e.first_seen_at > now() - ${EXPLORE_WINDOW_HOURS}::int * interval '1 hour'
-      group by e.id
+      group by e.id, t.headline
       having count(distinct a.source_id) >= ${EXPLORE_MOST_COVERED_MIN_SOURCES}
       order by source_count desc, e.first_seen_at desc, e.id
       limit ${EXPLORE_MOST_COVERED_LIMIT}
     `),
     // Grouped case-insensitively; the name shown is the spelling used most often.
-    db.execute<{ name: string; count: number }>(sql`
-      select mode() within group (order by entity) as name, count(distinct id)::int as count
+    db.execute<{ name: string; label: string | null; count: number }>(sql`
+      select topics.name, nt.name as label, topics.count
       from (
-        select e.id, trim(unnest(e.entities)) as entity from ${events} e
-        where e.status = 'published' and e.first_seen_at > now() - ${EXPLORE_WINDOW_HOURS}::int * interval '1 hour'
-      ) mentions
-      where entity <> ''
-      group by lower(entity)
-      having count(distinct id) >= ${EXPLORE_TOPICS_MIN_EVENTS}
-      order by count desc, name
+        select lower(entity) as key, mode() within group (order by entity) as name, count(distinct id)::int as count
+        from (
+          select e.id, trim(unnest(e.entities)) as entity from ${events} e
+          where e.status = 'published' and e.first_seen_at > now() - ${EXPLORE_WINDOW_HOURS}::int * interval '1 hour'
+        ) mentions
+        where entity <> ''
+        group by lower(entity)
+        having count(distinct id) >= ${EXPLORE_TOPICS_MIN_EVENTS}
+      ) topics
+      left join name_translations nt on nt.lang = ${lang} and nt.name_key = topics.key
+      order by topics.count desc, topics.name
       limit ${EXPLORE_TOPICS_LIMIT}
     `),
   ]);
@@ -320,16 +401,17 @@ export async function explore(db: Db): Promise<Explore> {
       category: row.category ?? "other",
       sourceCount: row.source_count,
     })),
-    topics: topics.map((row) => ({ name: row.name, count: row.count })),
+    topics: topics.map((row) => ({ name: row.name, ...(row.label ? { label: row.label } : {}), count: row.count })),
   };
 }
 
 // Full-text search over published cards from the last SEARCH_WINDOW_DAYS, best match first.
 // events.search_doc is a stored tsvector (headline, entities, card text) with a GIN index.
-export async function search(db: Db, query: string, limit: number): Promise<SearchResult> {
+export async function search(db: Db, query: string, limit: number, lang: Lang = "en"): Promise<SearchResult> {
   const rows = await db.execute<{ id: string; headline: string | null; image_url: string | null; category: Category | null; first_seen_ms: string }>(sql`
-    select e.id, e.headline, e.image_url, e.category, extract(epoch from e.first_seen_at) * 1000 as first_seen_ms
-    from ${events} e, websearch_to_tsquery('english', ${query}) q
+    select e.id, coalesce(t.headline, e.headline) as headline, e.image_url, e.category, extract(epoch from e.first_seen_at) * 1000 as first_seen_ms
+    from ${events} e cross join websearch_to_tsquery('english', ${query}) q
+    left join event_translations t on ${translationOf("e", lang)}
     where e.search_doc @@ q
       and e.status = 'published' and e.first_seen_at > now() - ${SEARCH_WINDOW_DAYS}::int * interval '1 day'
     order by ts_rank(e.search_doc, q) desc, e.first_seen_at desc, e.id

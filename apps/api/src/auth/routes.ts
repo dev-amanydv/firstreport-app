@@ -6,6 +6,7 @@ import {
   AVATAR_MAX_BYTES,
   avatarUploadSchema,
   googleSignInRequestSchema,
+  langSchema,
   saveRequestSchema,
   SESSION_TOKEN_BYTES,
   updateProfileSchema,
@@ -14,6 +15,8 @@ import {
 import { z } from "zod";
 import type { GoogleVerifier } from "./google.js";
 import { addSaved, removeSaved, savedList } from "./saved.js";
+
+const savedQuery = z.object({ lang: langSchema.optional() });
 
 export const hashToken = (token: string) => createHash("sha256").update(token).digest("hex");
 
@@ -150,7 +153,7 @@ export async function authRoutes(app: FastifyInstance, { db, verifyGoogle }: { d
   app.get("/saved", async (request, reply) => {
     const session = await sessionUser(request);
     if (!session) return reply.code(401).send({ error: "not signed in" });
-    return savedList(db, session.user.id);
+    return savedList(db, session.user.id, savedQuery.parse(request.query).lang);
   });
 
   app.post("/saved", async (request, reply) => {
@@ -158,7 +161,7 @@ export async function authRoutes(app: FastifyInstance, { db, verifyGoogle }: { d
     if (!session) return reply.code(401).send({ error: "not signed in" });
     const { items } = saveRequestSchema.parse(request.body);
     await addSaved(db, session.user.id, items);
-    return savedList(db, session.user.id);
+    return savedList(db, session.user.id, savedQuery.parse(request.query).lang);
   });
 
   app.delete("/saved/:eventId", async (request, reply) => {

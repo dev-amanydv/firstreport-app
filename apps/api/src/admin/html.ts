@@ -42,6 +42,7 @@ const nav = [
   ["/admin/events", "Events"],
   ["/admin/stories", "Stories"],
   ["/admin/sources", "Sources"],
+  ["/admin/names", "Names"],
   ["/admin/ads", "Ads"],
   ["/admin/cost", "Cost"],
 ];

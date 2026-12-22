@@ -5,13 +5,16 @@ import {
   articles,
   asc,
   cardLagByDay,
+  cardTextHash,
   count,
   desc,
   eq,
   eventStatus,
   events,
+  eventTranslations,
   gte,
   llmCalls,
+  nameTranslations,
   pushDevices,
   pushSends,
   rssLagBySource,
@@ -27,6 +30,7 @@ import {
   categorySchema,
   COST_PAGE_DAYS,
   FRESHNESS_PAGE_DAYS,
+  LANGUAGES,
   DAILY_BUDGET_HARD,
   DAILY_BUDGET_SOFT,
   appMode,
@@ -47,6 +51,7 @@ const listQuery = z.object({
   msg: z.string().optional(),
 });
 const pageQuery = z.object({ page: z.coerce.number().int().min(1).default(1), msg: z.string().optional() });
+const namesQuery = pageQuery.extend({ q: z.string().trim().max(100).optional() });
 const msgQuery = z.object({ msg: z.string().optional() });
 const idParams = z.object({ id: z.uuid() });
 
@@ -158,6 +163,28 @@ export async function pageRoutes(app: FastifyInstance, { db }: AdminDeps) {
       .where(eq(pushSends.eventId, id));
 
     const base = `/admin/events/${id}`;
+    const translations = await db
+      .select({
+        lang: eventTranslations.lang,
+        status: eventTranslations.status,
+        headline: eventTranslations.headline,
+        neutral: eventTranslations.neutral,
+        errors: eventTranslations.errors,
+        createdAt: eventTranslations.createdAt,
+        current: sql<boolean>`${eventTranslations.sourceHash} = ${cardTextHash}`,
+      })
+      .from(eventTranslations)
+      .innerJoin(events, eq(events.id, eventTranslations.eventId))
+      .where(eq(eventTranslations.eventId, id));
+    const translationCards = translations.map(
+      (t) => html`<div class="card" lang="${t.lang}">
+        <p class="muted">${t.lang} · ${t.status === "ok" ? (t.current ? "shown to readers" : "out of date, readers see English") : "failed the checks, readers see English"} · ${time(t.createdAt)}</p>
+        <h3>${t.headline ?? "—"}</h3>
+        <p>${t.neutral ?? "—"}</p>
+        ${t.errors.length ? html`<p class="status-failed">${t.errors.join("; ")}</p>` : ""}
+        ${button(`${base}/retranslate`, "Translate again")}
+      </div>`,
+    );
     const pushCard = html`
       <div class="card">
         <p><b>Push:</b>
@@ -216,6 +243,7 @@ export async function pageRoutes(app: FastifyInstance, { db }: AdminDeps) {
           : html`<p>${e.neutral ?? "—"}</p>`}
         <p class="muted">Entities: ${e.entities.join(", ") || "—"} · label: ${e.storyLabel ?? "—"} · card written ${time(e.cardGeneratedAt)}</p>
       </div>
+      ${translationCards}
       <h2>Member articles</h2>
       <table>
         <tr><th>Published</th><th>Source</th><th>Article</th></tr>
@@ -228,6 +256,43 @@ export async function pageRoutes(app: FastifyInstance, { db }: AdminDeps) {
         )}
       </table>`;
     return send(reply, layout(e.headline ?? "Event", body, msg));
+  });
+
+  // The names list: how each person, place and organisation is spelled in translations.
+  app.get("/names", async (request, reply) => {
+    const { q, page, msg } = namesQuery.parse(request.query);
+    const rows = await db
+      .select()
+      .from(nameTranslations)
+      .where(q ? sql`(${nameTranslations.nameKey} like ${`%${q.toLowerCase()}%`} or ${nameTranslations.name} like ${`%${q}%`})` : undefined)
+      .orderBy(desc(nameTranslations.createdAt), asc(nameTranslations.nameKey))
+      .limit(ADMIN_PAGE_SIZE + 1)
+      .offset((page - 1) * ADMIN_PAGE_SIZE);
+    const body = html`
+      <p>One spelling per name, used by every new translation. Correcting one also translates the last day's cards that use it again.</p>
+      <form method="get"><input type="text" name="q" value="${q ?? ""}" placeholder="Search in either language"><button>Search</button></form>
+      <form method="post" action="/admin/names" class="card">
+        <select name="lang">${LANGUAGES.filter((lang) => lang !== "en").map((lang) => html`<option>${lang}</option>`)}</select>
+        <input type="text" name="english" placeholder="English name" required>
+        <input type="text" name="name" placeholder="Spelling to use" required>
+        <button>Add</button>
+      </form>
+      <table>
+        <tr><th>Language</th><th>English</th><th>Spelling</th><th></th></tr>
+        ${rows.slice(0, ADMIN_PAGE_SIZE).map(
+          (row) => html`<tr>
+            <td>${row.lang}</td>
+            <td>${row.nameKey}</td>
+            <td><form method="post" action="/admin/names">
+              <input type="hidden" name="lang" value="${row.lang}"><input type="hidden" name="english" value="${row.nameKey}">
+              <input type="text" name="name" value="${row.name}" required><button>Save</button>
+            </form></td>
+            <td class="muted">${row.edited ? "corrected" : ""}</td>
+          </tr>`,
+        )}
+      </table>
+      ${pager("/admin/names", page, rows.length > ADMIN_PAGE_SIZE, { q })}`;
+    return send(reply, layout("Names", body, msg));
   });
 
   app.get("/stories", async (request, reply) => {

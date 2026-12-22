@@ -1,10 +1,10 @@
-import { savedEvents, sql, type Db } from "@fr/db";
-import { SAVED_MAX, type Category, type SavedList } from "@fr/shared";
+import { savedEvents, sql, translationOf, type Db } from "@fr/db";
+import { SAVED_MAX, type Category, type Lang, type SavedList } from "@fr/shared";
 
 // A signed-in reader's saved stories, newest save first. A saved Event that the nightly job merged away shows
 // as its survivor (once, if both were saved); hidden or failed Events drop out of the list but keep their row,
 // so they come back if an editor unhides them.
-export async function savedList(db: Db, userId: string): Promise<SavedList> {
+export async function savedList(db: Db, userId: string, lang: Lang = "en"): Promise<SavedList> {
   const rows = await db.execute<{
     id: string;
     headline: string | null;
@@ -14,12 +14,13 @@ export async function savedList(db: Db, userId: string): Promise<SavedList> {
     saved_ms: string;
   }>(sql`
     select * from (
-      select distinct on (v.id) v.id, v.headline, v.image_url, v.category,
+      select distinct on (v.id) v.id, coalesce(t.headline, v.headline) as headline, v.image_url, v.category,
         extract(epoch from v.first_seen_at) * 1000 as first_seen_ms,
         extract(epoch from s.saved_at) * 1000 as saved_ms
       from saved_events s
       join events e on e.id = s.event_id
       join events v on v.id = case when e.status = 'merged' then e.merged_into_id else e.id end
+      left join event_translations t on ${translationOf("v", lang)}
       where s.user_id = ${userId} and v.status = 'published'
       order by v.id, s.saved_at desc
     ) shown
