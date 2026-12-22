@@ -298,7 +298,7 @@ The containers read the same root `.env`, but compose points `DATABASE_URL` at t
 | `pnpm label:pairs --events`                       | Label Event pairs (same storyline?) → `data/story-labels.csv`                                  |
 | `pnpm label:report [--events]`                    | Precision/recall per threshold, with suggested `EVENT_*` / `STORY_*` values                   |
 | `pnpm cards:report [--n 30] [--from <report.md>]` | Generate cards for recent Events without saving them → `data/cards-<date>-v<prompt>.md`        |
-| `pnpm tts:sample [--event <id>] [--voices a,b] [--rates 0.95,1]` | Read one card in several Chirp voices and speeds → `apps/api/tts-samples/` (to pick `TTS_VOICE` by ear) |
+| `pnpm tts:sample [--event <id>] [--voices a,b] [--rates 0.95,1] [--headline]` | Read one card in several Chirp voices and speeds → `apps/api/tts-samples/` (to pick `TTS_VOICE` by ear) |
 | `pnpm push:test '<ExponentPushToken[…]>' [breaking\|quiz]` | Send one sample push to one phone (ignores `PUSH_ENABLED`, writes no rows); take the token from `push_devices` after the phone allows notifications |
 | `pnpm events:reset`                               | Dev only: clear Events, Stories and summaries so articles are reassigned                          |
 | `pnpm test`                                       | Vitest for every package, one package at a time (they share the `fr_test` database)             |
@@ -321,7 +321,7 @@ Public, read-only, `Cache-Control: public, s-maxage=60`:
 | `GET /v1/categories`, `GET /v1/config`    | Category labels; `{ showAiLabel, minAppVersion, tts, ads }` (`tts`: whether read aloud is offered; `ads`: whether house ads are on)                                                  |
 | `GET /v1/ads`                               | House ads: `{ ads: [...] }`, active ads inside their date window with their image size; empty while `ADS_ENABLED` is off |
 | `POST /v1/ads/stats`                        | `{ items: [{ adId, views, taps }] }` from the phone, added to today's totals; 204, `no-store`; no device or user id |
-| `GET /v1/events/:id/audio`                  | Read aloud: `{ url }` of the card's MP3 in R2, voicing it first if no one has yet; 503 `no-store` when off, over the month's cap or on an error. Cards carry `audioUrl` once voiced |
+| `GET /v1/events/:id/audio`                  | Read aloud: `{ url }` of the card's MP3 in R2, voicing it first if no one has yet; 503 `no-store` when off, over the month's cap or on an error. Cards carry `audioUrl` once voiced. `?part=headline`: the headline alone, for driving mode |
 | `GET /privacy`, `GET /terms`               | Privacy policy (with `#delete-account`) and terms of use, static HTML; contact `info@firstreport.news` |
 | `GET /v1/explore`                           | Explore tab: `developing` (active Stories with 3+ Events updated in the last 72 h), `mostCovered` (today's Events by number of outlets, 2+), `topics` (entities in 2+ of today's Events) |
 | `GET /v1/tour`                              | Quick tour: `{ card, timeline, summary }` for the newest Event of an active Story that has a story-so-far as of it (3+ Events in 72 h, else 2+ in 72 h, else 2+ in 7 days); 404 if none |
@@ -376,7 +376,7 @@ Each card has a speaker beside its bookmark. A tap reads the headline and the ca
 
 - **Sounding natural** (`apps/api/src/tts/speech.ts`): the text is rewritten the way an Indian newsreader says it: "₹500 crore" → "500 crore rupees", "%" → "per cent", "km" → "kilometres", "vs" → "versus", "Dec 3" → "December 3", and acronyms in `TTS_SPELLED_ACRONYMS` letter by letter ("C B I"); a pause follows the headline. `TTS_PRONUNCIATIONS` takes IPA fixes for words the voice gets wrong.
 - **Choosing the voice:** `pnpm tts:sample` reads one real card in six en-IN voices at three speeds; listen and set `TTS_VOICE` and `TTS_SPEAKING_RATE` in `config.ts`.
-- **Cost:** calls are logged in `tts_calls` (not `llm_calls`, so the Gemini budget brake never counts them) and stop at `TTS_MONTHLY_CHAR_CAP` (950k characters, under Chirp's free 1M a month); past it new cards answer 503 and hide their speaker until the 1st. The admin cost page shows the month's usage.
+- **Cost:** calls are logged in `tts_calls` (not `llm_calls`, so the Gemini budget brake never counts them) and stop at `TTS_MONTHLY_CHAR_CAP` (950k characters, under Chirp's free 1M a month); past it new cards answer 503 and hide their speaker until the 1st. The admin cost page shows the month's usage. Whole cards stop `TTS_HEADLINE_RESERVE_CHARS` (250k) below the cap; the rest is kept for driving mode's headline clips.
 - **Switches:** read aloud is off while `GOOGLE_TTS_CREDENTIALS` or any `R2_*` value is unset (or the key is not a valid service account, which the API logs as `read aloud off:`); `TTS_ENABLED=false` turns it off with the keys in place. `/v1/config.tts` tells the app.
 - **In the app** (`src/readAloud.ts`, `src/components/SpeakerButton.tsx`): one player for the whole app; reading stops when the card is swiped away, under a sheet, on another tab or screen, or when the app goes to the background. It plays with the ringer on silent and lowers other apps' sound. Hidden in the tour. `expo-audio` is a native module: rebuild the development build after pulling this.
 

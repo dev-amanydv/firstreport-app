@@ -325,6 +325,11 @@ export const TTS_SAMPLE_VOICES = ["Aoede", "Kore", "Leda", "Charon", "Orus", "Pu
 export const TTS_SAMPLE_RATES = [0.95, 1.0, 1.08];
 // Characters a month; just under Chirp 3 HD's 1M free. Past it new cards answer 503 and hide their speaker.
 export const TTS_MONTHLY_CHAR_CAP = 950_000;
+// The last part of the cap is kept for driving mode's headlines: whole cards (the speaker, "Full stories") stop
+// this far below it, so a busy month never silences the short clips.
+export const TTS_HEADLINE_RESERVE_CHARS = 250_000;
+// Silence added to the end of every clip: the gap between two stories in driving mode (2026-12-22).
+export const TTS_END_GAP_MS = 1_000;
 // Chirp 3 HD list price, for tts_calls.cost_usd only (the free tier makes the real bill $0 under the cap).
 export const TTS_USD_PER_MILLION_CHARS = 30;
 export const TTS_TIMEOUT_MS = 15_000;

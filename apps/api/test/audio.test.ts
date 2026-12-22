@@ -1,7 +1,7 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { eq, events, sql, ttsCalls, type Database } from "@fr/db";
 import { openTestDb } from "@fr/db/testing";
-import { appConfigSchema, cardPayloadSchema, TTS_MONTHLY_CHAR_CAP } from "@fr/shared";
+import { appConfigSchema, cardPayloadSchema, TTS_HEADLINE_RESERVE_CHARS, TTS_MONTHLY_CHAR_CAP } from "@fr/shared";
 import { buildServer } from "../src/server.js";
 import type { TtsClients } from "../src/tts/clients.js";
 import { addEvent } from "./seed.js";
@@ -35,6 +35,7 @@ afterAll(async () => {
   await database.close();
 });
 
+const headlineAudio = (id: string) => app.inject({ method: "GET", url: `/v1/events/${id}/audio?part=headline` });
 const audio = (id: string, server = app) => server.inject({ method: "GET", url: `/v1/events/${id}/audio` });
 
 describe("GET /v1/events/:id/audio", () => {
@@ -121,5 +122,51 @@ describe("GET /v1/events/:id/audio", () => {
     const response = await audio(loser.id);
     expect(response.statusCode).toBe(301);
     expect(response.headers.location).toBe(`/v1/events/${survivor.id}/audio`);
+  });
+});
+
+describe("GET /v1/events/:id/audio?part=headline", () => {
+  const card = async (id: string) => cardPayloadSchema.parse((await app.inject(`/v1/events/${id}`)).json());
+
+  it("voices the headline alone, once, beside the card's own audio", async () => {
+    const event = await addEvent(db, { headline: "Bridge falls", neutral: "A bridge fell." });
+    const { url } = (await headlineAudio(event.id)).json() as { url: string };
+    expect(url).toMatch(/\/headline-[0-9a-f]{16}\.mp3$/);
+    expect(synthesize.mock.calls[0]![0]).toBe("Bridge falls.");
+    expect((await headlineAudio(event.id)).json()).toEqual({ url });
+    expect(synthesize).toHaveBeenCalledOnce();
+    expect(await card(event.id)).toMatchObject({ headlineAudioUrl: url, audioUrl: null });
+
+    const { url: whole } = (await audio(event.id)).json() as { url: string };
+    expect(await card(event.id)).toMatchObject({ headlineAudioUrl: url, audioUrl: whole });
+  });
+
+  it("is voiced again only when the headline changes", async () => {
+    const event = await addEvent(db, { headline: "First headline", neutral: "Text." });
+    const { url } = (await headlineAudio(event.id)).json() as { url: string };
+    await db.update(events).set({ neutral: "New text." }).where(eq(events.id, event.id));
+    expect((await card(event.id)).headlineAudioUrl).toBe(url);
+    await db.update(events).set({ headline: "Second headline" }).where(eq(events.id, event.id));
+    expect((await card(event.id)).headlineAudioUrl).toBeNull();
+    expect(((await headlineAudio(event.id)).json() as { url: string }).url).not.toBe(url);
+  });
+
+  it("still answers from the reserve after whole cards have stopped, up to the cap", async () => {
+    const used = TTS_MONTHLY_CHAR_CAP - TTS_HEADLINE_RESERVE_CHARS;
+    await db.insert(ttsCalls).values({ provider: "x", voice: "x", chars: used, latencyMs: 1, ok: true });
+    const event = await addEvent(db);
+    expect((await audio(event.id)).json()).toEqual({ error: "tts_cap" });
+    expect((await headlineAudio(event.id)).statusCode).toBe(200);
+
+    await db.insert(ttsCalls).values({ provider: "x", voice: "x", chars: TTS_HEADLINE_RESERVE_CHARS, latencyMs: 1, ok: true });
+    const other = await addEvent(db);
+    expect((await headlineAudio(other.id)).json()).toEqual({ error: "tts_cap" });
+  });
+
+  it("follows a merge with the part kept, and refuses an unknown part", async () => {
+    const survivor = await addEvent(db);
+    const loser = await addEvent(db, { status: "merged", mergedIntoId: survivor.id });
+    expect((await headlineAudio(loser.id)).headers.location).toBe(`/v1/events/${survivor.id}/audio?part=headline`);
+    expect((await app.inject(`/v1/events/${survivor.id}/audio?part=left`)).statusCode).toBe(400);
   });
 });

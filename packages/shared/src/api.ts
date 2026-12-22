@@ -30,6 +30,8 @@ export const cardPayloadSchema = z.object({
   // Read aloud: the card's MP3 in R2, null until a reader first taps its speaker (then GET /v1/events/:id/audio).
   // Optional so cards saved on a phone before it existed still parse.
   audioUrl: z.string().nullable().optional(),
+  // Driving mode: the MP3 of the headline alone, null until first voiced (GET /v1/events/:id/audio?part=headline).
+  headlineAudioUrl: z.string().nullable().optional(),
 });
 export type CardPayload = z.infer<typeof cardPayloadSchema>;
 

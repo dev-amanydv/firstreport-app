@@ -121,6 +121,9 @@ export const events = pgTable(
     audioUrl: text("audio_url"),
     audioTextHash: text("audio_text_hash"),
     audioGeneratedAt: tz("audio_generated_at"),
+    // Driving mode: the same pair for the clip that says only the headline.
+    headlineAudioUrl: text("headline_audio_url"),
+    headlineAudioHash: text("headline_audio_hash"),
     // Admin's "Never push": the breaking-news step leaves this Event alone.
     pushBlocked: boolean("push_blocked").notNull().default(false),
     // Explore search; events_search_doc() is defined in migration 0004.

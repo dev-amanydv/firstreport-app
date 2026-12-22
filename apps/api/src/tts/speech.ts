@@ -78,6 +78,18 @@ export function spokenMarkup(card: { headline: string | null; neutral: string | 
   return headline ? `${headline}. ${TTS_HEADLINE_PAUSE} ${body}`.trim() : body;
 }
 
+// Driving mode's clip: the headline alone.
+export function headlineMarkup(card: { headline: string | null }): string {
+  const headline = speakable(card.headline ?? "").replace(/[.!:;,]*$/, "");
+  if (!headline) return "";
+  return headline.endsWith("?") ? headline : `${headline}.`;
+}
+
+// What a clip says: the whole card, or its headline alone.
+export type AudioPart = "card" | "headline";
+export const markupFor = (part: AudioPart, card: { headline: string | null; neutral: string | null }) =>
+  part === "headline" ? headlineMarkup(card) : spokenMarkup(card);
+
 export type Voice = { name: string; speakingRate: number };
 export const DEFAULT_VOICE: Voice = { name: TTS_VOICE, speakingRate: TTS_SPEAKING_RATE };
 
@@ -93,4 +105,8 @@ export function audioHash(markup: string, voice: Voice = DEFAULT_VOICE): string 
 // The hash of what the card says now, or null for a card with no text.
 export function currentAudioHash(card: { headline: string | null; neutral: string | null }): string | null {
   return card.neutral ? audioHash(spokenMarkup(card)) : null;
+}
+
+export function currentHeadlineAudioHash(card: { headline: string | null }): string | null {
+  return card.headline ? audioHash(headlineMarkup(card)) : null;
 }

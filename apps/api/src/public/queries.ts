@@ -45,7 +45,7 @@ import {
   type SearchResult,
   type Tour,
 } from "@fr/shared";
-import { currentAudioHash } from "../tts/speech.js";
+import { currentAudioHash, currentHeadlineAudioHash } from "../tts/speech.js";
 
 // Newest first, with a small boost for Events that many outlets cover.
 const sortKey = sql`(${events.firstSeenAt} + least(${events.articleCount}, ${FEED_BOOST_MAX_ARTICLES}::int) * (${FEED_BOOST_MINUTES}::int * interval '1 minute'))`;
@@ -65,6 +65,8 @@ const cardColumns = {
   storyLabel: stories.label,
   audioUrl: events.audioUrl,
   audioTextHash: events.audioTextHash,
+  headlineAudioUrl: events.headlineAudioUrl,
+  headlineAudioHash: events.headlineAudioHash,
   translatedHeadline: eventTranslations.headline,
   translatedNeutral: eventTranslations.neutral,
   translatedLabel: storyTranslations.label,
@@ -103,6 +105,8 @@ type CardRow = {
   storyLabel: string | null;
   audioUrl: string | null;
   audioTextHash: string | null;
+  headlineAudioUrl: string | null;
+  headlineAudioHash: string | null;
   translatedHeadline: string | null;
   translatedNeutral: string | null;
   translatedLabel: string | null;
@@ -167,6 +171,7 @@ function toCard(row: CardRow, cardSources: { name: string; url: string }[], imag
     sources: cardSources,
     // Only while it still speaks the card's current text; after a rewrite the next tap voices it again.
     audioUrl: row.audioUrl && row.audioTextHash === currentAudioHash(row) ? row.audioUrl : null,
+    headlineAudioUrl: row.headlineAudioUrl && row.headlineAudioHash === currentHeadlineAudioHash(row) ? row.headlineAudioUrl : null,
     story: row.storyId ? { id: row.storyId, eventCount: row.storyEventCount ?? 1, label: (translated ? row.translatedLabel : row.storyLabel) ?? "" } : null,
   };
   // While perspectives are disabled the keys are left out entirely, even for cards stored with them.
