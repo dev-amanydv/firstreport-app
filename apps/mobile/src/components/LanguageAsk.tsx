@@ -68,7 +68,7 @@ function FirstLaunch({ palette }: { palette: Palette }) {
       <View style={styles.titles}>
         {order.map((lang) => (
           <Text key={lang} style={[styles.title, { color: palette.ink }]} accessibilityRole="header">
-            {lang === "hi" ? "खबरें किस भाषा में पढ़ेंगे?" : "Which language do you read news in?"}
+            {lang === "hi" ? "खबरें किस भाषा में पढ़ेंगे?" : "Choose your news language"}
           </Text>
         ))}
       </View>

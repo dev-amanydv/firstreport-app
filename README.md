@@ -106,6 +106,7 @@ Edit the root `.env`. Every app (worker, API, db scripts) loads it with `--env-f
 | `GOOGLE_WEB_CLIENT_ID`                        | the Web OAuth client ID (see Sign-in)                   | Google sign-in; the API answers 503 to sign-in while it is a placeholder |
 | `GOOGLE_TTS_CREDENTIALS`, `R2_*`              | leave as they are, or set them (see Read aloud)           | Read aloud; the speaker stays hidden until all of them are set          |
 | `ADS_ENABLED`                                 | leave empty, or `true` (see House ads)                    | Taxila's ads in the feed; images need the `R2_*` settings               |
+| `TRANSLATE_LANGUAGES` | leave empty, or `hi` (see Hindi) | Hindi cards and the language choice in the app |
 | `ALERT_WEBHOOK_URL`, `SENTRY_DSN`         | leave empty                                               | Not used until M7                                                       |
 | `EXPO_PUBLIC_API_BASE_URL`                    | leave empty here                                          | The app reads its own `apps/mobile/.env` instead (step 7)             |
 
@@ -421,6 +422,10 @@ To set it up (one time):
 7. **Check:** allow notifications in the app, copy its token from `push_devices` (newest `last_seen_at`), and run `pnpm push:test '<token>'`.
 
 Later: images in iOS notifications (needs a Notification Service Extension), followed-story pushes (v1.1).
+
+## Hindi
+
+Set `TRANSLATE_LANGUAGES=hi` and restart the worker and API. The worker then translates each new card once (checked by code and by a second Gemini call, at most $0.10 a day), the API serves it with `?lang=hi`, and the app offers the choice at first launch and under Account → Language. Cards without a good translation are shown in English. Unset it to turn everything off. Review quality with `pnpm translate:report --n 30`; correct a name's spelling at `/admin/names`.
 
 ## House ads
 
