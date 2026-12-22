@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FirstReport · Branding</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@600&family=Newsreader:opsz,wght@6..72,600&display=swap" rel="stylesheet">
+<style>
+  :root { --sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", Roboto, sans-serif; --serif: "Newsreader", Georgia, serif; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: var(--sans); background: #DEDBD5; color: #17140F; -webkit-font-smoothing: antialiased; }
+  main { max-width: 960px; margin: 0 auto; padding: 56px 32px 120px; }
+  h1, h2 { font-family: var(--serif); font-weight: 600; letter-spacing: -.02em; line-height: 1.1; }
+  h1 { font-size: 40px; } h2 { font-size: 28px; }
+  section { margin-top: 72px; }
+  main p { font-size: 15px; line-height: 1.55; color: #4A443D; max-width: 660px; margin-top: 8px; }
+  .replay { margin-top: 16px; height: 44px; padding: 0 20px; border: 0; border-radius: 22px; background: #17140F; color: #FAF8F4; font: 600 15px var(--sans); cursor: pointer; }
+  .replay:focus-visible, .home:focus-visible { outline: 2px solid #C43D2F; outline-offset: 2px; }
+  .row { display: flex; flex-wrap: wrap; gap: 48px; margin-top: 28px; }
+
+  .light { --canvas:#FAF8F4; --feed:#E6E6E6; --feed0:#E6E6E600; --card:#FFF; --ink:#17140F; --body:#3D3832; --muted:#7A7268; --line:rgba(23,20,15,.10); --accent:#C43D2F; --fallback:#E6E1D9; --ghost:rgba(23,20,15,.09); --pill:#F0EDE7; --page:#13191C; --tag:#6A727B; }
+  .dark { --canvas:#100F0E; --feed:#0B0B0B; --feed0:#0B0B0B00; --card:#1E1C1A; --ink:#F2EEE8; --body:#CFC9BF; --muted:#8C857B; --line:rgba(242,238,232,.10); --accent:#E8604F; --fallback:#26241F; --ghost:rgba(242,238,232,.07); --pill:#24221F; --page:#FEFCF7; --tag:#A3ACB4; }
+
+  .phone { width: 390px; height: 844px; border-radius: 48px; overflow: hidden; position: relative; display: flex; flex-direction: column; background: var(--feed); color: var(--ink); box-shadow: 0 0 0 9px #111, 0 30px 60px -24px rgba(0,0,0,.45); margin: 9px; }
+  .status { height: 54px; flex: none; padding: 18px 40px 0; font: 600 16px var(--sans); }
+  .status i { position: absolute; left: 135px; top: 12px; width: 120px; height: 34px; border-radius: 20px; background: #000; }
+  .strip { height: 44px; flex: none; display: flex; position: relative; border-bottom: 1px solid var(--line); }
+  .home { width: 44px; height: 44px; margin-left: 9px; flex: none; display: grid; place-items: center; background: none; border: 0; cursor: pointer; }
+  .home:active { opacity: .5; }
+  .tabs { flex: 1; display: flex; gap: 22px; padding: 0 20px 0 10px; overflow-x: auto; scrollbar-width: none; }
+  .tabs span { flex: none; font-size: 15px; line-height: 43px; letter-spacing: -.1px; color: var(--muted); }
+  .tabs .on { color: var(--ink); font-weight: 600; box-shadow: inset 0 -2px var(--ink); }
+  .fade { position: absolute; left: 53px; top: 0; bottom: 0; width: 14px; background: linear-gradient(to right, var(--feed), var(--feed0)); pointer-events: none; }
+  .progress { height: 2px; flex: none; } .progress i { display: block; height: 2px; background: var(--accent); }
+  .card { flex: 1; margin: 0 8px 4px; border-radius: 20px; overflow: hidden; background: var(--card); position: relative; }
+  .photo { height: 208px; background: var(--fallback) center/cover; position: relative; overflow: hidden; }
+  .credit { position: absolute; inset: auto 0 0; height: 52px; padding: 30px 12px 0; text-align: right; font-size: 10.5px; color: rgba(255,255,255,.85); background: linear-gradient(to top, rgba(0,0,0,.42), transparent); }
+  .photo b { position: absolute; left: 16px; bottom: 10px; font: 600 52px/56px var(--serif); letter-spacing: -1px; color: var(--ghost); }
+  .ghost { position: absolute; right: -44px; top: -34px; color: var(--ghost); opacity: .5; }
+  .text { padding: 16px 20px; }
+  .kicker { font-size: 13px; line-height: 16px; color: var(--muted); font-weight: 500; } .kicker b { color: var(--ink); font-weight: 600; }
+  .head { font: 600 27px/31px var(--serif); letter-spacing: -.45px; margin-top: 6px; }
+  .by { display: flex; align-items: center; gap: 14px; margin-top: 12px; font-size: 13px; color: var(--muted); } .by b { color: var(--ink); font-weight: 500; } .by span { flex: 1; }
+  .copy { font-size: 16px; line-height: 25px; color: var(--body); margin-top: 16px; }
+  .pill { position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%); height: 48px; border-radius: 24px; background: var(--pill); display: flex; align-items: center; padding: 0 4px; }
+  .pill > span { height: 40px; border-radius: 20px; padding: 0 16px 0 14px; background: var(--ink); color: var(--card); font-weight: 600; font-size: 14px; display: flex; align-items: center; gap: 7px; white-space: nowrap; }
+  .pill > svg { width: 52px; }
+  .nav { height: 80px; flex: none; display: flex; padding-bottom: 20px; align-items: center; } .nav svg { flex: 1; }
+  .homebar { position: absolute; left: 128px; bottom: 8px; width: 134px; height: 5px; border-radius: 3px; background: var(--ink); }
+
+  .splash { position: absolute; inset: 0; overflow: hidden; display: grid; place-items: center; perspective: 900px; }
+  .back { position: absolute; inset: 0; background: var(--canvas); }
+  .lock { width: 260px; height: 59.5px; position: relative; transform-style: preserve-3d; }
+  .lock svg { position: absolute; inset: 0; overflow: visible; }
+  .lock .l { transform-origin: 1.5px 50%; } .lock .r { transform-origin: 59.5px 50%; }
+  .word { position: absolute; left: 73.3px; top: 12.8px; width: 186.7px; }
+  .word img { width: 100%; display: block; }
+  .tagline { position: absolute; left: 1.4px; top: 39.5px; font: 600 12.4px/14px "Figtree", sans-serif; letter-spacing: 3.75px; white-space: nowrap; color: var(--tag); }
+
+  .done { height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 0 24px; text-align: center; }
+  .close { perspective: 420px; height: 76px; margin-bottom: 14px; } .close svg { overflow: visible; }
+  .close .l { transform-origin: 280px 50%; } .close .r { transform-origin: 720px 50%; }
+  .done h3 { font: 600 28px/32px var(--serif); letter-spacing: -.4px; }
+  .done .line { font-size: 15px; line-height: 22px; color: var(--muted); margin-top: 8px; }
+  .streak { align-self: stretch; margin-top: 24px; background: var(--pill); border-radius: 16px; padding: 14px 16px; text-align: left; font-weight: 600; } .streak small { display: block; font-weight: 400; font-size: 13px; color: var(--muted); margin-top: 3px; }
+  .quiz { align-self: stretch; margin-top: 12px; background: var(--ink); color: var(--canvas); border-radius: 12px; padding: 15px; font-weight: 600; }
+
+  .colour { display: flex; flex-wrap: wrap; gap: 24px; margin-top: 24px; }
+  .panel { background: var(--card); color: var(--ink); border-radius: 20px; padding: 24px; width: 408px; display: flex; gap: 22px; align-items: center; }
+  .panel small { display: block; color: var(--muted); font-size: 13px; margin-top: 4px; }
+  .sw { width: 44px; height: 44px; border-radius: 50%; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Bringing the brand into the app</h1>
+  <p>The logo keeps its shape. It gets one permanent place on Today, and three short moments where the reader is already pausing.</p>
+
+  <section><h2>One red</h2>
+    <p>The app's accent moves to the logo's red. Dark mode uses a lighter version of it, so small text such as "BREAKING" stays readable.</p>
+    <div class="colour" id="colour"></div></section>
+
+  <section><h2>The mark on Today</h2>
+    <p>Pinned at the left of the categories, which scroll under it. Tapping it goes to the newest top story. No card loses height. Try scrolling the categories.</p>
+    <div class="row" id="today"></div></section>
+
+  <section><h2>Launch</h2>
+    <p>The splash logo lets go of its wordmark, the pages swing open, and the news is behind them. 650 ms, only when the app starts fresh.</p>
+    <button class="replay" data-play="launch">Replay launch</button>
+    <div class="row" id="launch"></div></section>
+
+  <section><h2>Splash and tagline</h2>
+    <p>"News in 60 words" replaces the old line, and is set about half as large again, as wide as the name above it.</p>
+    <div class="row" id="splash"></div></section>
+
+  <section><h2>A story with no photo</h2>
+    <p>The pages sit faintly behind the category name, so an empty photo looks intended.</p>
+    <div class="row" id="nophoto"></div></section>
+
+  <section><h2>All caught up</h2>
+    <p>The pages close together once as the reader arrives. This replaces the check mark.</p>
+    <button class="replay" data-play="caught">Replay closing</button>
+    <div class="row" id="caught"></div></section>
+</main>
+
+<script>
+const L = "M255 352 L466 232 Q492 220 492 248 L492 632 Q492 646 480 654 L268 774 Q232 790 232 752 L232 392 Q232 366 255 352 Z";
+const R = "M560 236 L770 364 Q792 378 792 404 L792 774 Q792 806 762 790 L550 662 Q536 652 536 636 L536 258 Q536 222 560 236 Z";
+const mark = (s, l = "var(--ink)", r = "var(--accent)", c = "") => `<svg class="${c}" width="${s}" height="${s}" viewBox="212 212 600 600" aria-hidden="true"><path class="l" d="${L}" fill="${l}"/><path class="r" d="${R}" fill="${r}"/></svg>`;
+const icon = (d, s = 22, c = "var(--ink)", extra = "") => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="${c}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" ${extra}>${d}</svg>`;
+const clock = '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/>';
+const actions = `<div class="pill"><span>${icon(clock, 18, "var(--card)")}Timeline · 4</span>${icon('<rect x="4" y="3" width="16" height="18" rx="3.5"/><path d="M8 8h8M8 12h8M8 16h4.5"/>')}${icon('<path d="M15 3h6v6M10 14 21 3M18 13v4.5a3.5 3.5 0 0 1-3.5 3.5h-8A3.5 3.5 0 0 1 3 17.5v-8A3.5 3.5 0 0 1 6.5 6H11"/>')}${icon('<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/>')}</div>`;
+const news = (photo) => `${photo ? `<div class="photo" style="background-image:url(../home-redesign/modi.webp)"><div class="credit">Photo · Indian Express</div></div>` : `<div class="photo">${mark(276, "currentColor", "currentColor", "ghost")}<b>National</b></div>`}
+  <div class="text"><div class="kicker">${photo ? "<b>Constitution Day</b>  ·  Ongoing" : "National"}</div>
+  <div class="head">PM Modi pays tribute to Constitution makers on Constitution Day</div>
+  <div class="by"><span><b>Indian Express</b> +2  ·  2h ago</span>${icon('<path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4zM15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/>', 22, "var(--muted)")}${icon('<path d="M6 3.5h12v17l-6-4.25-6 4.25z"/>', 22, "var(--muted)")}</div>
+  <div class="copy">Prime Minister Narendra Modi greeted citizens on Constitution Day, which marks the adoption of the Indian Constitution on November 26, 1949. He paid tribute to Dr BR Ambedkar, Dr Rajendra Prasad and other members of the 389-member Constituent Assembly.</div></div>${actions}`;
+const done = `<div class="done"><div class="close">${mark(76)}</div><h3>You're all caught up</h3><div class="line">That's all 84 stories from the last 24 hours.</div><div class="streak">6-day streak<small>Today counts. See you tomorrow.</small></div><div class="quiz">Quiz · 22 Dec · 5 questions</div></div>`;
+const app = (body, p) => `<div class="status">9:41<i></i></div>
+  <div class="strip"><button class="home" aria-label="FirstReport, go to the newest story">${mark(24)}</button><div class="tabs"><span class="on">Top stories</span><span>National</span><span>Business</span><span>Technology</span><span>Sports</span><span>Entertainment</span><span>World</span></div><div class="fade"></div></div>
+  <div class="progress"><i style="width:${p}%"></i></div><div class="card">${body}</div>
+  <div class="nav">${icon('<circle cx="12" cy="12" r="9.5"/><path d="m15.8 8.2-1.9 5.7-5.7 1.9 1.9-5.7z"/>', 24, "var(--muted)")}${icon('<path fill="var(--ink)" d="M3 10a2 2 0 0 1 .7-1.5l7-6a2 2 0 0 1 2.6 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path stroke="var(--feed)" d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/>', 24)}${icon('<path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>', 24, "var(--muted)")}</div><div class="homebar"></div>`;
+// The splash lockup's pages, traced from splash-logo.png on its own 1529 x 350 canvas.
+const splash = (t) => `<div class="splash"><div class="back"></div><div class="lock"><svg class="l" viewBox="0 0 1529 350"><path fill="var(--page)" d="M9 100Q9 88 20 82L146 11Q165 4 165 24V250Q165 259 156 265L29 338Q9 345 9 326Z"/></svg><svg class="r" viewBox="0 0 1529 350"><path fill="var(--accent)" d="M196 32Q196 12 215 19L340 85Q350 91 350 102V325Q350 345 331 338L206 271Q196 265 196 256Z"/></svg><div class="word"><img src="wordmark-${t}.png" alt="FirstReport"><div class="tagline">NEWS IN 60 WORDS</div></div></div></div>`;
+const both = (id, f) => document.getElementById(id).innerHTML = ["light", "dark"].map((t) => `<div class="phone ${t}">${f(t)}</div>`).join("");
+both("today", () => app(news(true), 14));
+both("launch", (t) => app(news(true), 1) + splash(t));
+both("splash", (t) => splash(t));
+both("nophoto", () => app(news(false), 32));
+both("caught", () => app(done, 100));
+document.getElementById("colour").innerHTML = [["light", "#D2401E", "#C43D2F", "5.2"], ["dark", "#FF6B47", "#E8604F", "5.0"]].map(([t, a, b, c]) => `<div class="panel ${t}">${mark(64)}<div><i class="sw" style="display:inline-block;background:${a}"></i><small>Now ${a}</small></div><div><i class="sw" style="display:inline-block;background:${b}"></i><small>New ${b}</small></div><div><b style="color:${b};font-size:12px;letter-spacing:.4px">BREAKING</b><small>${c}:1</small></div></div>`).join("");
+
+const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const ease = "cubic-bezier(.3,0,.1,1)";
+const run = (root, sel, frames, o) => document.querySelectorAll(`#${root} ${sel}`).forEach((e) => { e.getAnimations().forEach((a) => a.cancel()); e.animate(frames, { fill: "both", easing: ease, ...o }); });
+const play = {
+  launch(hold = 700) {
+    if (still) return run("launch", ".splash", [{ opacity: 1 }, { opacity: 0 }], { duration: 200, delay: hold });
+    run("launch", ".word", [{ opacity: 1 }, { opacity: 0 }], { duration: 160, delay: hold });
+    // The pages move to the centre, then swing past the reader like a cover. They stay solid; only the paper behind them fades.
+    run("launch", ".lock .l", [{ transform: "none", opacity: 1 }, { transform: "translateX(70px) scale(1.5)", offset: .35 }, { opacity: 1, offset: .8 }, { transform: "translateX(-150px) scale(6) rotateY(-72deg)", opacity: 0 }], { duration: 650, delay: hold });
+    run("launch", ".lock .r", [{ transform: "none", opacity: 1 }, { transform: "translateX(128px) scale(1.5)", offset: .35 }, { opacity: 1, offset: .8 }, { transform: "translateX(348px) scale(6) rotateY(72deg)", opacity: 0 }], { duration: 650, delay: hold });
+    run("launch", ".back", [{ opacity: 1 }, { opacity: 1, offset: .4 }, { opacity: 0, offset: .85 }, { opacity: 0 }], { duration: 650, delay: hold });
+  },
+  caught() {
+    if (still) return;
+    run("caught", ".close .l", [{ transform: "translateX(-150px) rotateY(48deg)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 520 });
+    run("caught", ".close .r", [{ transform: "translateX(150px) rotateY(-48deg)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 520 });
+  },
+};
+document.querySelectorAll("[data-play]").forEach((b) => b.onclick = () => play[b.dataset.play]());
+const seen = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { play[e.target.id](); seen.unobserve(e.target); } }), { threshold: .4 });
+["launch", "caught"].forEach((id) => seen.observe(document.getElementById(id)));
+// ?freeze=launch:350 stops one animation at a given ms, for screenshots.
+const f = new URLSearchParams(location.search).get("freeze");
+if (f) { const [k, ms] = f.split(":"); seen.disconnect(); play[k](0); document.getAnimations().forEach((a) => { a.pause(); a.currentTime = +ms; }); }
+</script>
+</body>
+</html>
