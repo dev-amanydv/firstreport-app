@@ -3,14 +3,17 @@ import { createDb } from "./client.js";
 import { databaseUrl } from "./env.js";
 import { sources } from "./schema.js";
 
-type SeedSource = { name: string; domain: string; rssUrls: string[]; extraRssUrls?: string[]; active: boolean };
+type SeedSource = { name: string; domain: string; rssUrls: string[]; extraRssUrls?: string[]; localRssUrls?: string[]; active: boolean };
 
+// localRssUrls: city and state feeds, for local news (checked 2026-12-23: each had stories from the past day). Hindustan
+// Times and Indian Express carry every city in one feed; Times of India fills in states the others barely cover.
 const activeSources: SeedSource[] = [
   {
     name: "Indian Express",
     domain: "indianexpress.com",
     rssUrls: ["https://indianexpress.com/section/india/feed/"],
     extraRssUrls: ["https://indianexpress.com/feed/"],
+    localRssUrls: ["https://indianexpress.com/section/cities/feed/"],
   },
   {
     name: "The Hindu",
@@ -24,6 +27,13 @@ const activeSources: SeedSource[] = [
       "https://www.thehindu.com/sci-tech/technology/feeder/default.rss",
       "https://www.thehindu.com/entertainment/feeder/default.rss",
     ],
+    localRssUrls: [
+      "https://www.thehindu.com/news/national/karnataka/feeder/default.rss",
+      "https://www.thehindu.com/news/national/kerala/feeder/default.rss",
+      "https://www.thehindu.com/news/national/tamil-nadu/feeder/default.rss",
+      "https://www.thehindu.com/news/national/telangana/feeder/default.rss",
+      "https://www.thehindu.com/news/national/andhra-pradesh/feeder/default.rss",
+    ],
   },
   { name: "NDTV", domain: "ndtv.com", rssUrls: ["https://feeds.feedburner.com/ndtvnews-top-stories"] },
   { name: "NDTV Profit", domain: "ndtvprofit.com", rssUrls: ["https://feeds.feedburner.com/ndtvprofit-latest"] },
@@ -34,6 +44,7 @@ const activeSources: SeedSource[] = [
       "https://www.hindustantimes.com/feeds/rss/india-news/rssfeed.xml",
       "https://www.hindustantimes.com/feeds/rss/business/rssfeed.xml",
     ],
+    localRssUrls: ["https://www.hindustantimes.com/feeds/rss/cities/rssfeed.xml"],
   },
   {
     name: "Times of India",
@@ -41,6 +52,16 @@ const activeSources: SeedSource[] = [
     rssUrls: [
       "https://timesofindia.indiatimes.com/rssfeedstopstories.cms",
       "https://timesofindia.indiatimes.com/rssfeeds/-2128936835.cms",
+    ],
+    localRssUrls: [
+      "https://timesofindia.indiatimes.com/rssfeeds/-2128817995.cms", // Patna
+      "https://timesofindia.indiatimes.com/rssfeeds/3012544.cms", // Jaipur
+      "https://timesofindia.indiatimes.com/rssfeeds/4118245.cms", // Ranchi
+      "https://timesofindia.indiatimes.com/rssfeeds/4118235.cms", // Bhubaneswar
+      "https://timesofindia.indiatimes.com/rssfeeds/4118215.cms", // Guwahati
+      "https://timesofindia.indiatimes.com/rssfeeds/-2128830821.cms", // Kolkata
+      "https://timesofindia.indiatimes.com/rssfeeds/-2128821153.cms", // Ahmedabad
+      "https://timesofindia.indiatimes.com/rssfeeds/3012535.cms", // Goa
     ],
   },
   {
@@ -87,10 +108,12 @@ const todoSources: SeedSource[] = [
 const retiredSources = ["Gadgets 360"];
 
 const allFeeds = process.argv.includes("--all-feeds");
+// Local feeds are read unless --no-local-feeds is given.
+const localFeeds = !process.argv.includes("--no-local-feeds");
 const { db, close } = createDb(databaseUrl());
 
-for (const { extraRssUrls = [], ...source } of [...activeSources, ...todoSources]) {
-  const rssUrls = allFeeds ? [...source.rssUrls, ...extraRssUrls] : source.rssUrls;
+for (const { extraRssUrls = [], localRssUrls = [], ...source } of [...activeSources, ...todoSources]) {
+  const rssUrls = [...source.rssUrls, ...(allFeeds ? extraRssUrls : []), ...(localFeeds ? localRssUrls : [])];
   await db
     .insert(sources)
     .values({ ...source, rssUrls })
