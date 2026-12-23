@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from "react";
+import { Keyboard } from "react-native";
 import { router } from "expo-router";
 import type { TapTarget } from "./lib/notifications";
 
@@ -31,6 +32,8 @@ const EVENT_PREFIX = "/event/";
 
 // Opens what a notification or the in-app banner points at: a story in the feed, the quiz, or Today.
 export function openNotification(target: TapTarget) {
+  // Changing tab does not close it, and it would cover the story.
+  Keyboard.dismiss();
   if (target === "/quiz") {
     router.push(target);
     return;
