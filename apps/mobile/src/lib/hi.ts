@@ -342,7 +342,7 @@ export const hi = {
   "News from this place comes first, and gets its own tab.": "इस जगह की खबरें सबसे पहले आएंगी, और इनका अलग टैब होगा।",
   "Search city or state": "शहर या राज्य खोजें",
   "Use my location": "मेरी लोकेशन इस्तेमाल करें",
-  "Approximate location, used once. It stays on your phone.": "अनुमानित लोकेशन, सिर्फ़ एक बार। यह आपके फ़ोन पर ही रहती है।",
+  "Approximate location, used once and never sent to us.": "अनुमानित लोकेशन, सिर्फ़ एक बार। यह हमें कभी नहीं भेजी जाती।",
   "Location is off for FirstReport. You can pick a place below.": "FirstReport के लिए लोकेशन बंद है। नीचे से जगह चुन सकते हैं।",
   "Couldn't find your place. Pick it below.": "आपकी जगह नहीं मिली। नीचे से चुनें।",
   "You seem to be in {place}.": "लगता है आप यहां हैं: {place}",

@@ -113,24 +113,31 @@ function Detect({ palette, onPick }: { palette: Palette; onPick: (place: Place) 
 
   // Android and iOS stop showing their dialog after a refusal; only the phone's settings can undo that.
   const blocked = result?.status === "denied" && !result.canAskAgain;
+  const label = blocked ? t("Open phone settings") : t("Use my location");
+  // Back from the settings, the button asks again.
+  const openSettings = () => {
+    setResult(null);
+    void Linking.openSettings();
+  };
   return (
     <View style={[styles.detect, { backgroundColor: palette.card }]}>
       <Pressable
-        onPress={() => (blocked ? void Linking.openSettings() : void run())}
+        onPress={() => (blocked ? openSettings() : void run())}
         disabled={busy}
         accessibilityRole="button"
-        accessibilityState={{ busy, disabled: busy }}
+        accessibilityLabel={label}
+        accessibilityState={{ disabled: busy }}
         style={({ pressed }) => [styles.button, { backgroundColor: palette.ink }, pressed && { opacity: 0.7 }]}
       >
         {busy ? <ActivityIndicator size="small" color={palette.canvas} /> : <PinIcon color={palette.canvas} size={18} />}
-        <Text style={[styles.buttonText, { color: palette.canvas }]}>{blocked ? t("Open phone settings") : t("Use my location")}</Text>
+        <Text style={[styles.buttonText, { color: palette.canvas }]}>{label}</Text>
       </Pressable>
       <Text style={[styles.note, { color: palette.muted }]} accessibilityLiveRegion="polite">
         {result?.status === "denied"
           ? t("Location is off for FirstReport. You can pick a place below.")
           : result?.status === "failed"
             ? t("Couldn't find your place. Pick it below.")
-            : t("Approximate location, used once. It stays on your phone.")}
+            : t("Approximate location, used once and never sent to us.")}
       </Text>
     </View>
   );
