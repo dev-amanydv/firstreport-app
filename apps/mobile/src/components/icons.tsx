@@ -154,17 +154,20 @@ export function PauseIcon({ color, size = 22 }: IconProps) {
   );
 }
 
-// Driving mode: its button on the home screen, and the player's controls.
-export function HeadphonesIcon({ color, size = 24 }: IconProps) {
+// Driving mode: its button on the home screen, a car seen from the front.
+export function CarIcon({ color, size = 24 }: IconProps) {
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24" {...stroke(color)}>
-      <Path d="M4 15v-2.5a8 8 0 0 1 16 0V15" />
-      <Path d="M4 14.5h2.2c.7 0 1.3.6 1.3 1.3v2.9c0 .7-.6 1.3-1.3 1.3h-.7A1.5 1.5 0 0 1 4 18.5z" />
-      <Path d="M20 14.5h-2.2c-.7 0-1.3.6-1.3 1.3v2.9c0 .7.6 1.3 1.3 1.3h.7a1.5 1.5 0 0 0 1.5-1.5z" />
+      <Path d="M5 10l1.5-3.74A2 2 0 0 1 8.36 5h7.28a2 2 0 0 1 1.86 1.26L19 10" />
+      <Path d="M3 8l2 2M21 8l-2 2" />
+      <Rect x="3" y="10" width="18" height="8" rx="2" />
+      <Path d="M7 14h.01M17 14h.01" strokeWidth={2.2} />
+      <Path d="M5 18v2M19 18v2" />
     </Svg>
   );
 }
 
+// Driving mode: the player's controls.
 export function PlayIcon({ color, size = 24 }: IconProps) {
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24" {...stroke(color)} fill={color}>

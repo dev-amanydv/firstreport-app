@@ -6,7 +6,7 @@ import { ScrollView } from "react-native-gesture-handler";
 import { CATEGORY_SHORT_LABELS } from "@fr/shared";
 import { dark, metrics, type Palette, sans } from "../theme/tokens";
 import { t } from "../lib/i18n";
-import { HeadphonesIcon, PinIcon } from "./icons";
+import { CarIcon, PinIcon } from "./icons";
 import { Text } from "./Text";
 
 // The categories a reader can pick; null is "Top stories", every category together.
@@ -109,7 +109,7 @@ export function CategoryStrip({ palette, value, onChange, onHome, local, onListe
           accessibilityLabel={t("Driving mode, hear the headlines")}
           style={({ pressed }) => [styles.listen, pressed && { opacity: 0.5 }]}
         >
-          <HeadphonesIcon color={palette.ink} size={24} />
+          <CarIcon color={palette.ink} size={24} />
         </Pressable>
       ) : null}
     </View>
