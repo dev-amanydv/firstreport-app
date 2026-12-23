@@ -17,7 +17,7 @@ import { checkReceipts } from "./push/receipts.js";
 
 export type ArticleCaps = { perDay: number; perHour: number };
 // push is null while pushes are off (PUSH_ENABLED); step 13 is then skipped.
-type TickOptions = { dryRun: boolean; gemini: Gemini | null; articleCaps?: ArticleCaps | null; push?: PushClient | null };
+type TickOptions = { dryRun: boolean; gemini: Gemini | null; articleCaps?: ArticleCaps | null; push?: PushClient | null; now?: Date };
 
 // Testing mode caps new articles per day, paced per hour so evening news still gets in. Production has no cap:
 // the budget brake guards cost. Articles the triage skipped do not count.
@@ -35,7 +35,7 @@ async function insertedSince(db: Db, since: Date | ReturnType<typeof startOfToda
   return row?.inserted ?? 0;
 }
 
-async function ingestAll(db: Db, dryRun: boolean, caps: ArticleCaps | null) {
+async function ingestAll(db: Db, dryRun: boolean, caps: ArticleCaps | null, now?: Date) {
   let remaining = Number.POSITIVE_INFINITY;
   if (caps) {
     const lastHour = new Date(Date.now() - 3600_000);
@@ -47,7 +47,7 @@ async function ingestAll(db: Db, dryRun: boolean, caps: ArticleCaps | null) {
   const results = await Promise.all(
     activeSources.map(async (source) => ({
       source: source.name,
-      ...(await ingestSource(db, source, allowance, dryRun)),
+      ...(await ingestSource(db, source, allowance, dryRun, now)),
     })),
   );
   console.table(results);
@@ -66,10 +66,10 @@ async function runStep<T>(name: string, step: () => Promise<T>) {
   }
 }
 
-async function runSteps(db: Db, { dryRun, gemini, articleCaps = defaultArticleCaps(), push = null }: TickOptions) {
+async function runSteps(db: Db, { dryRun, gemini, articleCaps = defaultArticleCaps(), push = null, now }: TickOptions) {
   const startedAt = new Date();
   console.log(`mode: ${appMode()}`);
-  const ingest = await ingestAll(db, dryRun, articleCaps);
+  const ingest = await ingestAll(db, dryRun, articleCaps, now);
   let triage = null;
   let embed = null;
   let assign = null;

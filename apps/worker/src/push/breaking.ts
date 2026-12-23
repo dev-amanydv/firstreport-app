@@ -23,7 +23,7 @@ export type BreakingPick = {
 };
 
 // Breaking news with no Gemini call: published cards whose first report is under BREAKING_MAX_AGE_MINUTES old and
-// that BREAKING_MIN_OUTLETS or more outlets already cover. Not blocked by the admin, not "other", not pushed yet,
+// that BREAKING_MIN_OUTLETS or more outlets already cover. Not blocked by the admin, not local-only news, not "other", not pushed yet,
 // and not in a Story pushed in the last BREAKING_STORY_COOLDOWN_HOURS. Most outlets first, then newest.
 export async function breakingCandidates(db: Db, now: Date, minOutlets = BREAKING_MIN_OUTLETS): Promise<BreakingPick[]> {
   const since = new Date(now.getTime() - BREAKING_MAX_AGE_MINUTES * 60_000);
@@ -40,7 +40,7 @@ export async function breakingCandidates(db: Db, now: Date, minOutlets = BREAKIN
     select e.id, e.headline, e.neutral, e.category, e.image_url, e.story_id,
            (select count(distinct a.source_id)::int from articles a where a.event_id = e.id) as outlets
     from events e
-    where e.status = 'published' and not e.push_blocked
+    where e.status = 'published' and not e.push_blocked and not e.local_only
       and e.headline is not null and e.neutral is not null
       and e.category is not null and e.category <> 'other'
       and e.first_seen_at >= ${since.toISOString()} and e.first_seen_at <= ${now.toISOString()}

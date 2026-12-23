@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { pickReports } from "../src/pipeline/cardInput.js";
 
 function member(sourceId: string, title: string) {
-  return { sourceId, source: sourceId, title, lede: "", publishedAt: new Date() };
+  return { sourceId, source: sourceId, title, lede: "", url: "https://news.test/a", publishedAt: new Date() };
 }
 
 describe("pickReports", () => {

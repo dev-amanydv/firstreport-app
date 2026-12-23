@@ -15,6 +15,8 @@ function card(overrides: Partial<Card> = {}): Card {
     right: null,
     entities: ["Kesarganj"],
     storyLabel: "KesarganjBridgeCollapse",
+  places: [],
+  localOnly: false,
     ...overrides,
   };
 }
@@ -98,6 +100,8 @@ describe("parseCard", () => {
       right: null,
       entities: ["Kesarganj"],
       storyLabel: "KesarganjBridgeCollapse",
+  places: [],
+  localOnly: false,
     });
   });
 

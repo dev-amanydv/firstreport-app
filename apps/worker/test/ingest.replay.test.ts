@@ -33,8 +33,11 @@ function fakeFetch(input: string | URL | Request, init?: RequestInit) {
 let database: Database;
 let db: Database["db"];
 
-async function tick(articleCaps: ArticleCaps | null = null) {
-  const result = await runTick(database, { dryRun: false, gemini: null, articleCaps });
+// Just after the fixtures were published, so they are not too old to store.
+const FIXTURE_TIME = new Date("2026-10-16T19:00:00Z");
+
+async function tick(articleCaps: ArticleCaps | null = null, now = FIXTURE_TIME) {
+  const result = await runTick(database, { dryRun: false, gemini: null, articleCaps, now });
   return result!.ingest[0]!;
 }
 
@@ -120,6 +123,15 @@ describe("ingest replay", () => {
 
     expect(counts).toMatchObject({ inserted: 1, capped: 1, pageFetches: 0 });
     expect(await db.select().from(articles)).toHaveLength(1);
+  });
+
+  it("does not store new items that are too old to become a card", async () => {
+    await db.execute(sql`truncate articles`);
+    await db.execute(sql`update sources set feed_state = '{}'`);
+    server.feed = "feed.xml";
+
+    // 30 h after the older item (10:00) and 21.5 h after the newer one (18:30).
+    expect(await tick(null, new Date("2026-10-17T16:00:00Z"))).toMatchObject({ inserted: 1, tooOld: 1 });
   });
 
   it("does not count articles the triage skipped", async () => {

@@ -115,10 +115,11 @@ describe("breakingCandidates", () => {
     expect((await breakingCandidates(db, noon)).map((p) => p.id)).toEqual([card.id]);
   });
 
-  it("leaves out old, unpublished, blocked and 'other' cards", async () => {
+  it("leaves out old, unpublished, blocked, local-only and 'other' cards", async () => {
     await addCard(6, { firstSeenAt: minutesBefore(200) });
     await addCard(6, { status: "collecting" });
     await addCard(6, { pushBlocked: true });
+    await addCard(6, { places: ["pune", "maharashtra"], localOnly: true });
     await addCard(6, { category: "other" });
     expect(await breakingCandidates(db, noon)).toEqual([]);
   });

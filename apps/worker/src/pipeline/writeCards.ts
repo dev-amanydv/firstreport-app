@@ -53,6 +53,8 @@ export function cardFields(card: Card) {
     rightText: card.right,
     entities: card.entities,
     storyLabel: card.storyLabel,
+    places: card.places,
+    localOnly: card.localOnly,
     genVersion: cardPromptVersion(),
     cardGeneratedAt: new Date(),
   };

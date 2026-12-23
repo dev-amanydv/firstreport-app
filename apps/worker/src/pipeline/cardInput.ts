@@ -20,6 +20,7 @@ export async function loadCardReports(db: Db, eventId: string): Promise<CardRepo
       title: articles.title,
       lede: articles.lede,
       publishedAt: articles.publishedAt,
+      url: articles.url,
     })
     .from(articles)
     .innerJoin(sources, eq(sources.id, articles.sourceId))
@@ -31,5 +32,6 @@ export async function loadCardReports(db: Db, eventId: string): Promise<CardRepo
     title: member.title.slice(0, MAX_TITLE_CHARS),
     lede: member.lede.slice(0, CARD_LEDE_MAX_CHARS),
     publishedAt: member.publishedAt,
+    url: member.url,
   }));
 }

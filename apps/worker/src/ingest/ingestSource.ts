@@ -1,5 +1,5 @@
 import { eq, sources, type Db, type FeedState } from "@fr/db";
-import { MAX_BODY_CHARS, THIN_RSS_WORDS } from "@fr/shared";
+import { INGEST_MAX_AGE_HOURS, MAX_BODY_CHARS, THIN_RSS_WORDS } from "@fr/shared";
 import { contentHash, htmlToParagraphs, makeLede, wordCount } from "./extract.js";
 import { fetchFeed, type FeedItem } from "./fetchFeed.js";
 import { fetchPage } from "./fetchPage.js";
@@ -17,6 +17,7 @@ export type SourceCounts = {
   feedErrors: number;
   items: number;
   filtered: number;
+  tooOld: number;
   unchanged: number;
   edited: number;
   inserted: number;
@@ -34,6 +35,7 @@ function emptyCounts(): SourceCounts {
     feedErrors: 0,
     items: 0,
     filtered: 0,
+    tooOld: 0,
     unchanged: 0,
     edited: 0,
     inserted: 0,
@@ -82,6 +84,7 @@ async function processItem(
   counts: SourceCounts,
   allowance: Allowance,
   dryRun: boolean,
+  now: Date,
 ) {
   if (isFiltered(item.link, item.title)) {
     counts.filtered++;
@@ -101,6 +104,10 @@ async function processItem(
   }
 
   if (!existing) {
+    if (now.getTime() - item.publishedAt.getTime() > INGEST_MAX_AGE_HOURS * 3600_000) {
+      counts.tooOld++;
+      return;
+    }
     if (allowance.remaining <= 0) {
       counts.capped++;
       return;
@@ -165,14 +172,14 @@ async function fetchSourceItems(source: Source, feedState: FeedState, counts: So
   return { itemsByUrl, fetchedCache };
 }
 
-export async function ingestSource(db: Db, source: Source, allowance: Allowance, dryRun: boolean) {
+export async function ingestSource(db: Db, source: Source, allowance: Allowance, dryRun: boolean, now = new Date()) {
   const counts = emptyCounts();
   const { itemsByUrl, fetchedCache } = await fetchSourceItems(source, source.feedState, counts);
 
   for (const [canonicalUrl, item] of itemsByUrl) {
     counts.items++;
     try {
-      await processItem(db, source, item, canonicalUrl, counts, allowance, dryRun);
+      await processItem(db, source, item, canonicalUrl, counts, allowance, dryRun, now);
     } catch (error) {
       counts.itemErrors++;
       console.error(`[${source.name}] item failed: ${item.link}`, error);
@@ -180,11 +187,11 @@ export async function ingestSource(db: Db, source: Source, allowance: Allowance,
   }
 
   if (!dryRun) {
-    const now = new Date();
+    const fetchedAt = new Date();
     const feedState = counts.itemErrors === 0 ? { ...source.feedState, ...fetchedCache } : source.feedState;
     await db
       .update(sources)
-      .set({ feedState, lastFetchedAt: now, ...(counts.inserted > 0 ? { lastNewItemAt: now } : {}) })
+      .set({ feedState, lastFetchedAt: fetchedAt, ...(counts.inserted > 0 ? { lastNewItemAt: fetchedAt } : {}) })
       .where(eq(sources.id, source.id));
   }
 

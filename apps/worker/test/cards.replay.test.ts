@@ -111,6 +111,20 @@ describe("writeCards", () => {
     expect(prompt).toContain("Report 2 (");
   });
 
+  it("tags the card with its city and that city's state, and drops places it does not know", async () => {
+    const id = await addEvent();
+    gemini.askJson.mockResolvedValueOnce({ ...goodCard, places: ["pune", "atlantis"], local_only: true });
+    await writeCards(db, gemini, tickStartedAt);
+    expect(await eventRow(id)).toMatchObject({ status: "published", places: ["pune", "maharashtra"], localOnly: true });
+  });
+
+  it("never marks a card with no known place as local only", async () => {
+    const id = await addEvent();
+    gemini.askJson.mockResolvedValueOnce({ ...goodCard, places: ["atlantis"], local_only: true });
+    await writeCards(db, gemini, tickStartedAt);
+    expect(await eventRow(id)).toMatchObject({ status: "published", places: [], localOnly: false });
+  });
+
   it("retries once with the validation errors, then publishes", async () => {
     const id = await addEvent();
     gemini.askJson.mockResolvedValueOnce(inventedNumber).mockResolvedValueOnce(goodCard);
@@ -224,6 +238,6 @@ describe("writeCards with perspectives disabled", () => {
 
     const [, prompt, schema] = gemini.askJson.mock.calls[0]!;
     expect(prompt).not.toMatch(/left|right|contested|critic|supporter/i);
-    expect(Object.keys((schema as { properties: object }).properties).sort()).toEqual(["category", "entities", "headline", "neutral", "story_label"]);
+    expect(Object.keys((schema as { properties: object }).properties).sort()).toEqual(["category", "entities", "headline", "local_only", "neutral", "places", "story_label"]);
   });
 });

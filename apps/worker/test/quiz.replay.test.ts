@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { articles, events, quizzes, sources, sql, todayDate, type Database } from "@fr/db";
+import { articles, eq, events, quizzes, sources, sql, todayDate, type Database } from "@fr/db";
 import { openTestDb } from "@fr/db/testing";
 import { QUIZ_PROMPT_VERSION, QUIZ_QUESTIONS } from "@fr/shared";
 import type { Gemini } from "../src/gemini/client.js";
@@ -90,6 +90,8 @@ describe("writeDailyQuiz", () => {
     for (let i = 0; i < QUIZ_QUESTIONS; i++) await addCard(1);
     await addCard(5, 30); // too old
     await addCard(5, 1, "collecting"); // not published
+    const local = await addCard(5); // matters to one state only
+    await db.update(events).set({ localOnly: true }).where(eq(events.id, local.id));
     gemini.askJson.mockResolvedValue(answerFor());
 
     const pool = await quizPool(db);

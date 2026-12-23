@@ -54,6 +54,7 @@ function section(index: number, eventId: string, reports: CardReport[], attempt:
       lines.push(`- **Category:** ${card.category}`);
       lines.push(`- **Text:** ${card.neutral}`);
     }
+    lines.push(`- **Places:** ${card.places.join(", ") || "none"} · **Local only:** ${card.localOnly ? "yes" : "no"}`);
     lines.push(`- **Entities:** ${card.entities.join(", ")} · **Story:** #${card.storyLabel}`);
   }
   const verdict = attempt.errors.length ? `❌ invalid: ${attempt.errors.join("; ")}` : "✅ valid";

@@ -15,7 +15,8 @@ export const triageSchema = {
   required: ["items"],
 };
 
-function urlPath(url: string) {
+// The section a web address names ("/cities/pune/...") says a lot about what and where a story is.
+export function urlPath(url: string) {
   try {
     return new URL(url).pathname.slice(0, 120);
   } catch {
@@ -29,6 +30,7 @@ export function triagePrompt(items: TriageItem[]) {
 
 Keep news that matters to many people:
 - politics, government, elections, policy, laws
+- hard news from one city or state: local crime, accidents, courts, local government, civic works, transport disruption, water or power cuts
 - crime, police, courts, verdicts
 - accidents, disasters, weather alerts, outbreaks
 - economy, markets, prices, jobs, big company news

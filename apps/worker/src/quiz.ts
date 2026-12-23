@@ -9,14 +9,14 @@ import { parseQuiz, quizPrompt, quizSchema, retryQuizPrompt, type QuizSource } f
 
 export type QuizResult = "exists" | "too_few_cards" | "written" | "failed";
 
-// Keep the top 15, then give less represented sections a chance. One card per story.
+// Keep the top 15, then give less represented sections a chance. One card per story, no local-only news.
 export async function quizPool(db: Db, now = new Date(), limit = QUIZ_EVENT_POOL) {
   const rows = await db.execute<QuizSource>(sql`
     with per_story as (
       select distinct on (coalesce(e.story_id, e.id)) e.id, e.headline, e.neutral, e.category, e.first_seen_at,
              (select count(distinct a.source_id) from articles a where a.event_id = e.id) as outlets
       from events e
-      where e.status = 'published' and e.headline is not null and e.neutral is not null
+      where e.status = 'published' and not e.local_only and e.headline is not null and e.neutral is not null
         and e.first_seen_at <= ${now.toISOString()}::timestamptz
         and e.first_seen_at > ${now.toISOString()}::timestamptz - ${QUIZ_WINDOW_HOURS}::int * interval '1 hour'
       order by coalesce(e.story_id, e.id), outlets desc, e.first_seen_at desc
