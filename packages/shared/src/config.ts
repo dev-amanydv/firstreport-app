@@ -117,6 +117,10 @@ export const CARDS_PER_TICK = 40;
 export const CARD_SETTLE_MINUTES = 10;
 export const CARD_FAST_SOURCES = 2;
 export const CARD_MAX_AGE_HOURS = 24;
+// New feed items older than this are not stored: they could never become a card. City feeds go back weeks.
+export const INGEST_MAX_AGE_HOURS = 24;
+// Places one card can be tagged with, before each city's state is added.
+export const CARD_MAX_PLACES = 3;
 
 // Starting values for gemini-embedding-2 Event centroids; tune with pnpm label:pairs --events.
 export const STORY_JOIN = 0.9;
@@ -155,6 +159,12 @@ export const FEED_PAGE_MAX = 50;
 export const FEED_BOOST_MINUTES = 10;
 export const FEED_BOOST_MAX_ARTICLES = 5;
 export const CARD_MAX_SOURCES = 5;
+// Local news (packages/shared/src/places.ts). With a reader's place, Top stories and the local tab add these hours to
+// the sort key of cards from their city, or from elsewhere in their state.
+export const LOCAL_BOOST_CITY_HOURS = 4;
+export const LOCAL_BOOST_STATE_HOURS = 2;
+// How far from a listed city a phone still counts as being there.
+export const PLACE_CITY_RADIUS_KM = 40;
 // The "all caught up" page comes after the category's cards from this window.
 export const FEED_PROGRESS_WINDOW_HOURS = 24;
 export const SHOW_AI_LABEL = false;

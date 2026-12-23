@@ -109,6 +109,10 @@ export const events = pgTable(
     category: category("category"),
     entities: text("entities").array().notNull().default([]),
     storyLabel: text("story_label"),
+    // Where it happens: place ids (packages/shared/src/places.ts), each city with its state. Empty for national news.
+    places: text("places").array().notNull().default([]),
+    // Matters mainly to people in those states: other readers' feeds, breaking pushes and the quiz leave it out.
+    localOnly: boolean("local_only").notNull().default(false),
     imageUrl: text("image_url"),
     storyId: uuid("story_id").references(() => stories.id),
     regenCount: integer("regen_count").notNull().default(0),
