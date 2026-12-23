@@ -1,10 +1,10 @@
 import { useState } from "react";
 import { StyleSheet, View } from "react-native";
-import { Image } from "expo-image";
 import { CATEGORY_SHORT_LABELS, type Category } from "@fr/shared";
 import { IMAGE_MIN } from "../lib/layout";
 import { fonts, type Palette, sans } from "../theme/tokens";
 import { MarkIcon } from "./icons";
+import { NewsImage } from "./NewsImage";
 import { t } from "../lib/i18n";
 import { Text } from "./Text";
 
@@ -27,13 +27,11 @@ export function CardImage({ palette, uri, credit, category, height, recyclingKey
     <View style={[styles.frame, { height, backgroundColor: palette.imageFallback }]}>
       {showImage ? (
         <>
-          <Image
-            source={{ uri }}
+          <NewsImage
+            uri={uri}
             recyclingKey={recyclingKey}
             style={StyleSheet.absoluteFill}
-            contentFit="cover"
             transition={180}
-            cachePolicy="memory-disk"
             priority={active ? "high" : "normal"}
             onError={() => setFailed(true)}
             accessibilityIgnoresInvertColors

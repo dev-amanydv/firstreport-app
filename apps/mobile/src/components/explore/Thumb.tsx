@@ -1,8 +1,8 @@
 import { useState } from "react";
 import { StyleSheet, View } from "react-native";
-import { Image } from "expo-image";
 import { CATEGORY_SHORT_LABELS, type Category } from "@fr/shared";
 import { fonts, type Palette } from "../../theme/tokens";
+import { NewsImage } from "../NewsImage";
 import { Text } from "../Text";
 
 type Props = { palette: Palette; uri: string | null; category: Category; width: number; height: number; radius?: number };
@@ -14,12 +14,10 @@ export function Thumb({ palette, uri, category, width, height, radius = 10 }: Pr
   return (
     <View style={[styles.frame, { width, height, borderRadius: radius, backgroundColor: palette.imageFallback }]}>
       {uri && !failed ? (
-        <Image
-          source={{ uri }}
+        <NewsImage
+          uri={uri}
           style={StyleSheet.absoluteFill}
-          contentFit="cover"
           transition={150}
-          cachePolicy="memory-disk"
           onError={() => setFailed(true)}
           accessible={false}
         />

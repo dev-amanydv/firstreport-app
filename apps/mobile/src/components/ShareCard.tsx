@@ -1,7 +1,6 @@
 import type { Words } from "../lib/i18n";
 import { useEffect, useRef, useState } from "react";
 import { Image as RNImage, Share, StyleSheet, View, type HostInstance } from "react-native";
-import { Image } from "expo-image";
 import * as Sharing from "expo-sharing";
 import { captureRef } from "react-native-view-shot";
 import { CATEGORY_SHORT_LABELS, type CardPayload } from "@fr/shared";
@@ -10,6 +9,7 @@ import { useOverlay } from "../overlays";
 import { logoStackLabel } from "../lib/sources";
 import { storyDate } from "../lib/time";
 import { fonts, light, sans } from "../theme/tokens";
+import { NewsImage } from "./NewsImage";
 import type { Pane } from "./Perspective";
 import { t } from "../lib/i18n";
 import { Text } from "./Text";
@@ -71,11 +71,9 @@ export function ShareCard({ card, pane, text, onDone }: Props) {
         <View style={[styles.image, { backgroundColor: palette.imageFallback }]}>
           {showImage ? (
             <>
-              <Image
-                source={{ uri: card.imageUrl! }}
+              <NewsImage
+                uri={card.imageUrl!}
                 style={StyleSheet.absoluteFill}
-                contentFit="cover"
-                cachePolicy="memory-disk"
                 onLoad={settle}
                 onError={() => {
                   setImageFailed(true);

@@ -18,6 +18,7 @@ import {
 import { keepPreviousData, useInfiniteQuery, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { Image } from "expo-image";
 import { z } from "zod";
+import { sizedImage } from "../lib/imageUrl";
 
 const BASE_URL = (process.env.EXPO_PUBLIC_API_BASE_URL ?? "http://localhost:3000").replace(/\/+$/, "");
 const PAGE_SIZE = 20;
@@ -179,7 +180,7 @@ function tourQuery(client: QueryClient) {
       }
       if (card.imageUrl) {
         const wait = new Promise((resolve) => setTimeout(resolve, TOUR_IMAGE_WAIT_MS));
-        await Promise.race([Image.prefetch(card.imageUrl, "memory-disk").catch(() => false), wait]);
+        await Promise.race([Image.prefetch(sizedImage(card.imageUrl), "memory-disk").catch(() => false), wait]);
       }
       return tour;
     },
