@@ -7,23 +7,30 @@ type SeedSource = { name: string; domain: string; rssUrls: string[]; extraRssUrl
 
 // localRssUrls: city and state feeds, for local news (checked 2026-12-23: each had stories from the past day). Hindustan
 // Times and Indian Express carry every city in one feed; Times of India fills in states the others barely cover.
+// Sport, film and education feeds (added 2026-12-23) fill the gaps readers follow most; the triage drops their gossip and chatter.
 const activeSources: SeedSource[] = [
   {
     name: "Indian Express",
     domain: "indianexpress.com",
-    rssUrls: ["https://indianexpress.com/section/india/feed/"],
+    rssUrls: [
+      "https://indianexpress.com/section/india/feed/",
+      "https://indianexpress.com/section/entertainment/feed/",
+      "https://indianexpress.com/section/education/feed/",
+    ],
     extraRssUrls: ["https://indianexpress.com/feed/"],
     localRssUrls: ["https://indianexpress.com/section/cities/feed/"],
   },
   {
     name: "The Hindu",
     domain: "thehindu.com",
-    rssUrls: [],
+    rssUrls: [
+      "https://www.thehindu.com/sport/feeder/default.rss",
+      "https://www.thehindu.com/entertainment/movies/feeder/default.rss",
+    ],
     extraRssUrls: [
       "https://www.thehindu.com/news/national/feeder/default.rss",
       "https://www.thehindu.com/business/feeder/default.rss",
       "https://www.thehindu.com/news/international/feeder/default.rss",
-      "https://www.thehindu.com/sport/feeder/default.rss",
       "https://www.thehindu.com/sci-tech/technology/feeder/default.rss",
       "https://www.thehindu.com/entertainment/feeder/default.rss",
     ],
@@ -35,7 +42,11 @@ const activeSources: SeedSource[] = [
       "https://www.thehindu.com/news/national/andhra-pradesh/feeder/default.rss",
     ],
   },
-  { name: "NDTV", domain: "ndtv.com", rssUrls: ["https://feeds.feedburner.com/ndtvnews-top-stories"] },
+  {
+    name: "NDTV",
+    domain: "ndtv.com",
+    rssUrls: ["https://feeds.feedburner.com/ndtvnews-top-stories", "https://feeds.feedburner.com/ndtvsports-latest"],
+  },
   { name: "NDTV Profit", domain: "ndtvprofit.com", rssUrls: ["https://feeds.feedburner.com/ndtvprofit-latest"] },
   {
     name: "Hindustan Times",
@@ -43,6 +54,7 @@ const activeSources: SeedSource[] = [
     rssUrls: [
       "https://www.hindustantimes.com/feeds/rss/india-news/rssfeed.xml",
       "https://www.hindustantimes.com/feeds/rss/business/rssfeed.xml",
+      "https://www.hindustantimes.com/feeds/rss/cricket/rssfeed.xml",
     ],
     localRssUrls: ["https://www.hindustantimes.com/feeds/rss/cities/rssfeed.xml"],
   },
