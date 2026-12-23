@@ -15,7 +15,8 @@
         "monochromeImage": "./assets/images/adaptive-monochrome.png",
         "backgroundColor": "#FAF8F4"
       },
-      "googleServicesFile": "./google-services.json"
+      "googleServicesFile": "./google-services.json",
+      "blockedPermissions": ["android.permission.ACCESS_FINE_LOCATION"]
     },
     "ios": {
       "bundleIdentifier": "in.firstreport.app",
@@ -49,6 +50,17 @@
       "expo-web-browser",
       "expo-sharing",
       "expo-secure-store",
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "FirstReport uses your approximate location once, to suggest a city or state for local news.",
+          "locationAlwaysAndWhenInUsePermission": false,
+          "locationAlwaysPermission": false,
+          "locationFullAccuracyPermission": false,
+          "motionUsagePermission": false,
+          "isIosReducedAccuracyByDefault": true
+        }
+      ],
       [
         "expo-image-picker",
         {

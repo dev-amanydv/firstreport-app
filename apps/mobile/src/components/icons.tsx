@@ -305,6 +305,15 @@ export function SparkIcon({ color, size = 20 }: IconProps) {
   );
 }
 
+export function PinIcon({ color, size = 22 }: IconProps) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" {...stroke(color)}>
+      <Path d="M12 21.5c4.5-4.6 7-8.2 7-11.5a7 7 0 1 0-14 0c0 3.3 2.5 6.9 7 11.5z" />
+      <Circle cx="12" cy="10" r="2.5" />
+    </Svg>
+  );
+}
+
 export function SearchIcon({ color, size = 20 }: IconProps) {
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24" {...stroke(color)}>

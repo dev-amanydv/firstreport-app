@@ -1,12 +1,14 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { router, useIsFocused } from "expo-router";
 import { tourAtLaunch, useAppConfig, useFeed } from "../../src/api/client";
-import { CategoryStrip, type FeedCategory } from "../../src/components/CategoryStrip";
+import { CategoryStrip, type FeedTab } from "../../src/components/CategoryStrip";
 import { Feed } from "../../src/components/Feed";
 import { clearFeedLead, useFeedLead } from "../../src/feedLead";
+import { placeName } from "../../src/lib/place";
 import { useAnyOverlayOpen } from "../../src/overlays";
+import { usePlace } from "../../src/place";
 import { takeTourDue } from "../../src/tour";
 import { metrics } from "../../src/theme/tokens";
 import { usePalette } from "../../src/theme/useTheme";
@@ -17,8 +19,9 @@ const TOUR_DELAY_MS = 600;
 export default function Home() {
   const palette = usePalette();
   const insets = useSafeAreaInsets();
-  const canListen = !!useAppConfig().data?.tts;
-  const [category, setCategory] = useState<FeedCategory | null>(null);
+  const config = useAppConfig().data;
+  const canListen = !!config?.tts;
+  const [category, setCategory] = useState<FeedTab | null>(null);
   // Bumped by a tap on the FirstReport name: Top stories, from the newest card.
   const [toNewest, setToNewest] = useState(0);
   const goToNewest = () => {
@@ -27,7 +30,7 @@ export default function Home() {
     setToNewest((n) => n + 1);
   };
 
-  const pickCategory = (next: FeedCategory | null) => {
+  const pickCategory = (next: FeedTab | null) => {
     clearFeedLead();
     setCategory(next);
   };
@@ -36,6 +39,16 @@ export default function Home() {
   useEffect(() => {
     if (lead) setCategory(null);
   }, [lead]);
+
+  // Choosing a place opens its tab; removing it goes back to Top stories.
+  const place = usePlace();
+  const lastPlace = useRef(place);
+  useEffect(() => {
+    if (lastPlace.current === place) return;
+    lastPlace.current = place;
+    clearFeedLead();
+    setCategory((tab) => (place ? "local" : tab === "local" ? null : tab));
+  }, [place]);
 
   // A new reader gets the quick tour once, a moment after the first card shows, and only once its card,
   // timeline, summary and photo are already on the phone, so it never opens to a loading screen. Without
@@ -71,6 +84,7 @@ export default function Home() {
         value={category}
         onChange={pickCategory}
         onHome={goToNewest}
+        local={config?.local ? { name: place && placeName(place), onPick: () => router.push("/place") } : undefined}
         onListen={canListen ? () => router.push({ pathname: "/drive", params: category ? { category } : {} }) : undefined}
       />
       <Feed palette={palette} category={category} toNewest={toNewest} lead={category ? null : lead} />

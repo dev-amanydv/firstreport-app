@@ -9,13 +9,14 @@ type Props = {
   palette: Palette;
   value: string;
   active: boolean;
+  placeholder?: string;
   onChange: (text: string) => void;
   onFocus: () => void;
   onSubmit: () => void;
   onCancel: () => void;
 };
 
-export function SearchBar({ palette, value, active, onChange, onFocus, onSubmit, onCancel }: Props) {
+export function SearchBar({ palette, value, active, placeholder, onChange, onFocus, onSubmit, onCancel }: Props) {
   return (
     <View style={styles.row}>
       <View style={[styles.field, { backgroundColor: palette.card }]}>
@@ -25,12 +26,12 @@ export function SearchBar({ palette, value, active, onChange, onFocus, onSubmit,
           onChangeText={onChange}
           onFocus={onFocus}
           onSubmitEditing={onSubmit}
-          placeholder={t("Search news, people, places")}
+          placeholder={placeholder ?? t("Search news, people, places")}
           placeholderTextColor={palette.muted}
           returnKeyType="search"
           autoCorrect={false}
           maxLength={SEARCH_QUERY_MAX}
-          accessibilityLabel={t("Search the news")}
+          accessibilityLabel={placeholder ?? t("Search the news")}
           style={[styles.input, { color: palette.ink }]}
         />
         {value ? (

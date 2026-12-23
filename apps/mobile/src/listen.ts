@@ -2,8 +2,8 @@ import { useSyncExternalStore } from "react";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { createAudioPlayer, createAudioPlaylist, setAudioModeAsync, type AudioPlayer, type AudioPlaylist, type AudioPlaylistStatus } from "expo-audio";
 import { Directory, File, Paths } from "expo-file-system";
-import { LISTEN_DOWNLOAD_TRIES, LISTEN_RETRY_MS, LISTEN_WAIT_MAX_MS, type CardPayload, type Category } from "@fr/shared";
-import { fetchAudioUrl, fetchListenFeed, HttpError, type AudioPart } from "./api/client";
+import { LISTEN_DOWNLOAD_TRIES, LISTEN_RETRY_MS, LISTEN_WAIT_MAX_MS, type CardPayload } from "@fr/shared";
+import { fetchAudioUrl, fetchListenFeed, HttpError, type AudioPart, type FeedTabId } from "./api/client";
 import { listenQueue, parseListenMode, toAppend, toPrepare, type Clips, type ListenMode } from "./lib/listen";
 import { onReadingStart, stopReading } from "./readAloud";
 
@@ -36,7 +36,7 @@ const SILENCE = require("../assets/silence.mp3");
 let playlist: AudioPlaylist | null = null;
 let silence: AudioPlayer | null = null;
 
-let category: Category | null = null;
+let category: FeedTabId = null;
 let active = false;
 // Bumped by every start, stop and mode change, so an answer meant for an earlier one is dropped.
 let run = 0;
@@ -266,7 +266,7 @@ async function fetchQueue(): Promise<CardPayload[] | null> {
   }
 }
 
-export async function startListening(from: Category | null) {
+export async function startListening(from: FeedTabId) {
   stopReading();
   active = true;
   const mine = ++run;

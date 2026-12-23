@@ -5,7 +5,7 @@ import { startTransition, useEffect, useMemo, useRef, useState } from "react";
 import { AppState, Pressable, StyleSheet, View, type LayoutChangeEvent } from "react-native";
 import PagerView from "react-native-pager-view";
 import { Image } from "expo-image";
-import { useIsFocused } from "expo-router";
+import { router, useIsFocused } from "expo-router";
 import { type InfiniteData, useQueryClient } from "@tanstack/react-query";
 import { AD_VIEW_MIN_MS, CATEGORY_SHORT_LABELS, type AdPayload, type Feed as FeedPage } from "@fr/shared";
 import { getAdHistory, loadAdHistory, recordAdView } from "../ads";
@@ -16,9 +16,11 @@ import { clearFeedLead, type FeedLead } from "../feedLead";
 import { adBudget, adsAllowedToday, feedPages, nextAdSlots, shownToday, type AdSlot } from "../lib/ads";
 import { sizedImage } from "../lib/imageUrl";
 import { finishPosition, imageHeight, IMAGE_PREFETCH_AHEAD, isRendered, RENDER_AHEAD, withLead } from "../lib/layout";
+import { placeName } from "../lib/place";
 import { softAskDue } from "../lib/notifications";
 import { getNotifyState, markAsked } from "../notifications";
 import { useAnyOverlayOpen } from "../overlays";
+import { usePlace } from "../place";
 import { recordCardRead } from "../streak";
 import { fonts, metrics, type Palette, sans } from "../theme/tokens";
 import { AdCard } from "./AdCard";
@@ -26,7 +28,7 @@ import { Card } from "./Card";
 import { FinishCard } from "./FinishCard";
 import { NotifyPrompt } from "./NotifyPrompt";
 import { Bone, Shimmer } from "./Skeleton";
-import type { FeedCategory } from "./CategoryStrip";
+import type { FeedTab } from "./CategoryStrip";
 import { SignInPopup } from "./SignInPopup";
 import { t } from "../lib/i18n";
 import { Text } from "./Text";
@@ -39,18 +41,24 @@ const PROMPT_SETTLE_MS = 450;
 const NO_SLOTS: AdSlot[] = [];
 
 // toNewest goes up each time the reader taps the FirstReport name. lead is a tapped notification's story, shown first.
-type Props = { palette: Palette; category: FeedCategory | null; toNewest: number; lead: FeedLead | null };
+type Props = { palette: Palette; category: FeedTab | null; toNewest: number; lead: FeedLead | null };
 
 export function Feed({ palette, category, toNewest, lead }: Props) {
   const [size, setSize] = useState<{ width: number; height: number } | null>(null);
   const [index, setIndex] = useState(0);
   const [generation, setGeneration] = useState(0);
+  // The page in front, known before the re-render that follows a swipe.
+  const position = useRef(0);
+  const place = usePlace();
   const feed = useFeed(category);
   const leadCard = useLeadCard(lead?.id ?? null);
   const config = useAppConfig();
   const queryClient = useQueryClient();
 
-  useEffect(() => setIndex(0), [category]);
+  useEffect(() => {
+    position.current = 0;
+    setIndex(0);
+  }, [category, place]);
 
   // Rather than shuffle cards under the reader, a long absence resets the feed to the top.
   const backgroundedAt = useRef<number | null>(null);
@@ -95,7 +103,6 @@ export function Feed({ palette, category, toNewest, lead }: Props) {
   // loaded cards stay until then, so a tap while offline never empties the feed. It is the same visit, so the
   // ad and prompt limits carry on. A notification's story starts over the same way, with the newest stories
   // loaded behind it; so does leaving that story for the normal feed.
-  const position = useRef(0);
   const leadTap = lead?.n ?? 0;
   const start = `${toNewest}:${leadTap}`;
   const started = useRef("0:0");
@@ -161,7 +168,7 @@ export function Feed({ palette, category, toNewest, lead }: Props) {
 
   // House ads, while the server has them on. Their slots belong to this pager (category and visit): once placed
   // they stay, and new ones only go beyond the mounted pages (src/lib/ads.ts), so nothing moves under the reader.
-  const pagerKey = `${category ?? "top"}-${generation}`;
+  const pagerKey = `${category ?? "top"}-${place?.id ?? ""}-${generation}`;
   const ads = useAds(config.data?.ads === true);
   const [adHistoryReady, setAdHistoryReady] = useState(false);
   useEffect(() => {
@@ -319,8 +326,16 @@ export function Feed({ palette, category, toNewest, lead }: Props) {
     content = (
       <Message palette={palette} title={t("Couldn't load the news.")} action={{ label: t("Try again"), onPress: () => void feed.refetch() }} />
     );
+  else if (!items.length && category === "local" && place)
+    content = (
+      <Message
+        palette={palette}
+        title={t("Nothing new in {category} yet.", { category: placeName(place) })}
+        action={{ label: t("Change location"), onPress: () => router.push("/place") }}
+      />
+    );
   else if (!items.length)
-    content = <Message palette={palette} title={category ? t("Nothing new in {category} yet.", { category: t(CATEGORY_SHORT_LABELS[category]) }) : t("Nothing new yet.")} />;
+    content = <Message palette={palette} title={category && category !== "local" ? t("Nothing new in {category} yet.", { category: t(CATEGORY_SHORT_LABELS[category]) }) : t("Nothing new yet.")} />;
   else
     content = (
       <PagerView
@@ -338,7 +353,7 @@ export function Feed({ palette, category, toNewest, lead }: Props) {
             return (
               <View key={entry.key} style={styles.page}>
                 {mounted ? (
-                  <FinishCard palette={palette} category={category} total={Math.min(windowTotal, items.length)} more={feed.hasNextPage || entry.card + 1 < items.length} active={page === index} />
+                  <FinishCard palette={palette} category={category} place={place} total={Math.min(windowTotal, items.length)} more={feed.hasNextPage || entry.card + 1 < items.length} active={page === index} />
                 ) : null}
               </View>
             );

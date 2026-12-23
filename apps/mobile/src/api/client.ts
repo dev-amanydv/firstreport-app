@@ -19,6 +19,8 @@ import { keepPreviousData, useInfiniteQuery, useQuery, useQueryClient, type Quer
 import { Image } from "expo-image";
 import { z } from "zod";
 import { sizedImage } from "../lib/imageUrl";
+import { placeParams } from "../lib/place";
+import { getPlace } from "../place";
 
 const BASE_URL = (process.env.EXPO_PUBLIC_API_BASE_URL ?? "http://localhost:3000").replace(/\/+$/, "");
 const PAGE_SIZE = 20;
@@ -71,22 +73,28 @@ async function getOrNull<T extends z.ZodType>(path: string, schema: T): Promise<
   }
 }
 
-// null is the "Top stories" feed: every category.
-export function fetchFeedPage(category: Category | null, cursor: string | null, lang: Lang = getLang()) {
-  const params = new URLSearchParams({ limit: String(PAGE_SIZE), lang });
-  if (category) params.set("category", category);
+// null is the "Top stories" feed: every category. "local" is the reader's place.
+export type FeedTabId = Category | "local" | null;
+
+function feedParams(tab: FeedTabId, limit: number, lang: Lang) {
+  const params = new URLSearchParams({ limit: String(limit), lang, ...placeParams(tab, getPlace()) });
+  if (tab && tab !== "local") params.set("category", tab);
+  return params;
+}
+
+export function fetchFeedPage(tab: FeedTabId, cursor: string | null, lang: Lang = getLang()) {
+  const params = feedParams(tab, PAGE_SIZE, lang);
   if (cursor) params.set("cursor", cursor);
   return get(`/v1/feed?${params}`, feedSchema);
 }
 
 // Driving mode's stories, in one page and always in English, the language they are spoken in.
-export function fetchListenFeed(category: Category | null) {
-  const params = new URLSearchParams({ limit: String(LISTEN_QUEUE_MAX), lang: "en" });
-  if (category) params.set("category", category);
-  return get(`/v1/feed?${params}`, feedSchema);
+export function fetchListenFeed(tab: FeedTabId) {
+  return get(`/v1/feed?${feedParams(tab, LISTEN_QUEUE_MAX, "en")}`, feedSchema);
 }
 
-export const feedKey = (category: Category | null, lang: Lang = getLang()) => ["feed", lang, category ?? "top"];
+// The place is part of the key only where it changes the feed, so changing it loads those feeds afresh.
+export const feedKey = (tab: FeedTabId, lang: Lang = getLang()) => ["feed", lang, tab ?? "top", placeParams(tab, getPlace()).place ?? ""];
 
 // The feed's first page in a language not chosen yet, so the first-launch screen opens onto a card.
 export function prefetchFeed(client: QueryClient, lang: Lang) {
@@ -97,7 +105,8 @@ export function prefetchFeed(client: QueryClient, lang: Lang) {
   });
 }
 
-export function useFeed(category: Category | null) {
+// The caller re-renders on a new place (usePlace), which is when the key changes.
+export function useFeed(category: FeedTabId) {
   return useInfiniteQuery({
     queryKey: feedKey(category),
     queryFn: ({ pageParam }) => fetchFeedPage(category, pageParam),

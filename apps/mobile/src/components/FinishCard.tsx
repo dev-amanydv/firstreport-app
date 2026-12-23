@@ -1,26 +1,28 @@
 import { Pressable, StyleSheet, View } from "react-native";
 import { router } from "expo-router";
-import { CATEGORY_SHORT_LABELS, FEED_PROGRESS_WINDOW_HOURS } from "@fr/shared";
+import { CATEGORY_SHORT_LABELS, FEED_PROGRESS_WINDOW_HOURS, type Place } from "@fr/shared";
+import { placeName } from "../lib/place";
 import { useQuiz } from "../api/client";
 import { isFinished, quizDateLabel, quizEntryLine } from "../lib/quiz";
 import { useQuizAnswers } from "../quiz";
 import { fonts, metrics, type Palette, sans } from "../theme/tokens";
-import type { FeedCategory } from "./CategoryStrip";
+import type { FeedTab } from "./CategoryStrip";
 import { ClosingMark } from "./ClosingMark";
 import { NotifyRow } from "./NotifyRow";
 import { StreakBadge } from "./StreakBadge";
 import { t } from "../lib/i18n";
 import { Text } from "./Text";
 
-type Props = { palette: Palette; category: FeedCategory | null; total: number; more: boolean; active: boolean };
+type Props = { palette: Palette; category: FeedTab | null; place: Place | null; total: number; more: boolean; active: boolean };
 
 // The page after the last card of the past day: the feed can be finished, and finishing it is worth a moment.
-export function FinishCard({ palette, category, total, more, active }: Props) {
+export function FinishCard({ palette, category, place, total, more, active }: Props) {
   const quiz = useQuiz();
   const answers = useQuizAnswers(quiz.data?.date);
   const count = { stories: total === 1 ? t("1 story") : t("{n} stories", { n: total }), hours: FEED_PROGRESS_WINDOW_HOURS };
-  const line = category
-    ? t("That's all {stories} in {category} from the last {hours} hours.", { ...count, category: t(CATEGORY_SHORT_LABELS[category]) })
+  const name = category === "local" ? place && placeName(place) : category && t(CATEGORY_SHORT_LABELS[category]);
+  const line = name
+    ? t("That's all {stories} in {category} from the last {hours} hours.", { ...count, category: name })
     : t("That's all {stories} from the last {hours} hours.", count);
   const played = quiz.data && isFinished(quiz.data, answers);
 

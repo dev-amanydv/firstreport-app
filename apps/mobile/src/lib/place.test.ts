@@ -1,4 +1,6 @@
 import { describe, expect, it } from "vitest";
+import { kicker } from "./kicker";
+import { placeLabel, placeParams } from "./place";
 import { nearestCity, PLACES, placeById, searchPlaces, stateFromRegion, STATES, withParentState } from "@fr/shared";
 
 describe("places", () => {
@@ -35,5 +37,32 @@ describe("places", () => {
     expect(searchPlaces("पुणे")).toMatchObject([{ state: { id: "maharashtra" }, cities: [{ id: "pune" }] }]);
     expect(searchPlaces("maharashtra")[0]!.cities.length).toBeGreaterThan(2);
     expect(searchPlaces("zzz")).toEqual([]);
+  });
+});
+
+describe("the reader's place in the feed", () => {
+  const pune = placeById("pune")!;
+  const kerala = placeById("kerala")!;
+
+  it("boosts Top stories, filters the local tab and leaves the categories alone", () => {
+    expect(placeParams(null, pune)).toEqual({ place: "pune" });
+    expect(placeParams("local", pune)).toEqual({ place: "pune", scope: "local" });
+    expect(placeParams("sports", pune)).toEqual({});
+    expect(placeParams(null, null)).toEqual({});
+  });
+
+  it("names the place, with its state for a city", () => {
+    expect(placeLabel(pune)).toBe("Pune, Maharashtra");
+    expect(placeLabel(kerala)).toBe("Kerala");
+  });
+
+  it("puts the place in front of the category only for news from there", () => {
+    const card = { category: "national" as const, firstSeenAt: new Date().toISOString(), story: null, places: ["pune", "maharashtra"] };
+    const text = (reader: string | null) => kicker(card, Date.now(), placeById(reader))?.text;
+    expect(text("pune")).toBe("Pune · National");
+    expect(text("nagpur")).toBe("Maharashtra · National");
+    expect(text("kerala")).toBe("National");
+    expect(text(null)).toBe("National");
+    expect(kicker({ ...card, category: "other" }, Date.now(), pune)?.text).toBe("Pune");
   });
 });

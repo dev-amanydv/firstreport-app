@@ -33,7 +33,7 @@ import { showToast } from "../src/toast";
 export default function DriveScreen() {
   const insets = useSafeAreaInsets();
   const params = useLocalSearchParams<{ category?: string }>();
-  const category = categorySchema.safeParse(params.category).data ?? null;
+  const category = params.category === "local" ? "local" : (categorySchema.safeParse(params.category).data ?? null);
   const { phase, mode, cards, index, more } = useListening();
   const card = cards[index];
 

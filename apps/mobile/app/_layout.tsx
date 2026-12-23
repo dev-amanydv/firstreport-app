@@ -22,6 +22,7 @@ import { ToastHost } from "../src/components/ToastHost";
 import { loadLanguage, useLang } from "../src/language";
 import type { Lang } from "../src/lib/i18n";
 import { handleNotificationTaps, setupNotifications } from "../src/notifications";
+import { loadPlace } from "../src/place";
 import { loadQuizAnswers } from "../src/quiz";
 import { loadSaved, syncSaved } from "../src/saved";
 import { loadStreak } from "../src/streak";
@@ -44,7 +45,7 @@ void loadTourDue();
 // Channels, permission state, the push token and the streak reminder. Asks the reader for nothing.
 void setupNotifications();
 const languageReady = loadLanguage();
-const settingsReady = Promise.all([loadAppearance(), languageReady]);
+const settingsReady = Promise.all([loadAppearance(), languageReady, loadPlace()]);
 
 const queryClient = new QueryClient({
   defaultOptions: { queries: { staleTime: 60_000, retry: 2 } },
@@ -117,6 +118,7 @@ export default function RootLayout() {
           <Stack key={lang} screenOptions={{ headerShown: false, contentStyle: { backgroundColor: palette.canvas } }}>
             <Stack.Screen name="event/[id]" options={{ presentation: "modal", animation: "slide_from_bottom" }} />
             <Stack.Screen name="profile" options={{ presentation: "modal", animation: "slide_from_bottom" }} />
+            <Stack.Screen name="place" options={{ presentation: "modal", animation: "slide_from_bottom" }} />
             <Stack.Screen name="drive" options={{ presentation: "fullScreenModal", animation: "fade", gestureEnabled: false }} />
             <Stack.Screen name="tour" options={{ presentation: "fullScreenModal", animation: "fade", gestureEnabled: false }} />
           </Stack>

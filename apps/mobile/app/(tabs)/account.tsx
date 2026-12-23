@@ -23,6 +23,7 @@ import {
   LanguageIcon,
   PencilIcon,
   PersonIcon,
+  PinIcon,
   QuizIcon,
   ShieldIcon,
   SignOutIcon,
@@ -33,9 +34,11 @@ import { Avatar } from "../../src/components/Avatar";
 import { Sheet } from "../../src/components/Sheet";
 import { Bone, Shimmer } from "../../src/components/Skeleton";
 import type { AppearanceChoice } from "../../src/lib/appearance";
+import { placeName } from "../../src/lib/place";
 import { prefsSummary } from "../../src/lib/notifications";
 import { visibleStreak } from "../../src/lib/streak";
 import { useNotifications } from "../../src/notifications";
+import { usePlace } from "../../src/place";
 import { useSaved } from "../../src/saved";
 import { useStreak } from "../../src/streak";
 import { fonts, metrics, type Palette, sans } from "../../src/theme/tokens";
@@ -58,6 +61,7 @@ export default function Account() {
   const config = useAppConfig();
   const [languages, setLanguages] = useState(false);
   const saved = useSaved();
+  const place = usePlace();
   const streak = useStreak();
   const streakDays = visibleStreak(streak, new Date());
   const notify = useNotifications();
@@ -114,6 +118,15 @@ export default function Account() {
           {/* Kept for a reader already in Hindi even if the server stops offering it, so they can go back. */}
           {(config.data?.languages?.length ?? 0) > 1 || lang !== "en" ? (
             <Row palette={palette} icon={LanguageIcon} label={t("Language")} value={LANGUAGE_NAMES[lang]} onPress={() => setLanguages(true)} />
+          ) : null}
+          {config.data?.local || place ? (
+            <Row
+              palette={palette}
+              icon={PinIcon}
+              label={t("News location")}
+              value={place ? placeName(place) : t("Not set")}
+              onPress={() => router.push("/place")}
+            />
           ) : null}
         </Section>
 

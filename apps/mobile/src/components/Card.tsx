@@ -8,6 +8,7 @@ import { useAppConfig, useEvent } from "../api/client";
 import { markHintShown, shouldHint } from "../hints";
 import { kicker } from "../lib/kicker";
 import { useAnyOverlayOpen } from "../overlays";
+import { usePlace } from "../place";
 import { imageHeight } from "../lib/layout";
 import { relativeTime } from "../lib/time";
 import { useTour } from "../tour";
@@ -76,7 +77,7 @@ export const Card = memo(function Card({ card: served, palette, width, height, a
   const texts = { neutral: card.neutral, left: card.left ?? card.neutral, right: card.right ?? card.neutral };
   const source = card.sources[0];
   const others = card.sources.length - 1;
-  const label = kicker(card);
+  const label = kicker(card, Date.now(), usePlace());
   // In the tour, closing the sheet moves it on (once for each tab that was shown), and Timeline rows
   // stay put rather than open another card.
   const tour = useTour();
