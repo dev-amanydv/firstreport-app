@@ -2,7 +2,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vites
 import type { ExpoPushMessage, ExpoPushTicket } from "expo-server-sdk";
 import { articles, events, pushDevices, pushSends, pushTickets, sources, sql, stories, type Database } from "@fr/db";
 import { openTestDb } from "@fr/db/testing";
-import { BREAKING_DAILY_MAX, BREAKING_MIN_OUTLETS } from "@fr/shared";
+import { BREAKING_DAILY_MAX, BREAKING_MAJOR_OUTLETS, BREAKING_MIN_OUTLETS } from "@fr/shared";
 import { breakingCandidates, breakingGate, notifyBreaking, sendBreakingNow } from "../src/push/breaking.js";
 import type { PushClient } from "../src/push/client.js";
 import { notifyQuiz } from "../src/push/quiz.js";
@@ -102,16 +102,21 @@ afterAll(async () => {
 
 describe("breakingCandidates", () => {
   it("picks recent published cards covered by enough outlets, most outlets first", async () => {
-    const four = await addCard(BREAKING_MIN_OUTLETS);
-    const six = await addCard(BREAKING_MIN_OUTLETS + 2);
+    const few = await addCard(BREAKING_MIN_OUTLETS);
+    const many = await addCard(BREAKING_MIN_OUTLETS + 2);
     await addCard(BREAKING_MIN_OUTLETS - 1);
     const picks = await breakingCandidates(db, noon);
-    expect(picks.map((p) => p.id)).toEqual([six.id, four.id]);
+    expect(picks.map((p) => p.id)).toEqual([many.id, few.id]);
     expect(picks[0]!.outlets).toBe(BREAKING_MIN_OUTLETS + 2);
   });
 
+  it("still picks a card first reported two hours ago", async () => {
+    const card = await addCard(BREAKING_MIN_OUTLETS, { firstSeenAt: minutesBefore(120) });
+    expect((await breakingCandidates(db, noon)).map((p) => p.id)).toEqual([card.id]);
+  });
+
   it("leaves out old, unpublished, blocked and 'other' cards", async () => {
-    await addCard(6, { firstSeenAt: minutesBefore(90) });
+    await addCard(6, { firstSeenAt: minutesBefore(200) });
     await addCard(6, { status: "collecting" });
     await addCard(6, { pushBlocked: true });
     await addCard(6, { category: "other" });
@@ -127,20 +132,32 @@ describe("breakingCandidates", () => {
     await addCard(6, { storyId: story.id });
     expect(await breakingCandidates(db, noon)).toEqual([]);
   });
+
+  it("allows a Story again once its cooldown is over", async () => {
+    const story = await addStory();
+    await db.insert(pushSends).values({ kind: "breaking", storyId: story.id, createdAt: minutesBefore(7 * 60) });
+    const next = await addCard(6, { storyId: story.id });
+    expect((await breakingCandidates(db, noon)).map((p) => p.id)).toEqual([next.id]);
+  });
 });
 
 describe("breakingGate", () => {
   it("holds pushes in quiet hours", async () => {
-    expect(await breakingGate(db, new Date(noon.getTime() + 11 * 3600_000))).toBe("quiet_hours");
+    expect(await breakingGate(db, new Date(noon.getTime() + 11 * 3600_000), BREAKING_MAJOR_OUTLETS)).toBe("quiet_hours");
   });
 
-  it("keeps a gap between pushes and a daily cap", async () => {
-    expect(await breakingGate(db, noon)).toBe("ok");
+  it("keeps a gap between pushes, shorter for a big story", async () => {
+    expect(await breakingGate(db, noon, BREAKING_MIN_OUTLETS)).toBe("ok");
     await db.insert(pushSends).values({ kind: "breaking", createdAt: minutesBefore(30) });
-    expect(await breakingGate(db, noon)).toBe("too_soon");
-    await db.execute(sql`truncate push_sends`);
-    for (let i = 0; i < BREAKING_DAILY_MAX; i++) await db.insert(pushSends).values({ kind: "breaking", createdAt: minutesBefore(200 + i * 100) });
-    expect(await breakingGate(db, noon)).toBe("daily_max");
+    expect(await breakingGate(db, noon, BREAKING_MAJOR_OUTLETS - 1)).toBe("too_soon");
+    expect(await breakingGate(db, noon, BREAKING_MAJOR_OUTLETS)).toBe("ok");
+    await db.insert(pushSends).values({ kind: "breaking", createdAt: minutesBefore(10) });
+    expect(await breakingGate(db, noon, BREAKING_MAJOR_OUTLETS)).toBe("too_soon");
+  });
+
+  it("stops at the daily cap, big story or not", async () => {
+    for (let i = 0; i < BREAKING_DAILY_MAX; i++) await db.insert(pushSends).values({ kind: "breaking", createdAt: minutesBefore(100 + i * 30) });
+    expect(await breakingGate(db, noon, BREAKING_MAJOR_OUTLETS)).toBe("daily_max");
   });
 });
 

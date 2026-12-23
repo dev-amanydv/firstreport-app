@@ -370,14 +370,19 @@ export function pushEnabled() {
 export const PUSH_CHANNEL_BREAKING = "breaking";
 export const PUSH_CHANNEL_DAILY = "daily";
 // Breaking news, picked by the tick with no Gemini call: a published card that ≥ BREAKING_MIN_OUTLETS outlets
-// covered within BREAKING_MAX_AGE_MINUTES of its first report. Starting values; the admin cost page shows how many
-// cards qualified each day, so tune them on real data.
-export const BREAKING_MIN_OUTLETS = 4;
-export const BREAKING_MAX_AGE_MINUTES = 60;
-export const BREAKING_DAILY_MAX = 3;
+// covered within BREAKING_MAX_AGE_MINUTES of its first report. The admin cost page shows how many cards qualified
+// each day, so tune them on real data. Keep the age above the gap, or a card that has to wait its turn expires first.
+export const BREAKING_MIN_OUTLETS = 2;
+export const BREAKING_MAX_AGE_MINUTES = 180;
+// A day outside quiet hours has room for about this many pushes at the normal gap, so ordinary stories can't use
+// up the day's limit by noon.
+export const BREAKING_DAILY_MAX = 10;
 export const BREAKING_MIN_GAP_MINUTES = 90;
+// A big story (this many outlets) waits only the short gap.
+export const BREAKING_MAJOR_OUTLETS = 4;
+export const BREAKING_MAJOR_GAP_MINUTES = 20;
 // No second push for the same Story within this long.
-export const BREAKING_STORY_COOLDOWN_HOURS = 12;
+export const BREAKING_STORY_COOLDOWN_HOURS = 6;
 // Quiet hours in TIMEZONE, as hours of the day: nothing is pushed from QUIET_START until QUIET_END. A breaking push
 // held by quiet hours is dropped, not queued (by morning it is old news).
 export const PUSH_QUIET_START_HOUR = 22;

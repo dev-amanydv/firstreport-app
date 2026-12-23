@@ -1,6 +1,8 @@
 import { and, desc, eq, events, gte, pushSends, sql, type Db } from "@fr/db";
 import {
   BREAKING_DAILY_MAX,
+  BREAKING_MAJOR_GAP_MINUTES,
+  BREAKING_MAJOR_OUTLETS,
   BREAKING_MAX_AGE_MINUTES,
   BREAKING_MIN_GAP_MINUTES,
   BREAKING_MIN_OUTLETS,
@@ -61,9 +63,10 @@ export async function breakingCandidates(db: Db, now: Date, minOutlets = BREAKIN
 
 export type BreakingGate = "ok" | "quiet_hours" | "daily_max" | "too_soon";
 
-// The limits that keep breaking news rare: quiet hours, BREAKING_DAILY_MAX a day (IST) and BREAKING_MIN_GAP_MINUTES
-// between pushes. Manual sends from the admin are held only by quiet hours.
-export async function breakingGate(db: Db, now: Date): Promise<BreakingGate> {
+// The limits on breaking news: quiet hours, BREAKING_DAILY_MAX a day (IST) and BREAKING_MIN_GAP_MINUTES between
+// pushes, or BREAKING_MAJOR_GAP_MINUTES when BREAKING_MAJOR_OUTLETS outlets cover the card (`outlets`). Manual sends
+// from the admin are held only by quiet hours.
+export async function breakingGate(db: Db, now: Date, outlets: number): Promise<BreakingGate> {
   if (inQuietHours(now)) return "quiet_hours";
   const today = await db
     .select({ createdAt: pushSends.createdAt })
@@ -71,18 +74,21 @@ export async function breakingGate(db: Db, now: Date): Promise<BreakingGate> {
     .where(and(eq(pushSends.kind, "breaking"), gte(pushSends.createdAt, localDayStart(now))))
     .orderBy(desc(pushSends.createdAt));
   if (today.length >= BREAKING_DAILY_MAX) return "daily_max";
+  const gap = outlets >= BREAKING_MAJOR_OUTLETS ? BREAKING_MAJOR_GAP_MINUTES : BREAKING_MIN_GAP_MINUTES;
   const last = today[0]?.createdAt;
-  if (last && now.getTime() - last.getTime() < BREAKING_MIN_GAP_MINUTES * 60_000) return "too_soon";
+  if (last && now.getTime() - last.getTime() < gap * 60_000) return "too_soon";
   return "ok";
 }
 
 type NotifyResult = { gate: BreakingGate; candidates: number; sent?: { eventId: string; outlets: number } & SendCounts };
 
-// Tick step 13: push at most one breaking card per tick (the gap rule allows no more).
+// Tick step 13: push at most one breaking card per tick.
 export async function notifyBreaking(db: Db, client: PushClient, now = new Date()): Promise<NotifyResult> {
   const candidates = await breakingCandidates(db, now);
-  if (!candidates.length) return { gate: "ok", candidates: 0 };
-  const gate = await breakingGate(db, now);
+  const top = candidates[0];
+  if (!top) return { gate: "ok", candidates: 0 };
+  // Most outlets first, so if the top card has to wait, every other one does too.
+  const gate = await breakingGate(db, now, top.outlets);
   if (gate !== "ok") return { gate, candidates: candidates.length };
 
   for (const pick of candidates) {
