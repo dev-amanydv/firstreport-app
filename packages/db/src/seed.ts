@@ -12,11 +12,7 @@ const activeSources: SeedSource[] = [
   {
     name: "Indian Express",
     domain: "indianexpress.com",
-    rssUrls: [
-      "https://indianexpress.com/section/india/feed/",
-      "https://indianexpress.com/section/entertainment/feed/",
-      "https://indianexpress.com/section/education/feed/",
-    ],
+    rssUrls: ["https://indianexpress.com/section/india/feed/"],
     extraRssUrls: ["https://indianexpress.com/feed/"],
     localRssUrls: ["https://indianexpress.com/section/cities/feed/"],
   },
@@ -55,6 +51,8 @@ const activeSources: SeedSource[] = [
       "https://www.hindustantimes.com/feeds/rss/india-news/rssfeed.xml",
       "https://www.hindustantimes.com/feeds/rss/business/rssfeed.xml",
       "https://www.hindustantimes.com/feeds/rss/cricket/rssfeed.xml",
+      "https://www.hindustantimes.com/feeds/rss/entertainment/bollywood/rssfeed.xml",
+      "https://www.hindustantimes.com/feeds/rss/education/rssfeed.xml",
     ],
     localRssUrls: ["https://www.hindustantimes.com/feeds/rss/cities/rssfeed.xml"],
   },
