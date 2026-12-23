@@ -11,6 +11,8 @@ export function imageHeight(cardHeight: number) {
 // Only the cards next to the current one are mounted; the rest are empty pages.
 export const RENDER_BEHIND = 2;
 export const RENDER_AHEAD = 2;
+// Photos are downloaded further ahead than cards are mounted, so a quick run of swipes still finds them ready.
+export const IMAGE_PREFETCH_AHEAD = 5;
 
 export function isRendered(page: number, current: number) {
   return page >= current - RENDER_BEHIND && page <= current + RENDER_AHEAD;

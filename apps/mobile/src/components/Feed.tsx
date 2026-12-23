@@ -13,7 +13,8 @@ import { feedKey, fetchFeedPage, useAds, useAppConfig, useFeed } from "../api/cl
 import { useSession } from "../auth/session";
 import { markCardSeen } from "../authPrompt";
 import { adBudget, adsAllowedToday, feedPages, nextAdSlots, shownToday, type AdSlot } from "../lib/ads";
-import { finishPosition, imageHeight, isRendered, RENDER_AHEAD } from "../lib/layout";
+import { sizedImage } from "../lib/imageUrl";
+import { finishPosition, imageHeight, IMAGE_PREFETCH_AHEAD, isRendered, RENDER_AHEAD } from "../lib/layout";
 import { softAskDue } from "../lib/notifications";
 import { getNotifyState, markAsked } from "../notifications";
 import { useAnyOverlayOpen } from "../overlays";
@@ -244,10 +245,19 @@ export function Feed({ palette, category, toNewest }: Props) {
     return () => clearTimeout(timer);
   }, [adPage?.key, adPage?.adId, pagerKey, focused, overlayOpen]);
 
-  // The next cards' photos are downloaded before they are swiped in.
+  // The next cards' photos are downloaded before they are swiped in: the mounted cards' first, then the ones after.
   useEffect(() => {
-    const upcoming = items.slice(cardIndex + 1, cardIndex + 1 + RENDER_AHEAD).flatMap((card) => (card.imageUrl ? [card.imageUrl] : []));
-    if (upcoming.length) void Image.prefetch(upcoming, "memory-disk");
+    let live = true;
+    const load = async (from: number, to: number) => {
+      const urls = items.slice(cardIndex + from, cardIndex + to).flatMap((card) => (card.imageUrl ? [sizedImage(card.imageUrl)] : []));
+      if (urls.length) await Image.prefetch(urls, "memory-disk").catch(() => false);
+    };
+    void load(1, 1 + RENDER_AHEAD).then(() => {
+      if (live) void load(1 + RENDER_AHEAD, 1 + IMAGE_PREFETCH_AHEAD);
+    });
+    return () => {
+      live = false;
+    };
   }, [cardIndex, items]);
 
   // Nothing here may hold up the pager while it settles: the re-render is a transition,
