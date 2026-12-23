@@ -1,6 +1,6 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { articles, eq, sources, sql, type Database } from "@fr/db";
-import { MODE_LIMITS, TRIAGE_MAX_WAIT_MINUTES } from "@fr/shared";
+import { articles, eq, events, sources, sql, type Database } from "@fr/db";
+import { FILM_DAILY_MAX, MODE_LIMITS, TRIAGE_MAX_WAIT_MINUTES } from "@fr/shared";
 import type { Gemini } from "../src/gemini/client.js";
 import { embedArticles } from "../src/pipeline/embed.js";
 import { triageArticles } from "../src/pipeline/triage.js";
@@ -66,7 +66,18 @@ afterAll(async () => {
 
 describe("parseTriage", () => {
   it("drops only what is clearly marked keep: false", () => {
-    expect(parseTriage({ items: [{ i: 0, keep: false }, { i: 1, keep: true }, { i: 9, keep: false }] }, 3)).toEqual([false, true, true]);
+    expect(parseTriage({ items: [{ i: 0, keep: false }, { i: 1, keep: true }, { i: 9, keep: false }] }, 3)).toEqual([
+      { keep: false, film: false },
+      { keep: true, film: false },
+      { keep: true, film: false },
+    ]);
+  });
+
+  it("reads the film flag, and ignores one that is not a boolean", () => {
+    expect(parseTriage({ items: [{ i: 0, keep: true, film: true }, { i: 1, keep: true, film: "yes" }] }, 2)).toEqual([
+      { keep: true, film: true },
+      { keep: true, film: false },
+    ]);
   });
 
   it("throws on a malformed answer", () => {
@@ -86,7 +97,7 @@ describe("triageArticles", () => {
       items: [...prompt.matchAll(/^(\d+)\. (.*)$/gm)].map(([, i, title]) => ({ i: Number(i), keep: !title!.includes("Buds") })),
     }));
 
-    expect(await triageArticles(db, gemini, now)).toEqual({ kept: 1, dropped: 1, keptUnread: 0, calls: 1 });
+    expect(await triageArticles(db, gemini, now)).toEqual({ kept: 1, dropped: 1, filmCapped: 0, keptUnread: 0, calls: 1 });
     expect(gemini.askJson.mock.calls[0]![0]).toBe("triage");
     expect(await row(hard)).toMatchObject({ status: "new", triagedAt: now });
     expect(await row(soft)).toMatchObject({ status: "skipped", triagedAt: now });
@@ -101,8 +112,35 @@ describe("triageArticles", () => {
     gemini.askJson.mockResolvedValue({ items: [{ i: 0, keep: true }] });
 
     await triageArticles(db, gemini, now);
-    expect(await triageArticles(db, gemini, now)).toEqual({ kept: 0, dropped: 0, keptUnread: 0, calls: 0 });
+    expect(await triageArticles(db, gemini, now)).toEqual({ kept: 0, dropped: 0, filmCapped: 0, keptUnread: 0, calls: 0 });
     expect(gemini.askJson).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps film news only up to the daily cap, and never caps a film star's death", async () => {
+    await db.insert(events).values(
+      Array.from({ length: FILM_DAILY_MAX - 1 }, () => ({
+        status: "published" as const,
+        category: "entertainment" as const,
+        centroid: Array.from({ length: 768 }, (_, i) => (i === 0 ? 1 : 0)),
+        firstSeenAt: new Date(),
+        lastArticleAt: new Date(),
+      })),
+    );
+    const film = await addArticle("King earns Rs 100 crore on its first day");
+    const secondFilm = await addArticle("National Film Awards announced");
+    const death = await addArticle("Veteran actor dies at 90");
+    gemini.askJson.mockResolvedValue({
+      items: [
+        { i: 0, keep: true, film: true },
+        { i: 1, keep: true, film: true },
+        { i: 2, keep: true, film: false },
+      ],
+    });
+
+    expect(await triageArticles(db, gemini, now)).toMatchObject({ kept: 2, dropped: 1, filmCapped: 1 });
+    expect((await row(film)).status).toBe("new");
+    expect((await row(secondFilm)).status).toBe("skipped");
+    expect((await row(death)).status).toBe("new");
   });
 
   it("leaves articles for the next tick when Gemini fails, then keeps them unread", async () => {

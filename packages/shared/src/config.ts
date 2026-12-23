@@ -53,7 +53,6 @@ export const FILTERED_TITLE_PATTERNS = [
   /^top \d+\b/i,
   /morning brief/i,
   /horoscope/i,
-  /^gold rate today/i,
   /^daily quiz/i,
   /\breview:/i,
   /\bprice in india\b/i,
@@ -104,6 +103,9 @@ export const LABEL_TARGET_RECALL = 0.95;
 // so a Gemini outage never loses breaking news.
 export const TRIAGE_BATCH = 50;
 export const TRIAGE_MAX_WAIT_MINUTES = 20;
+// Major film news (releases, awards, box-office records) kept per IST day, about 6% of the feed. Approximate: it counts
+// today's entertainment cards plus what the current run kept. Deaths, arrests and court cases are never capped.
+export const FILM_DAILY_MAX = 30;
 export const EVENT_ASK_MAX_WAIT_HOURS = 2;
 
 export const CARD_MODEL = TEXT_MODEL;

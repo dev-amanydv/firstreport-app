@@ -21,7 +21,6 @@ describe("isFiltered", () => {
     "Top 10 stories of the day",
     "Your morning brief: rain in Delhi",
     "Horoscope today, 17 October",
-    "Gold Rate Today, October 16: Check 18, 22 and 24 carat gold prices",
     "Daily Quiz: On Asian Games 2026",
     "Google Pixel 11 Pro Fold Review: Subtle Improvements",
     "Apple HomePod Mini 2 Goes on Sale in India Today: Price in India, Specifications",
@@ -43,6 +42,7 @@ describe("isFiltered", () => {
   it.each([
     ["https://x.com/india-news/centre-advises-meta-to-review-recommendation-systems-12204481", "Centre Advises Meta To Review Recommendation Systems"],
     ["https://x.com/internet/news/au-small-finance-bank-data-leak-12260309", "AU Small Finance Bank Investigates Potential Leak"],
+    ["https://x.com/business/a", "Gold Rate Today, October 16: Check 18, 22 and 24 carat gold prices"],
     ["https://x.com/india/a", "Court asks police how to trace missing children"],
   ])("keeps hard news %s", (url, title) => {
     expect(isFiltered(url, title)).toBe(false);
