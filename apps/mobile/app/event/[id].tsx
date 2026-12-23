@@ -10,7 +10,8 @@ import { metrics } from "../../src/theme/tokens";
 import { usePalette } from "../../src/theme/useTheme";
 import { t } from "../../src/lib/i18n";
 
-// One Event opened from History, as a card over the feed.
+// One Event opened from a timeline, Explore, Saved or the quiz, as a card over the current screen.
+// Notifications open their story in the feed instead (src/feedLead.ts).
 export default function EventScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const palette = usePalette();

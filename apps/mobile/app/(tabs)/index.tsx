@@ -5,6 +5,7 @@ import { router, useIsFocused } from "expo-router";
 import { tourAtLaunch, useAppConfig, useFeed } from "../../src/api/client";
 import { CategoryStrip, type FeedCategory } from "../../src/components/CategoryStrip";
 import { Feed } from "../../src/components/Feed";
+import { clearFeedLead, useFeedLead } from "../../src/feedLead";
 import { useAnyOverlayOpen } from "../../src/overlays";
 import { takeTourDue } from "../../src/tour";
 import { metrics } from "../../src/theme/tokens";
@@ -21,9 +22,20 @@ export default function Home() {
   // Bumped by a tap on the FirstReport name: Top stories, from the newest card.
   const [toNewest, setToNewest] = useState(0);
   const goToNewest = () => {
+    clearFeedLead();
     setCategory(null);
     setToNewest((n) => n + 1);
   };
+
+  const pickCategory = (next: FeedCategory | null) => {
+    clearFeedLead();
+    setCategory(next);
+  };
+  // A tapped notification's story goes first in Top stories, whatever category was open.
+  const lead = useFeedLead();
+  useEffect(() => {
+    if (lead) setCategory(null);
+  }, [lead]);
 
   // A new reader gets the quick tour once, a moment after the first card shows, and only once its card,
   // timeline, summary and photo are already on the phone, so it never opens to a loading screen. Without
@@ -57,11 +69,11 @@ export default function Home() {
       <CategoryStrip
         palette={palette}
         value={category}
-        onChange={setCategory}
+        onChange={pickCategory}
         onHome={goToNewest}
         onListen={canListen ? () => router.push({ pathname: "/drive", params: category ? { category } : {} }) : undefined}
       />
-      <Feed palette={palette} category={category} toNewest={toNewest} />
+      <Feed palette={palette} category={category} toNewest={toNewest} lead={category ? null : lead} />
     </View>
   );
 }

@@ -9,12 +9,13 @@ import { useIsFocused } from "expo-router";
 import { type InfiniteData, useQueryClient } from "@tanstack/react-query";
 import { AD_VIEW_MIN_MS, CATEGORY_SHORT_LABELS, type AdPayload, type Feed as FeedPage } from "@fr/shared";
 import { getAdHistory, loadAdHistory, recordAdView } from "../ads";
-import { feedKey, fetchFeedPage, useAds, useAppConfig, useFeed } from "../api/client";
+import { feedKey, fetchFeedPage, useAds, useAppConfig, useFeed, useLeadCard } from "../api/client";
 import { useSession } from "../auth/session";
 import { markCardSeen } from "../authPrompt";
+import { clearFeedLead, type FeedLead } from "../feedLead";
 import { adBudget, adsAllowedToday, feedPages, nextAdSlots, shownToday, type AdSlot } from "../lib/ads";
 import { sizedImage } from "../lib/imageUrl";
-import { finishPosition, imageHeight, IMAGE_PREFETCH_AHEAD, isRendered, RENDER_AHEAD } from "../lib/layout";
+import { finishPosition, imageHeight, IMAGE_PREFETCH_AHEAD, isRendered, RENDER_AHEAD, withLead } from "../lib/layout";
 import { softAskDue } from "../lib/notifications";
 import { getNotifyState, markAsked } from "../notifications";
 import { useAnyOverlayOpen } from "../overlays";
@@ -37,14 +38,15 @@ const STALE_AFTER_MS = 10 * 60_000;
 const PROMPT_SETTLE_MS = 450;
 const NO_SLOTS: AdSlot[] = [];
 
-// toNewest goes up each time the reader taps the FirstReport name.
-type Props = { palette: Palette; category: FeedCategory | null; toNewest: number };
+// toNewest goes up each time the reader taps the FirstReport name. lead is a tapped notification's story, shown first.
+type Props = { palette: Palette; category: FeedCategory | null; toNewest: number; lead: FeedLead | null };
 
-export function Feed({ palette, category, toNewest }: Props) {
+export function Feed({ palette, category, toNewest, lead }: Props) {
   const [size, setSize] = useState<{ width: number; height: number } | null>(null);
   const [index, setIndex] = useState(0);
   const [generation, setGeneration] = useState(0);
   const feed = useFeed(category);
+  const leadCard = useLeadCard(lead?.id ?? null);
   const config = useAppConfig();
   const queryClient = useQueryClient();
 
@@ -52,6 +54,8 @@ export function Feed({ palette, category, toNewest }: Props) {
 
   // Rather than shuffle cards under the reader, a long absence resets the feed to the top.
   const backgroundedAt = useRef<number | null>(null);
+  const leadRef = useRef(lead);
+  leadRef.current = lead;
   // The first card of this visit (app opened, or back after a long absence): the sign-in prompt never
   // opens on it, so nobody is asked before they have read anything. A prompt due there waits a card.
   const visitFirstCard = useRef<string | null>(null);
@@ -68,9 +72,12 @@ export function Feed({ palette, category, toNewest }: Props) {
         backgroundedAt.current ??= Date.now();
         return;
       }
-      const away = backgroundedAt.current ? Date.now() - backgroundedAt.current : 0;
+      const leftAt = backgroundedAt.current;
+      const away = leftAt ? Date.now() - leftAt : 0;
       backgroundedAt.current = null;
       if (away > STALE_AFTER_MS) {
+        // The notification that brought the reader back may be handled before this: its story stays.
+        if (leftAt && leadRef.current && leadRef.current.at < leftAt) clearFeedLead();
         void queryClient.resetQueries({ queryKey: ["feed"] });
         setIndex(0);
         setGeneration((n) => n + 1);
@@ -86,10 +93,22 @@ export function Feed({ palette, category, toNewest }: Props) {
 
   // Back to the first card at once, then the newest stories if they arrive before the reader swipes on. The
   // loaded cards stay until then, so a tap while offline never empties the feed. It is the same visit, so the
-  // ad and prompt limits carry on.
+  // ad and prompt limits carry on. A notification's story starts over the same way, with the newest stories
+  // loaded behind it; so does leaving that story for the normal feed.
   const position = useRef(0);
+  const leadTap = lead?.n ?? 0;
+  const start = `${toNewest}:${leadTap}`;
+  const started = useRef("0:0");
   useEffect(() => {
-    if (!toNewest) return;
+    if (started.current === start) return;
+    started.current = start;
+    if (category) return;
+    if (leadTap) {
+      // Nothing opens over the story the reader came for, and it counts as the first card of a visit.
+      setPromptOpen(false);
+      setAskOpen(false);
+      visitFirstCard.current = null;
+    }
     const queryKey = feedKey(null);
     let live = true;
     const toTop = () => {
@@ -98,27 +117,44 @@ export function Feed({ palette, category, toNewest }: Props) {
       setGeneration((n) => n + 1);
     };
     toTop();
+    if (!queryClient.getQueryData(queryKey)) {
+      // Still loading (a cold start), or failed earlier.
+      if (queryClient.getQueryState(queryKey)?.status === "error") void queryClient.refetchQueries({ queryKey });
+      return;
+    }
     fetchFeedPage(null, null)
       .then((page) => {
         const loaded = queryClient.getQueryData<InfiniteData<FeedPage, string | null>>(queryKey);
         const fresh = page.items[0] && page.items[0].id !== loaded?.pages[0]?.items[0]?.id;
         if (!live || !loaded || !fresh || position.current !== 0) return;
         queryClient.setQueryData(queryKey, { pages: [page], pageParams: [null] });
-        toTop();
+        // The notification's story is already in front and stays; only the cards after it change.
+        if (!leadTap) toTop();
       })
       .catch(() => {});
     return () => {
       live = false;
     };
-  }, [toNewest, queryClient]);
+  }, [start, leadTap, category, queryClient]);
 
   const onLayout = (event: LayoutChangeEvent) => {
     const { width, height } = event.nativeEvent.layout;
     setSize((old) => (old?.width === width && old.height === height ? old : { width, height }));
   };
 
-  const items = useMemo(() => feed.data?.pages.flatMap((page) => page.items) ?? [], [feed.data]);
-  const windowTotal = feed.data?.pages[0]?.windowTotal ?? 0;
+  // While a notification's story loads (or has failed to) there are no cards, so none flashes up or counts as read.
+  const leadMissing = lead !== null && leadCard.data === undefined;
+  const { items, windowTotal } = useMemo(() => {
+    if (leadMissing) return { items: [], windowTotal: 0 };
+    const loaded = feed.data?.pages.flatMap((page) => page.items) ?? [];
+    return withLead(loaded, feed.data?.pages[0]?.windowTotal ?? 0, lead ? (leadCard.data ?? null) : null, new Date());
+  }, [feed.data, lead, leadMissing, leadCard.data]);
+  const leadGone = lead !== null && leadCard.data === null;
+  useEffect(() => {
+    if (!leadGone) return;
+    showToast({ message: t("This story is no longer available.") });
+    clearFeedLead();
+  }, [leadGone]);
   // The "all caught up" page goes after the past day's last card. It only ever appears at or after the end of
   // what is loaded, so it never shifts the card being read.
   const finishAt = finishPosition(items.length, windowTotal, feed.hasNextPage);
@@ -195,14 +231,14 @@ export function Feed({ palette, category, toNewest }: Props) {
   // Opens once the reader pauses: not mid-swipe, not over another sheet, not while another screen is on top.
   useEffect(() => {
     if (currentId) visitFirstCard.current ??= currentId;
-    if (!promptDue || !signedOut || !focused || overlayOpen || onAd || currentId === visitFirstCard.current) return;
+    if (!promptDue || !signedOut || !focused || overlayOpen || onAd || leadMissing || currentId === visitFirstCard.current) return;
     const timer = setTimeout(() => {
       setPromptDue(false);
       setPromptOpen(true);
       signInShownThisVisit.current = true;
     }, PROMPT_SETTLE_MS);
     return () => clearTimeout(timer);
-  }, [promptDue, signedOut, focused, overlayOpen, onAd, currentId]);
+  }, [promptDue, signedOut, focused, overlayOpen, onAd, leadMissing, currentId]);
 
   // The notifications ask (soft, before the system dialog): on a later day than the first launch, after enough
   // cards in a visit, and never where the sign-in sheet is due or has been shown this visit.
@@ -222,14 +258,14 @@ export function Feed({ palette, category, toNewest }: Props) {
   }, [currentId]);
 
   useEffect(() => {
-    if (!askDue || promptDue || promptOpen || signInShownThisVisit.current || !focused || overlayOpen || onAd) return;
+    if (!askDue || promptDue || promptOpen || signInShownThisVisit.current || !focused || overlayOpen || onAd || leadMissing) return;
     const timer = setTimeout(() => {
       setAskDue(false);
       markAsked();
       setAskOpen(true);
     }, PROMPT_SETTLE_MS);
     return () => clearTimeout(timer);
-  }, [askDue, promptDue, promptOpen, focused, overlayOpen, onAd, currentId]);
+  }, [askDue, promptDue, promptOpen, focused, overlayOpen, onAd, leadMissing, currentId]);
 
   // An ad counts as seen once it has been in front of the reader for AD_VIEW_MIN_MS, once per ad page.
   const adPage = currentPage?.kind === "ad" ? currentPage : null;
@@ -272,7 +308,13 @@ export function Feed({ palette, category, toNewest }: Props) {
 
   let content;
   if (!size) content = null;
-  else if (feed.isPending) content = <Skeleton palette={palette} height={size.height} />;
+  else if (leadMissing && leadCard.isError) {
+    const retry = () => {
+      void leadCard.refetch();
+      if (feed.isError) void feed.refetch();
+    };
+    content = <Message palette={palette} title={t("Couldn't load this story.")} action={{ label: t("Try again"), onPress: retry }} />;
+  } else if (leadMissing || (feed.isPending && !items.length)) content = <Skeleton palette={palette} height={size.height} />;
   else if (feed.isError && !items.length)
     content = (
       <Message palette={palette} title={t("Couldn't load the news.")} action={{ label: t("Try again"), onPress: () => void feed.refetch() }} />

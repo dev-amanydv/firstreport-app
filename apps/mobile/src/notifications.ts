@@ -20,6 +20,7 @@ import {
   type AskState,
   type NotifyPrefs,
   type PermissionState,
+  type TapTarget,
 } from "./lib/notifications";
 import { anyOverlayOpen } from "./overlays";
 import { getStreak, loadStreak, subscribeStreak } from "./streak";
@@ -241,7 +242,7 @@ export function useNotifications() {
 // With none, the native side may answer undefined rather than null.
 export const openedFromNotification = () => Notifications.getLastNotificationResponse() != null;
 
-export function handleNotificationTaps(open: (target: "/" | "/quiz" | `/event/${string}`) => void) {
+export function handleNotificationTaps(open: (target: TapTarget) => void) {
   const follow = (response: Notifications.NotificationResponse | null) => {
     if (!response || response.actionIdentifier !== Notifications.DEFAULT_ACTION_IDENTIFIER) return;
     const target = tapTarget(response.notification.request.content.data);

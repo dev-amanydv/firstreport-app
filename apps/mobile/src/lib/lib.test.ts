@@ -6,7 +6,7 @@ import { NO_CARDS_SEEN, parseSeen, recordSeen, shouldPrompt } from "./authPrompt
 import { contrast } from "./contrast";
 import { addRecent, parseRecent, RECENT_SEARCHES_MAX, storyTitle } from "./explore";
 import { DEVELOPING_HOURS, kicker } from "./kicker";
-import { finishPosition, IMAGE_MAX, IMAGE_MIN, imageHeight, isRendered } from "./layout";
+import { finishPosition, IMAGE_MAX, IMAGE_MIN, imageHeight, isRendered, withLead } from "./layout";
 import { shareText } from "./share";
 import { initials, logoStack, logoStackLabel, logoUrl } from "./sources";
 import { relativeTime, storyDate, timelineStamp } from "./time";
@@ -208,6 +208,35 @@ describe("recent searches", () => {
     expect(parseRecent("not json")).toEqual([]);
     expect(parseRecent('{"a":1}')).toEqual([]);
     expect(parseRecent('["a", 2, "b"]')).toEqual(["a", "b"]);
+  });
+});
+
+describe("withLead", () => {
+  const now = new Date("2026-12-23T12:00:00Z");
+  const story = (id: string, firstSeenAt = "2026-12-23T08:00:00Z") => ({ id, firstSeenAt });
+  const ids = (result: { items: { id: string }[] }) => result.items.map((item) => item.id);
+
+  it("leaves the feed alone without a story to lead with", () => {
+    const items = [story("a"), story("b")];
+    expect(withLead(items, 2, null, now)).toEqual({ items, windowTotal: 2 });
+  });
+  it("puts the story first and shows it once", () => {
+    const result = withLead([story("a"), story("b"), story("c")], 3, story("c"), now);
+    expect(ids(result)).toEqual(["c", "a", "b"]);
+    expect(result.windowTotal).toBe(3);
+  });
+  it("does not move loaded cards when a later page brings the story", () => {
+    const first = [story("a"), story("b")];
+    expect(ids(withLead(first, 4, story("x"), now))).toEqual(["x", "a", "b"]);
+    expect(ids(withLead([...first, story("x"), story("c")], 4, story("x"), now))).toEqual(["x", "a", "b", "c"]);
+  });
+  it("counts a story older than the past day, unless the past day is empty", () => {
+    const old = story("old", "2026-12-21T08:00:00Z");
+    expect(withLead([story("a")], 1, old, now).windowTotal).toBe(2);
+    expect(withLead([story("a", "2026-12-21T09:00:00Z")], 0, old, now).windowTotal).toBe(0);
+  });
+  it("shows the story alone while the feed loads", () => {
+    expect(ids(withLead([], 0, story("a"), now))).toEqual(["a"]);
   });
 });
 

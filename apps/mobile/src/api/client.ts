@@ -158,6 +158,19 @@ export function useEvent(id: string, lang: Lang = getLang(), enabled = true) {
   return useQuery({ queryKey: ["event", id, lang], queryFn: () => getOrNull(`/v1/events/${id}?lang=${lang}`, cardPayloadSchema), enabled });
 }
 
+// The story a tapped notification puts first in the feed. Fetched once and then left alone, so it never changes
+// under the reader. null data: the story is gone.
+export function useLeadCard(id: string | null) {
+  const lang = getLang();
+  return useQuery({
+    queryKey: ["event", id, lang],
+    queryFn: () => getOrNull(`/v1/events/${id}?lang=${lang}`, cardPayloadSchema),
+    enabled: id !== null,
+    staleTime: Infinity,
+    refetchOnWindowFocus: false,
+  });
+}
+
 // The onboarding tour: one card of a developing Story with its timeline and story-so-far. Fetching it also fills
 // the timeline and summary caches, so the real sheets open without a request, and downloads the photo.
 // null when no Story qualifies.

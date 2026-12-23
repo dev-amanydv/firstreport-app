@@ -1,8 +1,9 @@
 import { useSyncExternalStore } from "react";
+import type { TapTarget } from "./lib/notifications";
 
 // A breaking-news push that arrived while the app was open, shown by <InAppBanner /> instead of the system banner.
 // A new one replaces the current one.
-export type Banner = { id: number; headline: string; image: string | null; url: string };
+export type Banner = { id: number; headline: string; image: string | null; url: TapTarget };
 
 let current: Banner | null = null;
 let nextId = 1;

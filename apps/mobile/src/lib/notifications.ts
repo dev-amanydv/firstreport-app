@@ -85,13 +85,15 @@ export function streakReminder(state: StreakState, now: Date) {
 
 const EVENT_URL = /^\/event\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-// The screen a tapped notification opens, or null for anything unexpected: a notification is data from outside.
-export function tapTarget(data: unknown): "/" | "/quiz" | `/event/${string}` | null {
+export type TapTarget = "/" | "/quiz" | `/event/${string}`;
+
+// Where a tapped notification leads, or null for anything unexpected: a notification is data from outside.
+export function tapTarget(data: unknown): TapTarget | null {
   const parsed = pushDataSchema.safeParse(data);
   if (!parsed.success) return null;
   const { url } = parsed.data;
   if (url === "/" || url === "/quiz") return url;
-  if (EVENT_URL.test(url)) return url as `/event/${string}`;
+  if (EVENT_URL.test(url)) return url as TapTarget;
   return null;
 }
 

@@ -5,8 +5,9 @@ import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from "
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { scheduleOnRN } from "react-native-worklets";
 import { Image } from "expo-image";
-import { router, usePathname, type Href } from "expo-router";
+import { usePathname } from "expo-router";
 import { hideBanner, useBanner, type Banner } from "../banner";
+import { openNotification } from "../feedLead";
 import { useAnyOverlayOpen } from "../overlays";
 import { fonts, sans } from "../theme/tokens";
 import { usePalette } from "../theme/useTheme";
@@ -19,7 +20,7 @@ const OUT = { duration: 180, easing: Easing.in(Easing.quad) };
 const DISMISS_UP = -24;
 
 // A breaking-news push that arrives while the app is open: frosted glass sliding down from the top, with the
-// card's photo and headline. Tap opens the card; a swipe up dismisses it; it leaves on its own after 6 seconds
+// card's photo and headline. Tap opens the story first in the feed; a swipe up dismisses it; it leaves on its own after 6 seconds
 // (the hairline shows the time left). Hidden during the tour and under sheets. Rendered once, in the root layout.
 export function InAppBanner() {
   const banner = useBanner();
@@ -71,7 +72,7 @@ export function InAppBanner() {
 
   const open = () => {
     hideBanner(shown.id);
-    router.push(shown.url as Href);
+    openNotification(shown.url);
   };
   const onLayout = (event: LayoutChangeEvent) => {
     const { width, height } = event.nativeEvent.layout;

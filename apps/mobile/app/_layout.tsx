@@ -4,7 +4,7 @@ import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { focusManager, QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Newsreader_400Regular } from "@expo-google-fonts/newsreader";
-import { router, Stack, type Href } from "expo-router";
+import { Stack } from "expo-router";
 import { useFonts } from "expo-font";
 import { NotoSerifDevanagari_400Regular, NotoSerifDevanagari_600SemiBold } from "@expo-google-fonts/noto-serif-devanagari";
 import * as SplashScreen from "expo-splash-screen";
@@ -13,6 +13,7 @@ import * as SystemUI from "expo-system-ui";
 import { startTourPrefetch } from "../src/api/client";
 import { loadSession } from "../src/auth/session";
 import { loadCardsSeen } from "../src/authPrompt";
+import { openNotification } from "../src/feedLead";
 import { loadHintCount } from "../src/hints";
 import { InAppBanner } from "../src/components/InAppBanner";
 import { LanguageAsk } from "../src/components/LanguageAsk";
@@ -91,12 +92,12 @@ export default function RootLayout() {
   // LaunchFold takes over from the splash screen and hides it.
   const ready = (loaded || error) && themed;
 
-  // A tapped notification opens its card or the quiz, once the navigator is mounted.
+  // A tapped notification opens its story in the feed, or the quiz, once the navigator is mounted.
   useEffect(() => {
     if (!ready) return;
     let unsubscribe: (() => void) | undefined;
     const frame = requestAnimationFrame(() => {
-      unsubscribe = handleNotificationTaps((target) => router.push(target as Href));
+      unsubscribe = handleNotificationTaps(openNotification);
     });
     return () => {
       cancelAnimationFrame(frame);
