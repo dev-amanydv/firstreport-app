@@ -135,7 +135,7 @@ pnpm db:migrate               # applies packages/db/migrations (pgvector extensi
 pnpm db:seed                  # upserts 12 active outlets with real feeds + 13 inactive TODO candidates
 ```
 
-Both are safe to re-run. `pnpm db:seed --all-feeds` adds the extra section feeds that are left out by default to stay within the Gemini free tier, and `--no-local-feeds` leaves out the city and state feeds. pg-boss creates its own `pgboss` schema the first time the worker or API starts.
+Both are safe to re-run. `pnpm db:seed --all-feeds` adds the extra section feeds that are left out by default to keep Gemini spend low (sport, film and education feeds are in the default set), and `--no-local-feeds` leaves out the city and state feeds. pg-boss creates its own `pgboss` schema the first time the worker or API starts.
 
 Check the result in Drizzle Studio (`pnpm db:studio`, then open https://local.drizzle.studio) or with psql:
 
@@ -466,7 +466,7 @@ Postgres listens on `127.0.0.1:5432` only. Compose overrides `DATABASE_URL` to p
 
 The worker ticks every 5 minutes.
 
-1. **Ingest:** conditional GET on every active feed, filtering, URL normalisation, Readability extraction when the RSS text is under 60 words, and a content hash. Unique constraints drop repeats. A batched Gemini headline triage then drops soft news before anything is embedded.
+1. **Ingest:** conditional GET on every active feed, filtering, URL normalisation, Readability extraction when the RSS text is under 60 words, and a content hash. Unique constraints drop repeats. A batched Gemini headline triage then drops soft news before anything is embedded, and keeps major film news only up to `FILM_DAILY_MAX` a day.
 2. **Embed:** `title + lede` with `gemini-embedding-2` (768 dimensions, normalised), then fold same-source near-duplicates (≥ 0.97) into the older article.
 3. **Assign:** one article at a time, against Event centroids from the last 72 h. ≥ 0.94 joins, 0.86–0.94 asks Gemini, anything lower starts a new Event.
 4. **Cards:** Events get a card once they have settled 10 minutes, or at once when 2 outlets cover them, from `gemini-3.1-flash-lite`, which is validated in code. Valid cards are published; one failed retry marks the Event `failed`.
