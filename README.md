@@ -393,7 +393,7 @@ Three kinds, all off-able in the app (Account → Preferences → Notifications)
 
 | Kind | Sent by | When |
 | :-- | :-- | :-- |
-| Breaking news | the worker, tick step 13 | a card reaches `BREAKING_MIN_OUTLETS` (4) outlets within an hour of its first report; at most 3 a day, 90 min apart, one per Story in 12 h, never 22:00–07:00 IST |
+| Breaking news | the worker, tick step 13 | a card reaches `BREAKING_MIN_OUTLETS` (2) outlets within 3 hours of its first report; at most 10 a day, 90 min apart (20 min for a big story, `BREAKING_MAJOR_OUTLETS` (4)+ outlets), one per Story in 6 h, never 22:00–07:00 IST |
 | Daily quiz | the worker's quiz job | right after the 07:00 IST quiz is written |
 | Streak reminder | **the phone** (local notification) | 20:30 IST, only with a streak of 2+ that today has not counted for yet |
 
