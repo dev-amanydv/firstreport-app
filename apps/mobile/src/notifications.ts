@@ -3,7 +3,7 @@ import { AppState, Platform } from "react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import Constants from "expo-constants";
 import * as Notifications from "expo-notifications";
-import { PUSH_CHANNEL_BREAKING, PUSH_CHANNEL_DAILY, type PushData } from "@fr/shared";
+import { BREAKING_DAILY_MAX, PUSH_CHANNEL_BREAKING, PUSH_CHANNEL_DAILY, type PushData } from "@fr/shared";
 import { apiRequest } from "./api/client";
 import { sessionToken, subscribeSession } from "./auth/session";
 import { showBanner } from "./banner";
@@ -65,7 +65,7 @@ async function createChannels() {
   if (Platform.OS !== "android") return;
   await Notifications.setNotificationChannelAsync(PUSH_CHANNEL_BREAKING, {
     name: "Breaking news",
-    description: "Up to 3 a day, never between 10 pm and 7 am",
+    description: `Up to ${BREAKING_DAILY_MAX} a day, never between 10 pm and 7 am`,
     importance: Notifications.AndroidImportance.HIGH,
     lightColor: "#C43D2F",
     lockscreenVisibility: Notifications.AndroidNotificationVisibility.PUBLIC,

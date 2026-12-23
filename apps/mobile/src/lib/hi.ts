@@ -215,8 +215,8 @@ export const hi = {
   "New developments in stories you follow": "फ़ॉलो की गई खबरों में नए मोड़",
   "Your choices are kept, and apply again as soon as notifications are allowed.":
     "आपकी पसंद सेव है और नोटिफ़िकेशन की अनुमति मिलते ही फिर लागू हो जाएगी।",
-  "Breaking alerts go out when {n} or more outlets report the same thing within an hour. Tap a row to see what it looks like.":
-    "ब्रेकिंग अलर्ट तब जाता है जब एक घंटे के भीतर {n} या ज़्यादा मीडिया संस्थान वही खबर दें। नमूना देखने के लिए किसी विकल्प पर टैप करें। नोटिफ़िकेशन अभी अंग्रेज़ी में आते हैं।",
+  "Breaking alerts go out when {n} or more outlets report the same thing within {h} hours. Tap a row to see what it looks like.":
+    "ब्रेकिंग अलर्ट तब जाता है जब {h} घंटे के भीतर {n} या ज़्यादा मीडिया संस्थान वही खबर दें। नमूना देखने के लिए किसी विकल्प पर टैप करें। नोटिफ़िकेशन अभी अंग्रेज़ी में आते हैं।",
   "Blocked in phone settings": "फ़ोन की सेटिंग में बंद है",
   "Your phone isn't letting FirstReport send notifications.": "आपका फ़ोन FirstReport को नोटिफ़िकेशन भेजने नहीं दे रहा।",
   "Notifications are off": "नोटिफ़िकेशन बंद हैं",

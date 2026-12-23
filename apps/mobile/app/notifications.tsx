@@ -3,7 +3,7 @@ import { Fragment, useState, type ComponentProps, type ReactNode } from "react";
 import { Linking, Pressable, ScrollView, StyleSheet, Switch, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { router } from "expo-router";
-import { BREAKING_DAILY_MAX, BREAKING_MIN_OUTLETS, QUIZ_QUESTIONS } from "@fr/shared";
+import { BREAKING_DAILY_MAX, BREAKING_MAX_AGE_MINUTES, BREAKING_MIN_OUTLETS, QUIZ_QUESTIONS } from "@fr/shared";
 import { BackIcon, BellIcon, BoltIcon, BookmarkIcon, FlameIcon, QuizIcon } from "../src/components/icons";
 import { NotifyPreview } from "../src/components/NotifyPreview";
 import type { NotifyPrefs } from "../src/lib/notifications";
@@ -125,7 +125,7 @@ export default function NotificationsScreen() {
         <Text style={[styles.fine, { color: palette.muted }]}>
           {permission === "blocked"
             ? t("Your choices are kept, and apply again as soon as notifications are allowed.")
-            : t("Breaking alerts go out when {n} or more outlets report the same thing within an hour. Tap a row to see what it looks like.", { n: BREAKING_MIN_OUTLETS })}
+            : t("Breaking alerts go out when {n} or more outlets report the same thing within {h} hours. Tap a row to see what it looks like.", { n: BREAKING_MIN_OUTLETS, h: BREAKING_MAX_AGE_MINUTES / 60 })}
         </Text>
       </ScrollView>
     </View>
