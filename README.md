@@ -135,7 +135,7 @@ pnpm db:migrate               # applies packages/db/migrations (pgvector extensi
 pnpm db:seed                  # upserts 12 active outlets with real feeds + 13 inactive TODO candidates
 ```
 
-Both are safe to re-run. `pnpm db:seed --all-feeds` adds the extra section feeds that are left out by default to stay within the Gemini free tier. pg-boss creates its own `pgboss` schema the first time the worker or API starts.
+Both are safe to re-run. `pnpm db:seed --all-feeds` adds the extra section feeds that are left out by default to stay within the Gemini free tier, and `--no-local-feeds` leaves out the city and state feeds. pg-boss creates its own `pgboss` schema the first time the worker or API starts.
 
 Check the result in Drizzle Studio (`pnpm db:studio`, then open https://local.drizzle.studio) or with psql:
 
@@ -423,6 +423,13 @@ To set it up (one time):
 7. **Check:** allow notifications in the app, copy its token from `push_devices` (newest `last_seen_at`), and run `pnpm push:test '<token>'`.
 
 Later: images in iOS notifications (needs a Notification Service Extension), followed-story pushes (v1.1).
+
+## Local news
+
+Every card is tagged with the city or state it happens in, in the same Gemini call that writes it. Readers pick a place (or tap "Use my location") and get a tab for it, with its cards moved up in Top stories. The list of places is `packages/shared/src/places.ts`; the city and state feeds are `localRssUrls` in `packages/db/src/seed.ts`.
+
+- To turn it on for a server: `pnpm db:migrate`, `pnpm db:seed` (with the flags you normally use), then restart the worker and API. The first tick in production mode is long, because it reads a day of articles from every new feed. The app needs a new native build.
+- Cards marked "local only" show just to readers of that state, and are never pushed automatically. The admin's Event page shows the mark, and Regenerate redoes it. `pnpm cards:report` lists places for review.
 
 ## Hindi
 
