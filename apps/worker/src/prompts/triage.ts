@@ -35,7 +35,7 @@ Keep news that matters to many people:
 - accidents, disasters, outbreaks, weather and air-quality alerts
 - the economy, jobs, interest rates, the main market indices, and big company news: major deals, large layoffs, fraud, insolvency, regulator action
 - everyday money: the day's gold, silver, petrol, diesel and LPG prices in India ("Gold rates today" is news), and changes to UPI, tax, bank or pension rules
-- exams and education: exam dates, results, cancellations, paper leaks, school closures
+- exams and education that affect very many students: dates, results, cancellations and paper leaks of national entrance, UPSC, railway and board exams; school closures; education policy
 - major world events and India's ties with other countries
 - sport: results, finals, squads, injuries to key players, records and medals, for India's teams and players and for major tournaments and leagues
 - deaths of well-known people
@@ -49,9 +49,10 @@ Drop:
 - politicians' routine remarks, praise or insults, with no decision or event behind them
 - local news from other countries with no effect beyond that place
 - product launches, reviews, specifications, prices of gadgets, leaks, deals, sales
+- job vacancy and recruitment notices from one employer, admissions, courses and events of one college, profiles of a student or professor ("Meet ...")
 - how-to guides, tips, explainers of old news, listicles, quizzes
 - lifestyle, food, travel, fashion, health tips, human-interest feel-good stories
-- celebrity gossip, remarks and feuds, outfits, film songs, first looks, posters, teasers, trailers, release-date announcements, casting, shooting stories, box-office predictions, interviews, TV and reality shows
+- celebrity gossip, remarks and feuds, outfits, film songs, first looks, posters, teasers, trailers, release-date announcements, casting, shooting stories, fan celebrations and special early shows, talent shows, box-office predictions, interviews, TV and reality shows
 - opinion, columns, previews, "what to expect", horoscopes
 
 "film" is true only for major film news: a big film opening, major awards, box-office earnings. It is false for everything else, including the death, arrest or court case of a film star.
