@@ -242,6 +242,7 @@ export async function pageRoutes(app: FastifyInstance, { db }: AdminDeps) {
                     <p><b>Right:</b> ${e.rightText ?? "—"}</p>`
                 : html`<p class="muted">Facts only</p>`}`
           : html`<p>${e.neutral ?? "—"}</p>`}
+        <p class="muted">Places: ${e.places.join(", ") || "none"}${e.localOnly ? " · local only (hidden from other states' feeds, never pushed automatically)" : ""}</p>
         <p class="muted">Entities: ${e.entities.join(", ") || "—"} · label: ${e.storyLabel ?? "—"} · card written ${time(e.cardGeneratedAt)}</p>
       </div>
       ${translationCards}

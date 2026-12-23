@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { PLACE_IDS } from "./places.js";
 import { AD_STATS_MAX_COUNT, AD_STATS_MAX_ITEMS, LANGUAGES, PROFILE_NAME_MAX, SAVED_MAX } from "./config.js";
 
 // Public API payloads, shared by apps/api and the mobile app.
@@ -10,11 +11,17 @@ export type Category = z.infer<typeof categorySchema>;
 // which one it is; it is only sent when the request asked for a language, so older apps see no change.
 export const langSchema = z.enum(LANGUAGES);
 
+// ?place= and ?scope=local on the feed.
+export const placeIdSchema = z.enum(PLACE_IDS);
+export const feedScopeSchema = z.enum(["local"]);
+
 export const cardPayloadSchema = z.object({
   lang: langSchema.optional(),
   id: z.uuid(),
   headline: z.string(),
   category: categorySchema,
+  // Where it happens (place ids, places.ts), so the app can say why a local card is up. Optional: saved and older cards.
+  places: z.array(z.string()).optional(),
   firstSeenAt: z.iso.datetime({ offset: true }),
   imageUrl: z.string().nullable(),
   // Name of the outlet the image comes from, for the photo credit.
@@ -74,6 +81,8 @@ export const appConfigSchema = z.object({
   tts: z.boolean().optional(),
   // House ads are on: the app fetches /v1/ads.
   ads: z.boolean().optional(),
+  // The feed understands ?place=: the app offers local news.
+  local: z.boolean().optional(),
   // Languages the reader can choose; absent = English only.
   languages: z.array(langSchema).optional().catch(undefined),
 });

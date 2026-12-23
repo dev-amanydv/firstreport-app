@@ -8,6 +8,7 @@ import {
   events,
   eventTranslations,
   gte,
+  or,
   quizzes,
   sql,
   sources,
@@ -32,8 +33,11 @@ import {
   FEED_BOOST_MAX_ARTICLES,
   FEED_BOOST_MINUTES,
   FEED_PROGRESS_WINDOW_HOURS,
+  LOCAL_BOOST_CITY_HOURS,
+  LOCAL_BOOST_STATE_HOURS,
   perspectivesEnabled,
   SEARCH_WINDOW_DAYS,
+  stateIdOf,
   TOUR_FALLBACK_WINDOW_HOURS,
   TOUR_MIN_EVENTS,
   TOUR_WINDOW_HOURS,
@@ -41,6 +45,7 @@ import {
   type Category,
   type Explore,
   type Lang,
+  type Place,
   type Quiz,
   type SearchResult,
   type Tour,
@@ -50,10 +55,32 @@ import { currentAudioHash, currentHeadlineAudioHash } from "../tts/speech.js";
 // Newest first, with a small boost for Events that many outlets cover.
 const sortKey = sql`(${events.firstSeenAt} + least(${events.articleCount}, ${FEED_BOOST_MAX_ARTICLES}::int) * (${FEED_BOOST_MINUTES}::int * interval '1 minute'))`;
 
+// With a reader's place, cards from their city, then from elsewhere in their state, are moved up by a fixed time. It
+// depends only on the card and the place, so a cursor stays valid from page to page.
+const inPlace = (id: string) => sql`${id}::text = any(${events.places})`;
+function placedSortKey(place: Place | undefined) {
+  if (!place) return sortKey;
+  const state = sql`when ${inPlace(stateIdOf(place))} then ${LOCAL_BOOST_STATE_HOURS}::int`;
+  const boost =
+    place.kind === "city"
+      ? sql`case when ${inPlace(place.id)} then ${LOCAL_BOOST_CITY_HOURS}::int ${state} else 0 end`
+      : sql`case when ${inPlace(place.id)} then ${LOCAL_BOOST_CITY_HOURS}::int else 0 end`;
+  return sql`(${sortKey} + ${boost} * interval '1 hour')`;
+}
+
+// Which cards a feed may show: only the reader's state for the local tab; otherwise everything but other states'
+// local-only news.
+function placeFilter(place: Place | undefined, localScope: boolean) {
+  if (!place) return eq(events.localOnly, false);
+  const theirs = inPlace(stateIdOf(place));
+  return localScope ? theirs : or(eq(events.localOnly, false), theirs);
+}
+
 const cardColumns = {
   id: events.id,
   headline: events.headline,
   category: events.category,
+  places: events.places,
   firstSeenAt: events.firstSeenAt,
   imageUrl: events.imageUrl,
   neutral: events.neutral,
@@ -94,6 +121,7 @@ type CardRow = {
   id: string;
   headline: string | null;
   category: Category | null;
+  places: string[];
   firstSeenAt: Date;
   imageUrl: string | null;
   neutral: string | null;
@@ -164,6 +192,7 @@ function toCard(row: CardRow, cardSources: { name: string; url: string }[], imag
     ...(lang ? { lang: translated ?? "en" } : {}),
     headline: (translated ? row.translatedHeadline : row.headline) ?? "",
     category: row.category ?? "other",
+    ...(row.places.length ? { places: row.places } : {}),
     firstSeenAt: row.firstSeenAt.toISOString(),
     imageUrl: row.imageUrl,
     imageCredit: row.imageUrl ? imageCredit : null,
@@ -204,7 +233,11 @@ export function decodeCursor(value: string): Cursor | null {
   }
 }
 
-export async function feed(db: Db, { category, cursor, limit, lang }: { category?: Category; cursor?: Cursor; limit: number; lang?: Lang }) {
+type FeedOptions = { category?: Category; cursor?: Cursor; limit: number; lang?: Lang; place?: Place; localScope?: boolean };
+
+export async function feed(db: Db, { category, cursor, limit, lang, place, localScope = false }: FeedOptions) {
+  const sortKey = placedSortKey(place);
+  const shown = and(eq(events.status, "published"), placeFilter(place, localScope), category ? eq(events.category, category) : undefined);
   const rows = await db
     .select({ ...cardColumns, sortKey: sql<string>`${sortKey}::text` })
     .from(events)
@@ -213,8 +246,7 @@ export async function feed(db: Db, { category, cursor, limit, lang }: { category
     .leftJoin(storyTranslations, labelJoin(lang))
     .where(
       and(
-        eq(events.status, "published"),
-        category ? eq(events.category, category) : undefined,
+        shown,
         cursor ? sql`(${sortKey}, ${events.id}) < (${cursor.key}::timestamptz, ${cursor.id}::uuid)` : undefined,
       ),
     )
@@ -226,8 +258,7 @@ export async function feed(db: Db, { category, cursor, limit, lang }: { category
     .from(events)
     .where(
       and(
-        eq(events.status, "published"),
-        category ? eq(events.category, category) : undefined,
+        shown,
         sql`${events.firstSeenAt} > now() - ${FEED_PROGRESS_WINDOW_HOURS}::int * interval '1 hour'`,
       ),
     );

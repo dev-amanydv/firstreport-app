@@ -107,6 +107,68 @@ describe("GET /v1/feed", () => {
   });
 });
 
+describe("GET /v1/feed with a place", () => {
+  const ids = async (query: string) => feedSchema.parse((await get(`/v1/feed${query}`)).json()).items.map((item) => item.id);
+
+  it("moves the reader's city up most, then their state, and leaves the rest in order", async () => {
+    const fresh = await addEvent(db, { firstSeenAt: minutesAgo(60) });
+    const state = await addEvent(db, { firstSeenAt: minutesAgo(170), places: ["nagpur", "maharashtra"] });
+    const cityCard = await addEvent(db, { firstSeenAt: minutesAgo(280), places: ["pune", "maharashtra"] });
+    const old = await addEvent(db, { firstSeenAt: minutesAgo(600), places: ["pune", "maharashtra"] });
+
+    expect(await ids("")).toEqual([fresh.id, state.id, cityCard.id, old.id]);
+    expect(await ids("?place=pune")).toEqual([cityCard.id, state.id, fresh.id, old.id]);
+    expect(await ids("?place=maharashtra")).toEqual([state.id, cityCard.id, fresh.id, old.id]);
+    expect(await ids("?place=kerala")).toEqual([fresh.id, state.id, cityCard.id, old.id]);
+  });
+
+  it("shows local-only cards only to readers of that state, and counts them the same way", async () => {
+    const national = await addEvent(db, { firstSeenAt: minutesAgo(10) });
+    const local = await addEvent(db, { firstSeenAt: minutesAgo(20), places: ["pune", "maharashtra"], localOnly: true });
+    const total = async (query: string) => feedSchema.parse((await get(`/v1/feed${query}`)).json()).windowTotal;
+
+    expect(await ids("")).toEqual([national.id]);
+    expect(await total("")).toBe(1);
+    expect(await ids("?category=national")).toEqual([national.id]);
+    expect(await ids("?place=kerala")).toEqual([national.id]);
+    expect(await ids("?place=mumbai")).toEqual([local.id, national.id]);
+    expect(await total("?place=mumbai")).toBe(2);
+    expect((await get(`/v1/events/${local.id}`)).statusCode).toBe(200);
+  });
+
+  it("keeps only the reader's state with scope=local", async () => {
+    await addEvent(db, { firstSeenAt: minutesAgo(5) });
+    await addEvent(db, { firstSeenAt: minutesAgo(5), places: ["kerala"] });
+    const local = await addEvent(db, { firstSeenAt: minutesAgo(20), places: ["pune", "maharashtra"] });
+
+    const body = feedSchema.parse((await get("/v1/feed?place=pune&scope=local")).json());
+    expect(body.items.map((item) => item.id)).toEqual([local.id]);
+    expect(body.items[0]!.places).toEqual(["pune", "maharashtra"]);
+    expect(body.windowTotal).toBe(1);
+  });
+
+  it("pages through a boosted feed without repeats or gaps", async () => {
+    for (let i = 0; i < 9; i++) {
+      await addEvent(db, { firstSeenAt: minutesAgo(i * 50), places: i % 3 === 0 ? ["pune", "maharashtra"] : i % 3 === 1 ? ["maharashtra"] : [] });
+    }
+    const all = await ids("?place=pune");
+    const seen: string[] = [];
+    let cursor: string | null = null;
+    do {
+      const body = feedSchema.parse((await get(`/v1/feed?place=pune&limit=2${cursor ? `&cursor=${cursor}` : ""}`)).json());
+      seen.push(...body.items.map((item) => item.id));
+      cursor = body.nextCursor;
+    } while (cursor);
+    expect(all).toHaveLength(9);
+    expect(seen).toEqual(all);
+  });
+
+  it("rejects an unknown place, and scope=local with no place", async () => {
+    expect((await get("/v1/feed?place=atlantis")).statusCode).toBe(400);
+    expect((await get("/v1/feed?scope=local")).statusCode).toBe(400);
+  });
+});
+
 describe("GET /v1/events/:id", () => {
   it("returns a published card; left/right only when contested", async () => {
     const story = await addStory(db);
@@ -177,7 +239,7 @@ describe("static endpoints", () => {
   it("serves categories and app config", async () => {
     const categories = (await get("/v1/categories")).json();
     expect(categories.items).toHaveLength(6);
-    expect((await get("/v1/config")).json()).toEqual({ showAiLabel: false, perspectives: true, minAppVersion: "1.0.0", tts: false, ads: false });
+    expect((await get("/v1/config")).json()).toEqual({ showAiLabel: false, perspectives: true, minAppVersion: "1.0.0", tts: false, ads: false, local: true });
   });
 });
 
@@ -199,6 +261,6 @@ describe("with perspectives disabled", () => {
     expect(item).toMatchObject({ id: event.id });
     for (const key of ["contested", "left", "right"]) expect(item).not.toHaveProperty(key);
 
-    expect((await get("/v1/config")).json()).toEqual({ minAppVersion: "1.0.0", tts: false, ads: false });
+    expect((await get("/v1/config")).json()).toEqual({ minAppVersion: "1.0.0", tts: false, ads: false, local: true });
   });
 });

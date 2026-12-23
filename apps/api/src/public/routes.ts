@@ -7,9 +7,12 @@ import {
   categorySchema,
   FEED_PAGE_DEFAULT,
   FEED_PAGE_MAX,
+  feedScopeSchema,
   langSchema,
   MIN_APP_VERSION,
   perspectivesEnabled,
+  placeById,
+  placeIdSchema,
   PUBLIC_CACHE_SECONDS,
   SEARCH_LIMIT_DEFAULT,
   SEARCH_LIMIT_MAX,
@@ -22,7 +25,10 @@ import {
 import { decodeCursor, eventCard, explore, feed, latestQuiz, search, summary, timeline, tour } from "./queries.js";
 
 const langQuery = z.object({ lang: langSchema.optional() });
+// place moves that city's and state's cards up; scope=local keeps only the state's.
 const feedQuery = langQuery.extend({
+  place: placeIdSchema.optional(),
+  scope: feedScopeSchema.optional(),
   category: categorySchema.optional(),
   cursor: z.string().optional(),
   limit: z.coerce.number().int().min(1).max(FEED_PAGE_MAX).default(FEED_PAGE_DEFAULT),
@@ -44,7 +50,9 @@ export async function publicRoutes(app: FastifyInstance, { db, ttsAvailable = fa
     const query = feedQuery.parse(request.query);
     const cursor = query.cursor ? decodeCursor(query.cursor) : undefined;
     if (cursor === null) return reply.code(400).send({ error: "invalid cursor" });
-    return feed(db, { category: query.category, cursor, limit: query.limit, lang: query.lang });
+    if (query.scope && !query.place) return reply.code(400).send({ error: "scope needs a place" });
+    const place = placeById(query.place) ?? undefined;
+    return feed(db, { category: query.category, cursor, limit: query.limit, lang: query.lang, place, localScope: query.scope === "local" });
   });
 
   app.get("/events/:id", async (request, reply) => {
@@ -86,13 +94,14 @@ export async function publicRoutes(app: FastifyInstance, { db, ttsAvailable = fa
 
   // Perspective keys are left out while perspectives are disabled, so the app shows nothing about them.
   // tts: whether the app shows the read-aloud speaker at all. ads: whether it fetches /v1/ads.
+  // local: the feed takes a place, so the app offers local news (an older server would ignore it).
   app.get("/config", async () => {
     const tts = ttsAvailable && ttsSwitchedOn();
     const ads = adsEnabled();
     const translated = translateLanguages();
     const languages = translated.length ? { languages: ["en" as const, ...translated] } : {};
     return perspectivesEnabled()
-      ? { showAiLabel: SHOW_AI_LABEL, perspectives: true, minAppVersion: MIN_APP_VERSION, tts, ads, ...languages }
-      : { minAppVersion: MIN_APP_VERSION, tts, ads, ...languages };
+      ? { showAiLabel: SHOW_AI_LABEL, perspectives: true, minAppVersion: MIN_APP_VERSION, tts, ads, local: true, ...languages }
+      : { minAppVersion: MIN_APP_VERSION, tts, ads, local: true, ...languages };
   });
 }

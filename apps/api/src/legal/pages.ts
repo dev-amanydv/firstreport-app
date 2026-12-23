@@ -70,6 +70,12 @@ token is linked to your account. We use it only to send the notifications you ch
 the app deletes the token from our servers, and a token from an uninstalled app is deleted the next time a
 notification to it fails. The streak reminder is set on your phone by the app itself and tells us nothing.</p>
 
+<p id="location">You can choose a city or state for local news, or let the app find it. The app asks for your approximate
+location only when you tap "Use my location", and uses it once, on your phone, to suggest a place. If no listed city is
+near, your phone's own location service (Google on Android, Apple on iPhone) is asked which state you are in. Your
+coordinates are never sent to our servers. The place you choose is kept on your phone and sent with requests for news, so
+we can send that place's stories; we do not link it to you or your account.</p>
+
 <h2>2. If you sign in with Google</h2>
 <p>Signing in is optional. If you sign in, Google shares with us, and we store:</p>
 <ul>
@@ -89,11 +95,12 @@ receive your Google password. Google's handling of your data is covered by
 <a href="https://policies.google.com/privacy">Google's privacy policy</a>.</p>
 
 <h2>3. What stays on your phone</h2>
-<p>The app keeps a few things only on your device: your appearance setting (light, dark or system), your recent
+<p>The app keeps a few things only on your device: your appearance setting (light, dark or system), the place
+you chose for local news, your recent
 searches, a count of cards you have seen (used to decide when to offer sign-in), your reading streak and your
 answers to the daily quiz, the stories you save and, if you
 sign in, your session key in the phone's secure storage. These are not sent to us, except that saved stories are
-copied to your account if you sign in. Signing out removes the saved stories from the phone (they stay on your
+copied to your account if you sign in, and your chosen place goes with requests for news. Signing out removes the saved stories from the phone (they stay on your
 account). Uninstalling the app removes all of these.</p>
 
 <h2>4. Other services the app connects to</h2>
