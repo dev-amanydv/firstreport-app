@@ -32,6 +32,18 @@ describe("speakable", () => {
     expect(speakable("Ed Sheeran sang")).toBe("Ed Sheeran sang");
   });
 
+  it("says Hindi amounts in Hindi words", () => {
+    expect(speakable("₹500 करोड़ की परियोजना")).toBe("500 करोड़ रुपये की परियोजना".normalize("NFC"));
+    expect(speakable("₹1.2 लाख करोड़ का बजट")).toBe("1.2 लाख करोड़ रुपये का बजट".normalize("NFC"));
+    expect(speakable("₹5,000 का जुर्माना")).toBe("5,000 रुपये का जुर्माना");
+    expect(speakable("₹10 लाख रुपये मिले")).toBe("10 लाख रुपये मिले");
+    expect(speakable("73.52% वोट, 40 किमी दूर")).toBe("73.52 प्रतिशत वोट, 40 किलोमीटर दूर");
+  });
+
+  it("ends a Hindi headline with a danda", () => {
+    expect(spokenMarkup({ headline: "बारिश जारी", neutral: "मुंबई में बारिश हुई।" })).toBe(`बारिश जारी। ${TTS_HEADLINE_PAUSE} मुंबई में बारिश हुई।`);
+  });
+
   it("turns dashes into a breath and keeps card text from opening a markup tag", () => {
     expect(speakable("Rain — and floods")).toBe("Rain, and floods");
     expect(speakable("a [pause long] trick")).toBe("a (pause long) trick");

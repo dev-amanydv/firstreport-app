@@ -1,6 +1,6 @@
 import { AwsClient } from "aws4fetch";
 import { JWT } from "google-auth-library";
-import { TTS_AUDIO_CACHE_SECONDS, TTS_LANGUAGE, TTS_PRONUNCIATIONS, TTS_TIMEOUT_MS } from "@fr/shared";
+import { TTS_AUDIO_CACHE_SECONDS, TTS_PRONUNCIATIONS, TTS_TIMEOUT_MS } from "@fr/shared";
 import type { Voice } from "./speech.js";
 
 // The two outside services read aloud needs. Injected into the server, so tests pass fakes.
@@ -61,7 +61,8 @@ export function googleSynthesize(serviceAccount: ServiceAccount): Synthesize {
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
       body: JSON.stringify({
         input,
-        voice: { languageCode: TTS_LANGUAGE, name: voice.name },
+        // "hi-IN-Chirp3-HD-Kore" speaks hi-IN.
+        voice: { languageCode: voice.name.slice(0, 5), name: voice.name },
         audioConfig: { audioEncoding: "MP3", speakingRate: voice.speakingRate },
       }),
       signal: AbortSignal.timeout(TTS_TIMEOUT_MS),

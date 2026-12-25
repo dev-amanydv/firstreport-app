@@ -298,7 +298,7 @@ The containers read the same root `.env`, but compose points `DATABASE_URL` at t
 | `pnpm label:pairs --events`                       | Label Event pairs (same storyline?) → `data/story-labels.csv`                                  |
 | `pnpm label:report [--events]`                    | Precision/recall per threshold, with suggested `EVENT_*` / `STORY_*` values                   |
 | `pnpm cards:report [--n 30] [--from <report.md>]` | Generate cards for recent Events without saving them → `data/cards-<date>-v<prompt>.md`        |
-| `pnpm tts:sample [--event <id>] [--voices a,b] [--rates 0.95,1] [--headline]` | Read one card in several Chirp voices and speeds → `apps/api/tts-samples/` (to pick `TTS_VOICE` by ear) |
+| `pnpm tts:sample [--event <id>] [--voices a,b] [--rates 0.95,1] [--headline] [--lang hi --text file]` | Read one card in several Chirp voices and speeds → `apps/api/tts-samples/` (to pick `TTS_VOICE` by ear) |
 | `pnpm push:test '<ExponentPushToken[…]>' [breaking\|quiz]` | Send one sample push to one phone (ignores `PUSH_ENABLED`, writes no rows); take the token from `push_devices` after the phone allows notifications |
 | `pnpm events:reset`                               | Dev only: clear Events, Stories and summaries so articles are reassigned                          |
 | `pnpm test`                                       | Vitest for every package, one package at a time (they share the `fr_test` database)             |

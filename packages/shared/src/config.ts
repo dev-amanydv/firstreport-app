@@ -339,6 +339,9 @@ export const TTS_HEADLINE_PAUSE = "[pause]";
 // Voices `pnpm tts:sample` tries when none are named: female then male en-IN Chirp 3 HD voices.
 export const TTS_SAMPLE_VOICES = ["Aoede", "Kore", "Leda", "Charon", "Orus", "Puck"].map((v) => `${TTS_LANGUAGE}-Chirp3-HD-${v}`);
 export const TTS_SAMPLE_RATES = [0.95, 1.0, 1.08];
+// The same voices in Hindi, slower: `pnpm tts:sample --lang hi` (the Hindi voice is not picked yet, 2026-12-25).
+export const TTS_HINDI_LANGUAGE = "hi-IN";
+export const TTS_HINDI_SAMPLE_RATES = [0.8, 0.85, 0.9];
 // HARD STOP: Chirp 3 HD is free up to this many characters a month, every language together. The caps are
 // MODE_LIMITS.ttsChars: production's and testing's (a developer's own database, `pnpm tts:sample`) together stay under
 // it. Past its cap a server answers 503 for new cards, which hide their speaker.

@@ -49,7 +49,25 @@ function spell(acronym: string, plural: string | undefined) {
   return acronym.toUpperCase().split("").join(" ") + (plural ? "s" : "");
 }
 
+// Hindi cards: the same idea in Hindi words ("₹500 करोड़" → "500 करोड़ रुपये"). Acronyms are left to the hi-IN voice.
+const DEVANAGARI = /[\u0900-\u097F]/;
+const HINDI_RUPEES = /(?:₹|रु\.)\s?(\d[\d,]*(?:\.\d+)?)((?:\s(?:लाख करोड़|करोड़|लाख|हज़ार|हजार|अरब|मिलियन|बिलियन)(?![\u0900-\u097F]))?)(?:\s(?:रुपये|रुपए))?/g;
+
+function speakableHindi(text: string): string {
+  return text
+    .normalize("NFC")
+    .replace(/\[/g, "(")
+    .replace(/\]/g, ")")
+    .replace(HINDI_RUPEES, "$1$2 रुपये")
+    .replace(/(\d)\s?%/g, "$1 प्रतिशत")
+    .replace(/(\d)\s?(?:किमी|कि\.मी\.)(?![\u0900-\u097F])/g, "$1 किलोमीटर")
+    .replace(/\s*[—–]\s*|\s+-\s+/g, ", ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
 export function speakable(text: string): string {
+  if (DEVANAGARI.test(text)) return speakableHindi(text);
   return (
     text
       // Square brackets are Chirp's markup tags; card text must never open one.
@@ -72,17 +90,19 @@ export function speakable(text: string): string {
   );
 }
 
+const fullStop = (text: string) => (DEVANAGARI.test(text) ? "।" : ".");
+
 export function spokenMarkup(card: { headline: string | null; neutral: string | null }): string {
-  const headline = speakable(card.headline ?? "").replace(/[.!?:;,]*$/, "");
+  const headline = speakable(card.headline ?? "").replace(/[.!?:;,।]*$/, "");
   const body = speakable(card.neutral ?? "");
-  return headline ? `${headline}. ${TTS_HEADLINE_PAUSE} ${body}`.trim() : body;
+  return headline ? `${headline}${fullStop(headline)} ${TTS_HEADLINE_PAUSE} ${body}`.trim() : body;
 }
 
 // Driving mode's clip: the headline alone.
 export function headlineMarkup(card: { headline: string | null }): string {
-  const headline = speakable(card.headline ?? "").replace(/[.!:;,]*$/, "");
+  const headline = speakable(card.headline ?? "").replace(/[.!:;,।]*$/, "");
   if (!headline) return "";
-  return headline.endsWith("?") ? headline : `${headline}.`;
+  return headline.endsWith("?") ? headline : `${headline}${fullStop(headline)}`;
 }
 
 // What a clip says: the whole card, or its headline alone.
