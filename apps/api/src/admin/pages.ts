@@ -43,7 +43,7 @@ import {
   perspectivesEnabled,
   pushEnabled,
   TIMEZONE,
-  TTS_MONTHLY_CHAR_CAP,
+  TTS_CAP_WINDOW_DAYS,
 } from "@fr/shared";
 import { button, html, layout, time, type Html } from "./html.js";
 import type { AdminDeps } from "./routes.js";
@@ -417,10 +417,10 @@ export async function pageRoutes(app: FastifyInstance, { db }: AdminDeps) {
     const feedLag = await rssLagBySource(db, FRESHNESS_PAGE_DAYS);
     const minutes = (value: number | null) => (value === null ? "-" : value.toFixed(0));
     const [tts] = await db.execute<{ chars: number; voiced: number; failed: number; cost: number }>(sql`
-      select coalesce(sum(chars) filter (where ok), 0)::int as chars, (count(*) filter (where ok))::int as voiced,
+      select coalesce(sum(chars), 0)::int as chars, (count(*) filter (where ok))::int as voiced,
         (count(*) filter (where not ok))::int as failed, coalesce(sum(cost_usd), 0)::float as cost
       from ${ttsCalls}
-      where created_at >= date_trunc('month', now())
+      where created_at >= now() - ${TTS_CAP_WINDOW_DAYS}::int * interval '1 day'
     `);
 
     const [google] = await db.execute<{ chars: number; month: number; failed: number }>(sql`
@@ -489,7 +489,7 @@ export async function pageRoutes(app: FastifyInstance, { db }: AdminDeps) {
             return html`${row.model}: ${row.calls}${cap ? ` / ${cap}` : ""}; `;
           })}
         </p>
-        <p><b>Read aloud this month:</b> ${tts?.chars ?? 0} / ${TTS_MONTHLY_CHAR_CAP} characters ·
+        <p><b>Read aloud, last ${TTS_CAP_WINDOW_DAYS} days:</b> ${tts?.chars ?? 0} / ${limits.ttsChars} characters ·
           ${tts?.voiced ?? 0} voiced · ${tts?.failed ?? 0} failed · $${(tts?.cost ?? 0).toFixed(2)} at list price
           (Chirp 3 HD is free up to 1M characters a month; not counted in the budget above)</p>
         <p><b>Google Translate today:</b> ${google?.chars ?? 0} / ${GOOGLE_TRANSLATE_DAILY_CHARS} characters ·

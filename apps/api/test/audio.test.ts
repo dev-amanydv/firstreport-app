@@ -1,10 +1,12 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { eq, events, sql, ttsCalls, type Database } from "@fr/db";
 import { openTestDb } from "@fr/db/testing";
-import { appConfigSchema, cardPayloadSchema, TTS_HEADLINE_RESERVE_CHARS, TTS_MONTHLY_CHAR_CAP } from "@fr/shared";
+import { appConfigSchema, cardPayloadSchema, MODE_LIMITS, TTS_FREE_MONTHLY_CHARS, TTS_HEADLINE_RESERVE_SHARE } from "@fr/shared";
 import { buildServer } from "../src/server.js";
-import type { TtsClients } from "../src/tts/clients.js";
+import { TtsNotBilled, type TtsClients } from "../src/tts/clients.js";
 import { addEvent } from "./seed.js";
+
+const CAP = MODE_LIMITS.production.ttsChars;
 
 let database: Database;
 let db: Database["db"];
@@ -22,6 +24,7 @@ beforeAll(async () => {
 });
 
 beforeEach(async () => {
+  vi.stubEnv("APP_MODE", "production");
   await db.execute(sql`truncate tts_calls, story_summaries, articles, events, stories, sources cascade`);
   synthesize.mockReset().mockResolvedValue(Buffer.from("mp3"));
   upload.mockReset().mockImplementation(async (key) => `https://audio.test/${key}`);
@@ -81,13 +84,37 @@ describe("GET /v1/events/:id/audio", () => {
   });
 
   it("answers 503, uncached, once the month's characters are used up", async () => {
-    await db.insert(ttsCalls).values({ provider: "x", voice: "x", chars: TTS_MONTHLY_CHAR_CAP, latencyMs: 1, ok: true });
+    await db.insert(ttsCalls).values({ provider: "x", voice: "x", chars: CAP, latencyMs: 1, ok: true });
     const event = await addEvent(db);
     const response = await audio(event.id);
     expect(response.statusCode).toBe(503);
     expect(response.json()).toEqual({ error: "tts_cap" });
     expect(response.headers["cache-control"]).toBe("no-store");
     expect(synthesize).not.toHaveBeenCalled();
+  });
+
+  it("keeps the server and a developer's machine together inside the free characters", () => {
+    expect(MODE_LIMITS.production.ttsChars + MODE_LIMITS.testing.ttsChars).toBeLessThan(TTS_FREE_MONTHLY_CHARS);
+  });
+
+  it("never lets a rush of readers past the cap", async () => {
+    const cards = [];
+    for (let i = 0; i < 8; i++) cards.push(await addEvent(db, { headline: "Bridge falls" }));
+    // Room for exactly three "Bridge falls."
+    await db.insert(ttsCalls).values({ provider: "x", voice: "x", chars: CAP - 3 * "Bridge falls.".length, latencyMs: 1, ok: true });
+    const answers = await Promise.all(cards.map((card) => headlineAudio(card.id)));
+    expect(answers.filter((answer) => answer.statusCode === 200)).toHaveLength(3);
+    expect(synthesize).toHaveBeenCalledTimes(3);
+  });
+
+  it("counts a call that may have been billed, but not one Google refused", async () => {
+    const event = await addEvent(db, { headline: "Bridge falls" });
+    synthesize.mockRejectedValueOnce(new Error("timed out"));
+    await headlineAudio(event.id);
+    synthesize.mockRejectedValueOnce(new TtsNotBilled("google tts 403"));
+    await headlineAudio(event.id);
+    const calls = await db.select().from(ttsCalls);
+    expect(calls.map((call) => [call.error, call.chars]).sort()).toEqual([["google tts 403", 0], ["timed out", 13]]);
   });
 
   it("answers 503 and logs the failure when Google or R2 fails", async () => {
@@ -152,13 +179,14 @@ describe("GET /v1/events/:id/audio?part=headline", () => {
   });
 
   it("still answers from the reserve after whole cards have stopped, up to the cap", async () => {
-    const used = TTS_MONTHLY_CHAR_CAP - TTS_HEADLINE_RESERVE_CHARS;
+    const reserve = CAP * TTS_HEADLINE_RESERVE_SHARE;
+    const used = CAP - reserve;
     await db.insert(ttsCalls).values({ provider: "x", voice: "x", chars: used, latencyMs: 1, ok: true });
     const event = await addEvent(db);
     expect((await audio(event.id)).json()).toEqual({ error: "tts_cap" });
     expect((await headlineAudio(event.id)).statusCode).toBe(200);
 
-    await db.insert(ttsCalls).values({ provider: "x", voice: "x", chars: TTS_HEADLINE_RESERVE_CHARS, latencyMs: 1, ok: true });
+    await db.insert(ttsCalls).values({ provider: "x", voice: "x", chars: reserve, latencyMs: 1, ok: true });
     const other = await addEvent(db);
     expect((await headlineAudio(other.id)).json()).toEqual({ error: "tts_cap" });
   });

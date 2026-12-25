@@ -1,46 +1,58 @@
-import { and, eq, events, gte, sql, ttsCalls, type Db } from "@fr/db";
-import { TTS_HEADLINE_RESERVE_CHARS, TTS_MONTHLY_CHAR_CAP, TTS_PROVIDER, TTS_USD_PER_MILLION_CHARS } from "@fr/shared";
-import type { Synthesize, TtsClients } from "./clients.js";
+import { eq, events, gte, sql, ttsCalls, type Db } from "@fr/db";
+import { modeLimits, TTS_CAP_WINDOW_DAYS, TTS_HEADLINE_RESERVE_SHARE, TTS_PROVIDER, TTS_USD_PER_MILLION_CHARS } from "@fr/shared";
+import { TtsNotBilled, type Synthesize, type TtsClients } from "./clients.js";
 import { withEndGap } from "./gap.js";
 import { audioHash, DEFAULT_VOICE, markupFor, type AudioPart, type Voice } from "./speech.js";
 
 export class TtsCapReached extends Error {
   constructor(cap: number) {
-    super(`monthly text-to-speech cap of ${cap} characters reached`);
+    super(`text-to-speech cap of ${cap} characters reached`);
   }
 }
 
-export async function ttsCharsThisMonth(db: Db): Promise<number> {
+// Characters Google may have billed in the last TTS_CAP_WINDOW_DAYS, calls still under way included.
+export async function ttsCharsUsed(db: Pick<Db, "select">): Promise<number> {
   const [row] = await db
     .select({ used: sql<number>`coalesce(sum(${ttsCalls.chars}), 0)::int` })
     .from(ttsCalls)
-    .where(and(eq(ttsCalls.ok, true), gte(ttsCalls.createdAt, sql`date_trunc('month', now())`)));
+    .where(gte(ttsCalls.createdAt, sql`now() - ${TTS_CAP_WINDOW_DAYS}::int * interval '1 day'`));
   return row?.used ?? 0;
 }
 
-// One Chirp call, checked against the monthly cap and logged in tts_calls either way. Everything but a headline
-// clip stops TTS_HEADLINE_RESERVE_CHARS earlier.
+// Any number that nothing else locks on; it lets one request at a time check the cap and take its characters.
+const CAP_LOCK_ID = 7_420_031;
+
+// Writes the characters down before they are sent, so a crash, a timeout or a rush of readers can only make us stop
+// early. Throws at the cap. Everything but a headline clip stops TTS_HEADLINE_RESERVE_SHARE earlier.
+async function takeChars(db: Db, part: AudioPart, log: { eventId: string | null; provider: string; voice: string; chars: number }) {
+  const limit = modeLimits().ttsChars;
+  const cap = part === "headline" ? limit : limit * (1 - TTS_HEADLINE_RESERVE_SHARE);
+  return db.transaction(async (tx) => {
+    await tx.execute(sql`select pg_advisory_xact_lock(${CAP_LOCK_ID})`);
+    if ((await ttsCharsUsed(tx)) + log.chars > cap) throw new TtsCapReached(cap);
+    const [call] = await tx.insert(ttsCalls).values({ ...log, latencyMs: 0, ok: false }).returning({ id: ttsCalls.id });
+    return call!.id;
+  });
+}
+
+// One Chirp call, held to the cap and logged in tts_calls either way.
 export async function synthesizeLogged(
   db: Db,
   synthesize: Synthesize,
   { markup, voice = DEFAULT_VOICE, eventId = null, part = "card" }: { markup: string; voice?: Voice; eventId?: string | null; part?: AudioPart },
 ): Promise<Buffer> {
-  const cap = part === "headline" ? TTS_MONTHLY_CHAR_CAP : TTS_MONTHLY_CHAR_CAP - TTS_HEADLINE_RESERVE_CHARS;
-  if ((await ttsCharsThisMonth(db)) + markup.length > cap) throw new TtsCapReached(cap);
+  const id = await takeChars(db, part, { eventId, provider: TTS_PROVIDER, voice: `${voice.name}@${voice.speakingRate}`, chars: markup.length });
   const startedAt = Date.now();
-  const log = { eventId, provider: TTS_PROVIDER, voice: `${voice.name}@${voice.speakingRate}`, chars: markup.length };
+  const finish = (values: Partial<typeof ttsCalls.$inferInsert>) =>
+    db.update(ttsCalls).set({ latencyMs: Date.now() - startedAt, ...values }).where(eq(ttsCalls.id, id));
   try {
     const mp3 = await synthesize(markup, voice);
-    await db.insert(ttsCalls).values({
-      ...log,
-      costUsd: (markup.length * TTS_USD_PER_MILLION_CHARS) / 1_000_000,
-      latencyMs: Date.now() - startedAt,
-      ok: true,
-    });
+    await finish({ ok: true, costUsd: (markup.length * TTS_USD_PER_MILLION_CHARS) / 1_000_000 });
     return mp3;
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
-    await db.insert(ttsCalls).values({ ...log, latencyMs: Date.now() - startedAt, ok: false, error: message.slice(0, 1000) });
+    // Only a call that Google plainly refused gives its characters back; a timeout may still be billed.
+    await finish({ error: message.slice(0, 1000), ...(error instanceof TtsNotBilled ? { chars: 0 } : {}) });
     throw error;
   }
 }

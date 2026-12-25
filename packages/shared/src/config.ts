@@ -221,6 +221,8 @@ export type ModeLimits = {
   materialStopShare: number;
   // Cards translated per language per IST day; null = no cap (TRANSLATION_DAILY_USD still applies).
   translationsPerDay: number | null;
+  // Read-aloud characters in any TTS_CAP_WINDOW_DAYS; the two modes together stay under TTS_FREE_MONTHLY_CHARS.
+  ttsChars: number;
 };
 export const MODE_LIMITS: Record<AppMode, ModeLimits> = {
   // Starting values for about ₹20–30 a day; compare the admin cost page with the Google bill and tune.
@@ -235,6 +237,7 @@ export const MODE_LIMITS: Record<AppMode, ModeLimits> = {
     materialChecks: false,
     materialStopShare: 0.8,
     translationsPerDay: 20,
+    ttsChars: 50_000,
   },
   production: {
     dailySpendStopUsd: null,
@@ -247,6 +250,7 @@ export const MODE_LIMITS: Record<AppMode, ModeLimits> = {
     materialChecks: true,
     materialStopShare: 0.8,
     translationsPerDay: null,
+    ttsChars: 900_000,
   },
 };
 export function modeLimits(): ModeLimits {
@@ -335,11 +339,16 @@ export const TTS_HEADLINE_PAUSE = "[pause]";
 // Voices `pnpm tts:sample` tries when none are named: female then male en-IN Chirp 3 HD voices.
 export const TTS_SAMPLE_VOICES = ["Aoede", "Kore", "Leda", "Charon", "Orus", "Puck"].map((v) => `${TTS_LANGUAGE}-Chirp3-HD-${v}`);
 export const TTS_SAMPLE_RATES = [0.95, 1.0, 1.08];
-// Characters a month; just under Chirp 3 HD's 1M free. Past it new cards answer 503 and hide their speaker.
-export const TTS_MONTHLY_CHAR_CAP = 950_000;
+// HARD STOP: Chirp 3 HD is free up to this many characters a month, every language together. The caps are
+// MODE_LIMITS.ttsChars: production's and testing's (a developer's own database, `pnpm tts:sample`) together stay under
+// it. Past its cap a server answers 503 for new cards, which hide their speaker.
+export const TTS_FREE_MONTHLY_CHARS = 1_000_000;
+// Counted over a rolling window as long as the longest month, so no calendar month, in Google's time zone or ours,
+// can hold more than the cap.
+export const TTS_CAP_WINDOW_DAYS = 31;
 // The last part of the cap is kept for driving mode's headlines: whole cards (the speaker, "Full stories") stop
-// this far below it, so a busy month never silences the short clips.
-export const TTS_HEADLINE_RESERVE_CHARS = 250_000;
+// this share below it, so a busy month never silences the short clips.
+export const TTS_HEADLINE_RESERVE_SHARE = 0.25;
 // Silence added to the end of every clip: the gap between two stories in driving mode (2026-12-22).
 export const TTS_END_GAP_MS = 1_000;
 // How many stories one driving-mode session holds, newest first, from the past FEED_PROGRESS_WINDOW_HOURS.

@@ -9,6 +9,9 @@ export type Synthesize = (markup: string, voice: Voice) => Promise<Buffer>;
 export type Upload = (key: string, mp3: Buffer) => Promise<string>;
 export type TtsClients = { synthesize: Synthesize; upload: Upload };
 
+// Google said no before making any sound: nothing sent, or a 4xx answer.
+export class TtsNotBilled extends Error {}
+
 export type ServiceAccount = { client_email: string; private_key: string; project_id?: string };
 
 // GOOGLE_TTS_CREDENTIALS: the service account's JSON key file, base64-encoded on one line so it fits in .env
@@ -36,8 +39,13 @@ export function googleSynthesize(serviceAccount: ServiceAccount): Synthesize {
     scopes: ["https://www.googleapis.com/auth/cloud-platform"],
   });
   return async (markup, voice) => {
-    const { token } = await auth.getAccessToken();
-    if (!token) throw new Error("google tts: no access token for the service account");
+    const token = await auth.getAccessToken().then(
+      (answer) => answer.token,
+      (error: unknown) => {
+        throw new TtsNotBilled(`google tts sign-in: ${error instanceof Error ? error.message : String(error)}`);
+      },
+    );
+    if (!token) throw new TtsNotBilled("google tts: no access token for the service account");
     const input: Record<string, unknown> = { markup };
     if (TTS_PRONUNCIATIONS.length) {
       input.customPronunciations = {
@@ -58,7 +66,10 @@ export function googleSynthesize(serviceAccount: ServiceAccount): Synthesize {
       }),
       signal: AbortSignal.timeout(TTS_TIMEOUT_MS),
     });
-    if (!response.ok) throw new Error(`google tts ${response.status}: ${(await response.text()).slice(0, 300)}`);
+    if (!response.ok) {
+      const message = `google tts ${response.status}: ${(await response.text()).slice(0, 300)}`;
+      throw response.status < 500 ? new TtsNotBilled(message) : new Error(message);
+    }
     const { audioContent } = (await response.json()) as { audioContent?: string };
     if (!audioContent) throw new Error("google tts: no audioContent");
     return Buffer.from(audioContent, "base64");
