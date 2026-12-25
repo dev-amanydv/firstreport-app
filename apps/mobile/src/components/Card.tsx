@@ -186,7 +186,7 @@ export const Card = memo(function Card({ card: served, palette, width, height, a
         <SaveButton palette={palette} card={card} />
       </View>
 
-      <View ref={bodyRef} style={styles.body} collapsable={false}>
+      <View ref={bodyRef} style={[styles.body, !fit.done && styles.measuring]} collapsable={false}>
         <Perspective
           palette={palette}
           width={width - CONTENT_PADDING * 2}
@@ -277,6 +277,8 @@ const styles = StyleSheet.create({
   outlet: { ...sans.medium },
   // The action row covers the bottom of the card, so the text stops above it.
   body: { flexGrow: 1, flexShrink: 1, overflow: "hidden", paddingHorizontal: CONTENT_PADDING, paddingBottom: metrics.actionBarHeight + TEXT_GAP },
+  // Free to be as tall as its text until the fit is known: a squeezed Text reports the squeezed height.
+  measuring: { flexShrink: 0 },
   readMore: { alignSelf: "flex-start", marginTop: READ_MORE.marginTop },
   readMoreText: { ...sans.medium, fontSize: 14, lineHeight: READ_MORE.lineHeight, textDecorationLine: "underline", includeFontPadding: false },
   fullText: { ...sans.regular, letterSpacing: -0.1, includeFontPadding: false },
