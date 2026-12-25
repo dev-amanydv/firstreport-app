@@ -74,7 +74,8 @@ export function ActionBar({ palette, visible, eventCount, onHistory, onSummary, 
             style={({ pressed }) => [styles.timeline, { backgroundColor: palette.ink }, pressed && { opacity: 0.8 }]}
           >
             <ClockIcon color={palette.card} size={TIMELINE_ICON_SIZE} />
-            <Text style={[styles.timelineText, { color: palette.card }]} numberOfLines={1}>
+            {/* Capped: the pill is one row and would outgrow the card at the largest phone fonts. */}
+            <Text style={[styles.timelineText, { color: palette.card }]} numberOfLines={1} maxFontSizeMultiplier={1.2}>
               {t("Timeline ·")}{" "}{eventCount > 99 ? "99+" : eventCount}
             </Text>
           </Pressable>
