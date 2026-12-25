@@ -83,7 +83,9 @@ export function CategoryStrip({ palette, value, onChange, onHome, local, onListe
                 style={styles.tab}
               >
                 {tab.id === "local" && !local?.name ? <PinIcon color={palette.navInactive} size={15} /> : null}
-                <Text style={[styles.label, selected ? { color: palette.ink, ...sans.semibold } : { color: palette.navInactive }]}>
+                {/* One line, broken simply: some Android phones measure a label narrower than they draw it, and its last
+                    word then wraps out of sight. */}
+                <Text numberOfLines={1} textBreakStrategy="simple" style={[styles.label, selected ? { color: palette.ink, ...sans.semibold } : { color: palette.navInactive }]}>
                   {tab.label}
                 </Text>
                 {selected ? <View style={[styles.underline, { backgroundColor: palette.ink }]} /> : null}
@@ -128,7 +130,7 @@ const styles = StyleSheet.create({
   listen: { width: 52, height: metrics.stripHeight, alignItems: "center", justifyContent: "center" },
   content: { paddingLeft: 14, paddingRight: 20, gap: 22 },
   tab: { height: metrics.stripHeight, flexDirection: "row", alignItems: "center", gap: 4 },
-  label: { ...sans.regular, fontSize: 15, letterSpacing: -0.1, includeFontPadding: false },
+  label: { ...sans.regular, flexShrink: 0, fontSize: 15, letterSpacing: -0.1, includeFontPadding: false },
   // The active tab is underlined, as wide as its label.
   underline: { position: "absolute", left: 0, right: 0, bottom: 0, height: 2, borderTopLeftRadius: 2, borderTopRightRadius: 2 },
 });
