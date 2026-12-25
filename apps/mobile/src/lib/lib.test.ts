@@ -66,6 +66,10 @@ describe("fitCard", () => {
     expect(fit!.photo).toBeGreaterThanOrEqual(IMAGE_FLOOR);
   });
 
+  it("keeps a thin photo at the smallest type rather than leave a gap", () => {
+    expect(fitCard({ ...base, cardHeight: 510, fixedHeight: 247, bodyHeight: 198, step: 2, bodyLineHeight: 22 })).toEqual({ step: 2, photo: 65, bodyLines: null });
+  });
+
   it("then drops the photo, and only then cuts the text", () => {
     expect(fitCard({ ...base, cardHeight: 460, fixedHeight: 247, bodyHeight: 198, step: 2, bodyLineHeight: 22 })).toEqual({ step: 2, photo: 0, bodyLines: null });
     expect(fitCard({ ...base, cardHeight: 460, fixedHeight: 247, bodyHeight: 242, step: 2, bodyLineHeight: 22 })).toEqual({ step: 2, photo: 0, bodyLines: 8 });

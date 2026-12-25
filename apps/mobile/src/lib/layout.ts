@@ -16,8 +16,10 @@ export const TEXT_STEPS = [
   { body: { fontSize: 16, lineHeight: 23.5 }, headline: { fontSize: 25, lineHeight: 29 } },
   { body: { fontSize: 15, lineHeight: 22 }, headline: { fontSize: 23, lineHeight: 27 } },
 ] as const;
-// Long text may squeeze the photo down to this; a thinner strip is not worth showing.
+// Long text may squeeze the photo down to this before the type gets smaller, and down to IMAGE_STRIP once the type
+// is at its smallest; anything thinner is not worth showing.
 export const IMAGE_FLOOR = 100;
+export const IMAGE_STRIP = 64;
 
 type FitInput = {
   cardHeight: number;
@@ -33,11 +35,12 @@ type FitInput = {
 export type Fit = { step: number; photo: number; bodyLines: number | null };
 
 // What gives way when a card's text is too tall: the photo down to IMAGE_FLOOR, then the type step by step, then
-// the whole photo, and only then the end of the text. null means "measure again at the next step".
+// the rest of the photo, and only then the end of the text. null means "measure again at the next step".
 export function fitCard({ cardHeight, fixedHeight, bodyHeight, step, bodyLineHeight, readMoreHeight }: FitInput): Fit | null {
   const room = Math.floor(cardHeight - fixedHeight - bodyHeight);
-  if (room >= IMAGE_FLOOR) return { step, photo: Math.min(imageHeight(cardHeight), room), bodyLines: null };
-  if (step < TEXT_STEPS.length - 1) return null;
+  const last = step === TEXT_STEPS.length - 1;
+  if (room >= (last ? IMAGE_STRIP : IMAGE_FLOOR)) return { step, photo: Math.min(imageHeight(cardHeight), room), bodyLines: null };
+  if (!last) return null;
   if (room >= 0) return { step, photo: 0, bodyLines: null };
   const lines = Math.floor((cardHeight - fixedHeight - readMoreHeight) / bodyLineHeight);
   return { step, photo: 0, bodyLines: Math.max(1, lines) };
