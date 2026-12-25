@@ -1,7 +1,6 @@
 import { useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { CATEGORY_SHORT_LABELS, type Category } from "@fr/shared";
-import { IMAGE_MIN } from "../lib/layout";
 import { fonts, type Palette, sans } from "../theme/tokens";
 import { MarkIcon } from "./icons";
 import { NewsImage } from "./NewsImage";
@@ -13,6 +12,7 @@ type Props = {
   uri: string | null;
   credit: string | null;
   category: Category;
+  // 0 when the text needs the whole card.
   height: number;
   recyclingKey: string;
   active: boolean;
@@ -23,6 +23,7 @@ export function CardImage({ palette, uri, credit, category, height, recyclingKey
   const [failed, setFailed] = useState(false);
   const showImage = uri !== null && !failed;
 
+  if (height === 0) return null;
   return (
     <View style={[styles.frame, { height, backgroundColor: palette.imageFallback }]}>
       {showImage ? (
@@ -61,8 +62,7 @@ export function CardImage({ palette, uri, credit, category, height, recyclingKey
 }
 
 const styles = StyleSheet.create({
-  // It gives way to long text: the card shrinks the photo, never below IMAGE_MIN, so the text always fits.
-  frame: { flexShrink: 1, minHeight: IMAGE_MIN, overflow: "hidden", justifyContent: "flex-end" },
+  frame: { overflow: "hidden", justifyContent: "flex-end" },
   shade: {
     position: "absolute",
     left: 0,

@@ -1,6 +1,6 @@
 import type { Words } from "../lib/i18n";
-import { useEffect, useRef, useState, type ReactNode } from "react";
-import { Pressable, StyleSheet, View } from "react-native";
+import { useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
+import { Pressable, StyleSheet, View, type HostInstance } from "react-native";
 import { GestureDetector, useCompetingGestures, usePanGesture, useTapGesture } from "react-native-gesture-handler";
 import Animated, {
   Easing,
@@ -35,11 +35,16 @@ type Props = {
   texts: Record<Pane, string>;
   showAiLabel: boolean;
   hint: boolean;
+  // The type size the card settled on, and how many lines to show when even the smallest does not fit.
+  type: { fontSize: number; lineHeight: number };
+  lines: number | null;
+  // Around the texts at their natural height (the longest pane), for the card to measure.
+  contentRef: RefObject<HostInstance | null>;
   onPaneChange: (pane: Pane) => void;
   onTap: () => void;
 };
 
-export function Perspective({ palette, width, contested, texts, showAiLabel, hint, onPaneChange, onTap }: Props) {
+export function Perspective({ palette, width, contested, texts, showAiLabel, hint, type, lines, contentRef, onPaneChange, onTap }: Props) {
   // position: 0 = Left, 1 = Neutral, 2 = Right, fractional while dragging.
   const position = useSharedValue(NEUTRAL);
   const start = useSharedValue(NEUTRAL);
@@ -99,23 +104,25 @@ export function Perspective({ palette, width, contested, texts, showAiLabel, hin
       ) : null}
       <GestureDetector gesture={gesture}>
         <View style={styles.viewport} collapsable={false}>
-          <Animated.View style={[styles.panes, { width: width * 3 }, panesStyle]}>
-            {PANES.map((pane) => (
-              <View key={pane} style={{ width }} accessibilityElementsHidden={pane !== PANES[index]} importantForAccessibility={pane === PANES[index] ? "auto" : "no-hide-descendants"}>
-                {showAiLabel && pane !== "neutral" ? <Text style={[styles.aiLabel, { color: palette.muted }]}>{t("AI-generated viewpoint")}</Text> : null}
-                <Body color={palette.body}>{texts[pane]}</Body>
-              </View>
-            ))}
-          </Animated.View>
+          <View ref={contentRef} collapsable={false}>
+            <Animated.View style={[styles.panes, { width: width * 3 }, panesStyle]}>
+              {PANES.map((pane) => (
+                <View key={pane} style={{ width }} accessibilityElementsHidden={pane !== PANES[index]} importantForAccessibility={pane === PANES[index] ? "auto" : "no-hide-descendants"}>
+                  {showAiLabel && pane !== "neutral" ? <Text style={[styles.aiLabel, { color: palette.muted }]}>{t("AI-generated viewpoint")}</Text> : null}
+                  <Body color={palette.body} type={type} lines={lines}>{texts[pane]}</Body>
+                </View>
+              ))}
+            </Animated.View>
+          </View>
         </View>
       </GestureDetector>
     </>
   );
 }
 
-function Body({ color, children }: { color: string; children: ReactNode }) {
+function Body({ color, type, lines, children }: Pick<Props, "type" | "lines"> & { color: string; children: ReactNode }) {
   return (
-    <Text style={[styles.body, { color }]} textBreakStrategy="highQuality" lineBreakStrategyIOS="standard">
+    <Text style={[styles.body, type, { color }]} numberOfLines={lines ?? undefined} textBreakStrategy="highQuality" lineBreakStrategyIOS="standard">
       {children}
     </Text>
   );
@@ -190,6 +197,6 @@ const styles = StyleSheet.create({
   // Grows from its text's height (not from 0), so the card can make room for the longest pane.
   viewport: { flexGrow: 1, overflow: "hidden", marginTop: 10 },
   panes: { flexDirection: "row", alignItems: "flex-start" },
-  body: { ...sans.regular, fontSize: 17, lineHeight: 25, letterSpacing: -0.1, includeFontPadding: false },
+  body: { ...sans.regular, letterSpacing: -0.1, includeFontPadding: false },
   aiLabel: { ...sans.medium, fontSize: 11, lineHeight: 16, marginBottom: 4 },
 });

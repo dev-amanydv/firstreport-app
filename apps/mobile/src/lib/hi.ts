@@ -76,6 +76,7 @@ export const hi = {
   "Removed from saved": "सेव से हटाई गई",
   View: "देखें",
   Undo: "वापस लाएं",
+  "Read more": "और पढ़ें",
   "Read more at firstreport.in": "और पढ़ें: firstreport.in",
   "Read on FirstReport:": "FirstReport पर पढ़ें:",
   "Left-leaning": "वामपंथी झुकाव",
