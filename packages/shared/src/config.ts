@@ -465,11 +465,26 @@ export function translateLanguages(): TargetLang[] {
 }
 export const TRANSLATION_MODEL = TEXT_MODEL;
 // Hard daily stop (IST day, estimated prices) for all translation calls together: about $3 a month.
+// It is let out evenly over the day (dayFraction): at midnight the whole of it used to go on yesterday's news.
 export const TRANSLATION_DAILY_USD = 0.1;
+// Kept back from Gemini's own translations to pay for its meaning check of Google's, while Google is on.
+export const TRANSLATION_CHECK_RESERVE_USD = 0.01;
+// Google Translate takes over cards once Gemini's share is used. HARD STOP: the free allowance is 500,000 characters a
+// month, and a month in any time zone touches at most 32 of our days, so 32 × this must stay under it.
+export const GOOGLE_TRANSLATE_FREE_MONTHLY_CHARS = 500_000;
+export const GOOGLE_TRANSLATE_DAILY_CHARS = 15_500;
+// How much of the TIMEZONE day has passed, 0 to 1.
+export function dayFraction(now: Date) {
+  const day = 86_400_000;
+  return ((now.getTime() + TIMEZONE_UTC_OFFSET_MINUTES * 60_000) % day) / day;
+}
 export const TRANSLATIONS_PER_TICK = 40;
-export const TRANSLATION_WINDOW_HOURS = 24;
+// Only fresh news: there is not enough for every card, and older ones have mostly been read.
+export const TRANSLATION_WINDOW_HOURS = 6;
 // Hindi needs more words than English for the same facts, so the limits are looser than the English card's.
-export const TRANSLATION_HEADLINE_MAX_WORDS = 15;
+// The prompt asks for the target; up to the maximum is accepted.
+export const TRANSLATION_HEADLINE_TARGET_WORDS = 15;
+export const TRANSLATION_HEADLINE_MAX_WORDS = 17;
 export const TRANSLATION_TARGET_WORDS = 60;
 export const TRANSLATION_MAX_WORDS = 70;
 export const TRANSLATION_SUMMARY_MAX_WORDS = 175;

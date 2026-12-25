@@ -1,4 +1,4 @@
-import { TRANSLATION_HEADLINE_MAX_WORDS, TRANSLATION_TARGET_WORDS, type TargetLang } from "@fr/shared";
+import { TRANSLATION_HEADLINE_TARGET_WORDS, TRANSLATION_TARGET_WORDS, type TargetLang } from "@fr/shared";
 
 // Bump on every prompt change; failed translations are tried again under a new version.
 export const TRANSLATE_PROMPT_VERSION = 2;
@@ -69,7 +69,7 @@ Rules:
 4. ${style}
 
 "text": about ${target} words, never more than ${source.maxWords}.
-${source.headline === null ? "" : `"headline": at most ${TRANSLATION_HEADLINE_MAX_WORDS} words, punchy, like a newspaper headline.\n`}${
+${source.headline === null ? "" : `"headline": at most ${TRANSLATION_HEADLINE_TARGET_WORDS} words, punchy, like a newspaper headline.\n`}${
     source.storyLabel === null ? "" : `"story_label": the storyline's name in ${name}, 2 to 5 words with spaces, no "#". In English it is ${source.storyLabel}.\n`
   }${known.length ? `\nWrite these names exactly like this:\n${known.map(([english, translated]) => `- ${english} = ${translated}`).join("\n")}\n` : ""}${
     wanted.length

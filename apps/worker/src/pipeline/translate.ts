@@ -15,8 +15,10 @@ import {
   type Db,
 } from "@fr/db";
 import {
+  dayFraction,
   modeLimits,
   translateLanguages,
+  TRANSLATION_CHECK_RESERVE_USD,
   TRANSLATION_DAILY_USD,
   TRANSLATION_MAX_WORDS,
   TRANSLATION_MODEL,
@@ -26,6 +28,7 @@ import {
   type TargetLang,
 } from "@fr/shared";
 import type { Gemini } from "../gemini/client.js";
+import { googleTranslate, translateWithinCap } from "../googleTranslate.js";
 import {
   parseTranslateCheck,
   parseTranslation,
@@ -50,6 +53,10 @@ async function check(gemini: Gemini, lang: TargetLang, source: TranslationSource
   } catch (error) {
     return { translation: null, errors: [error instanceof Error ? error.message : String(error)] };
   }
+  return verify(gemini, lang, source, translation);
+}
+
+async function verify(gemini: Gemini, lang: TargetLang, source: TranslationSource, translation: Translation) {
   const errors = validateTranslation(lang, source, translation);
   if (errors.length) return { translation, errors };
   const answer = await gemini.askJson("translate_check", translateCheckPrompt(lang, source, translation), translateCheckSchema, TRANSLATION_MODEL);
@@ -89,6 +96,8 @@ async function saveNames(db: Db, lang: TargetLang, newNames: Record<string, stri
   const rows = Object.entries(newNames).map(([english, name]) => ({ lang, nameKey: english.toLowerCase(), name }));
   if (rows.length) await db.insert(nameTranslations).values(rows).onConflictDoNothing();
 }
+
+type Google = NonNullable<ReturnType<typeof googleTranslate>>;
 
 type PendingCard = {
   id: string;
@@ -172,6 +181,22 @@ async function translateCard(db: Db, gemini: Gemini, lang: TargetLang, card: Pen
     knownNames: await loadKnownNames(db, lang, names),
     maxWords: TRANSLATION_MAX_WORDS,
   });
+  return saveCard(db, lang, card, translation, errors);
+}
+
+// Google's translation of a card, held to the same checks. It knows none of our name spellings and gives none back, so
+// only names already on the list are looked for; Gemini's check covers the rest. null = no free characters left now.
+async function translateCardWithGoogle(db: Db, gemini: Gemini, google: Google, lang: TargetLang, card: PendingCard, now: Date) {
+  const texts = await translateWithinCap(db, google, lang, card.id, [card.headline, card.neutral], now);
+  if (!texts) return null;
+  const knownNames = await loadKnownNames(db, lang, namesIn(card.entities, `${card.headline}\n${card.neutral}`));
+  const source = { headline: card.headline, text: card.neutral, storyLabel: null, names: Object.keys(knownNames), knownNames, maxWords: TRANSLATION_MAX_WORDS };
+  const translation = { headline: texts[0]!, text: texts[1]!, storyLabel: null, newNames: {} };
+  const { errors } = await verify(gemini, lang, source, translation);
+  return saveCard(db, lang, card, translation, errors);
+}
+
+async function saveCard(db: Db, lang: TargetLang, card: PendingCard, translation: Translation | null, errors: string[]) {
   const ok = !!translation && !errors.length;
   // A failed attempt keeps its text for the admin; it is never served.
   const row = {
@@ -226,18 +251,27 @@ async function translateSummary(db: Db, gemini: Gemini, lang: TargetLang, summar
   return errors;
 }
 
-// Step 14, last in the tick so cards rewritten by step 12 are covered too. Stops at TRANSLATION_DAILY_USD or on a
-// Gemini error; whatever is left waits for the next tick and is read in English meanwhile.
-export async function translateNews(db: Db, gemini: Gemini, languages = translateLanguages()) {
-  const counts = { cards: 0, summaries: 0, failed: 0, stopped: null as "spend" | "error" | null };
+// Step 14, last in the tick so cards rewritten by step 12 are covered too. The day's money is let out evenly, so each
+// tick takes the few most-covered fresh cards; a translated card's story so far goes right after it. Once Gemini's
+// share is used, Google Translate takes further cards on its free characters. Whatever is left waits for the next
+// tick and is read in English meanwhile.
+export async function translateNews(db: Db, gemini: Gemini, languages = translateLanguages(), google = googleTranslate(), now = new Date()) {
+  const counts = { cards: 0, google: 0, summaries: 0, failed: 0, stopped: null as "spend" | "error" | null };
+  const total = TRANSLATION_DAILY_USD * dayFraction(now);
+  const geminiShare = (TRANSLATION_DAILY_USD - (google ? TRANSLATION_CHECK_RESERVE_USD : 0)) * dayFraction(now);
 
-  async function run(what: string, id: string, work: () => Promise<string[]>) {
-    if ((await translationSpendToday(db)) >= TRANSLATION_DAILY_USD) {
+  // True when the work was done and passed its checks.
+  async function run(what: string, id: string, limit: number, work: () => Promise<string[] | null>) {
+    if ((await translationSpendToday(db)) >= limit) {
       counts.stopped = "spend";
       return false;
     }
     try {
       const errors = await work();
+      if (!errors) {
+        counts.stopped = "spend";
+        return false;
+      }
       if (!errors.length) return true;
       counts.failed++;
       console.warn(`${what} translation failed for ${id}: ${errors.join("; ")}`);
@@ -248,15 +282,33 @@ export async function translateNews(db: Db, gemini: Gemini, languages = translat
     return false;
   }
 
-  for (const lang of languages) {
-    for (const card of await pendingCards(db, lang, await cardsLeftToday(db, lang))) {
-      if (await run("card", card.id, () => translateCard(db, gemini, lang, card))) counts.cards++;
-      if (counts.stopped) return counts;
-    }
+  async function summaries(lang: TargetLang) {
     for (const summary of await pendingSummaries(db, lang)) {
-      if (await run("summary", summary.id, () => translateSummary(db, gemini, lang, summary))) counts.summaries++;
-      if (counts.stopped) return counts;
+      if (await run("summary", summary.id, geminiShare, () => translateSummary(db, gemini, lang, summary))) counts.summaries++;
+      if (counts.stopped) return;
     }
+  }
+
+  for (const lang of languages) {
+    await summaries(lang);
+    if (!counts.stopped) {
+      for (const card of await pendingCards(db, lang, await cardsLeftToday(db, lang))) {
+        if (await run("card", card.id, geminiShare, () => translateCard(db, gemini, lang, card))) {
+          counts.cards++;
+          await summaries(lang);
+        }
+        if (counts.stopped) break;
+      }
+    }
+    // Only a used-up share hands over to Google: after an error Gemini could not check its work either.
+    if (google && counts.stopped === "spend") {
+      counts.stopped = null;
+      for (const card of await pendingCards(db, lang, await cardsLeftToday(db, lang))) {
+        if (await run("google card", card.id, total, () => translateCardWithGoogle(db, gemini, google, lang, card, now))) counts.google++;
+        if (counts.stopped) break;
+      }
+    }
+    if (counts.stopped) return counts;
   }
   return counts;
 }

@@ -1,8 +1,17 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { eq, events, eventTranslations, llmCalls, nameTranslations, sql, stories, storySummaries, storyTranslations, summaryTranslations, type Database } from "@fr/db";
+import { eq, events, eventTranslations, googleTranslateCalls, llmCalls, nameTranslations, sql, stories, storySummaries, storyTranslations, summaryTranslations, type Database } from "@fr/db";
 import { openTestDb } from "@fr/db/testing";
-import { MODE_LIMITS, translateLanguages, TRANSLATION_DAILY_USD } from "@fr/shared";
+import {
+  dayFraction,
+  GOOGLE_TRANSLATE_DAILY_CHARS,
+  GOOGLE_TRANSLATE_FREE_MONTHLY_CHARS,
+  MODE_LIMITS,
+  translateLanguages,
+  TRANSLATION_CHECK_RESERVE_USD,
+  TRANSLATION_DAILY_USD,
+} from "@fr/shared";
 import type { Gemini } from "../src/gemini/client.js";
+import { googleTranslate } from "../src/googleTranslate.js";
 import { translateNews } from "../src/pipeline/translate.js";
 import { normalize } from "../src/vector.js";
 
@@ -34,7 +43,13 @@ async function addCard(values: Partial<typeof events.$inferInsert> = {}) {
 }
 
 const rows = () => db.select().from(eventTranslations);
-const run = () => translateNews(db, gemini, ["hi"]);
+// The end of the India day, when all of the day's money has been let out.
+const LATE = new Date("2026-12-25T18:29:59Z");
+const NOON = new Date("2026-12-25T06:30:00Z");
+const run = (now = LATE) => translateNews(db, gemini, ["hi"], null, now);
+const google = vi.fn(async (_lang: string, _texts: string[]) => [HINDI.headline, HINDI.text]);
+const runWithGoogle = (now = LATE) => translateNews(db, gemini, ["hi"], google, now);
+const spend = (costUsd: number) => db.insert(llmCalls).values({ purpose: "translate", model: "m", costUsd, latencyMs: 1, ok: true });
 // Answers by purpose, so a test need not spell out the order of calls.
 function answer(translate: unknown, check: unknown = FINE) {
   gemini.askJson.mockImplementation(async (purpose: string) => (purpose === "translate" ? translate : check));
@@ -47,8 +62,9 @@ beforeAll(async () => {
 
 beforeEach(async () => {
   vi.stubEnv("APP_MODE", "production");
-  await db.execute(sql`truncate name_translations, story_summaries, events, stories, llm_calls cascade`);
+  await db.execute(sql`truncate name_translations, story_summaries, events, stories, llm_calls, google_translate_calls cascade`);
   gemini.askJson.mockReset();
+  google.mockClear();
 });
 
 afterEach(() => {
@@ -71,7 +87,7 @@ describe("translateNews", () => {
     await addCard();
     answer(HINDI);
 
-    expect(await run()).toEqual({ cards: 1, summaries: 0, failed: 0, stopped: null });
+    expect(await run()).toEqual({ cards: 1, google: 0, summaries: 0, failed: 0, stopped: null });
     expect(await rows()).toMatchObject([{ lang: "hi", status: "ok", headline: HINDI.headline, neutral: HINDI.text }]);
     expect(await db.select().from(nameTranslations)).toMatchObject([{ nameKey: "pune", name: "पुणे", edited: false }]);
 
@@ -158,5 +174,82 @@ describe("translateNews", () => {
     expect(await run()).toMatchObject({ cards: 1, summaries: 1 });
     expect(await db.select().from(storyTranslations)).toMatchObject([{ sourceLabel: "PuneBridgeCollapse", label: "पुणे पुल हादसा" }]);
     expect(await db.select().from(summaryTranslations)).toMatchObject([{ status: "ok", summary: HINDI.text }]);
+  });
+});
+
+describe("the day's money", () => {
+  it("is let out evenly over the India day", async () => {
+    expect(dayFraction(new Date("2026-12-24T18:30:00Z"))).toBe(0);
+    expect(dayFraction(NOON)).toBe(0.5);
+    await addCard();
+    answer(HINDI);
+    await spend(TRANSLATION_DAILY_USD * 0.5);
+    expect(await run(NOON)).toMatchObject({ cards: 0, stopped: "spend" });
+    expect(await run(LATE)).toMatchObject({ cards: 1 });
+  });
+});
+
+describe("Google Translate", () => {
+  const geminiShare = TRANSLATION_DAILY_USD - TRANSLATION_CHECK_RESERVE_USD;
+  const CHARS = "Bridge collapses in Pune".length + "A bridge collapse in Pune kills 4 people.".length;
+  const calls = () => db.select().from(googleTranslateCalls);
+
+  it("can never reach the paid characters in any month", () => {
+    expect(GOOGLE_TRANSLATE_DAILY_CHARS * 32).toBeLessThan(GOOGLE_TRANSLATE_FREE_MONTHLY_CHARS);
+  });
+
+  it("is off without a key", () => {
+    expect(googleTranslate("")).toBeNull();
+    expect(googleTranslate("REPLACE_ME")).toBeNull();
+  });
+
+  it("is not used while Gemini has money left", async () => {
+    await addCard();
+    answer(HINDI);
+    expect(await runWithGoogle()).toMatchObject({ cards: 1, google: 0 });
+    expect(google).not.toHaveBeenCalled();
+  });
+
+  it("takes over when Gemini's share is used, with Gemini checking the meaning", async () => {
+    await addCard();
+    await spend(geminiShare);
+    answer(null);
+    expect(await runWithGoogle()).toMatchObject({ cards: 0, google: 1, failed: 0 });
+    expect(gemini.askJson.mock.calls.map(([purpose]) => purpose)).toEqual(["translate_check"]);
+    expect(await rows()).toMatchObject([{ status: "ok", headline: HINDI.headline }]);
+    expect(await calls()).toMatchObject([{ chars: CHARS, ok: true }]);
+  });
+
+  it("does not serve a translation that fails a check", async () => {
+    await addCard();
+    await spend(geminiShare);
+    google.mockResolvedValueOnce([HINDI.headline, HINDI.text.replace("4", "5")]);
+    expect(await runWithGoogle()).toMatchObject({ google: 0, failed: 1 });
+    expect(await rows()).toMatchObject([{ status: "failed" }]);
+  });
+
+  it("stops for good at the day's characters", async () => {
+    await addCard();
+    await spend(geminiShare);
+    await db.insert(googleTranslateCalls).values({ chars: GOOGLE_TRANSLATE_DAILY_CHARS - CHARS + 1, ok: false });
+    expect(await runWithGoogle()).toMatchObject({ google: 0, stopped: "spend" });
+    expect(google).not.toHaveBeenCalled();
+    expect(await rows()).toEqual([]);
+  });
+
+  it("counts characters even when Google fails, and leaves the card for later", async () => {
+    await addCard();
+    await spend(geminiShare);
+    google.mockRejectedValueOnce(new Error("Google Translate answered 500"));
+    expect(await runWithGoogle()).toMatchObject({ google: 0, stopped: "error" });
+    expect(await calls()).toMatchObject([{ chars: CHARS, ok: false, error: "Google Translate answered 500" }]);
+    expect(await rows()).toEqual([]);
+  });
+
+  it("stops with the whole translation budget, since its check costs money", async () => {
+    await addCard();
+    await spend(TRANSLATION_DAILY_USD);
+    expect(await runWithGoogle()).toMatchObject({ google: 0, stopped: "spend" });
+    expect(google).not.toHaveBeenCalled();
   });
 });
