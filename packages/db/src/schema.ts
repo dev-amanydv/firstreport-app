@@ -290,6 +290,21 @@ export const ttsCalls = pgTable(
   (t) => [index("tts_calls_created_idx").on(t.createdAt)],
 );
 
+// Append-only, one row per Google Translate request, written before it is sent: the hard stop sums `chars` of every
+// row, answered or not.
+export const googleTranslateCalls = pgTable(
+  "google_translate_calls",
+  {
+    id: id(),
+    eventId: uuid("event_id").references(() => events.id, { onDelete: "set null" }),
+    chars: integer("chars").notNull(),
+    ok: boolean("ok").notNull(),
+    error: text("error"),
+    createdAt: createdAt(),
+  },
+  (t) => [index("google_translate_calls_created_idx").on(t.createdAt)],
+);
+
 export const adminActions = pgTable("admin_actions", {
   id: id(),
   action: adminActionType("action").notNull(),

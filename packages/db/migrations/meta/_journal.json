@@ -113,6 +113,13 @@
       "when": 1798006847521,
       "tag": "0015_places",
       "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1798181778298,
+      "tag": "0016_google_translate",
+      "breakpoints": true
     }
   ]
 }
