@@ -1,5 +1,5 @@
 import { memo } from "react";
-import { Linking, Pressable, StyleSheet, View } from "react-native";
+import { Linking, Pressable, StyleSheet, useWindowDimensions, View } from "react-native";
 import { Image } from "expo-image";
 import * as WebBrowser from "expo-web-browser";
 import type { AdPayload } from "@fr/shared";
@@ -12,7 +12,9 @@ type Props = { ad: AdPayload; palette: Palette; width: number; height: number };
 
 const CONTENT_PADDING = 20;
 // Kicker, a two-line headline, two lines of text and the button row: the creative gets the rest.
-const TEXT_BLOCK = 236;
+// The text part grows with the phone's font size; the padding and the button row do not.
+const TEXT_LINES = 124;
+const TEXT_CHROME = 112;
 const PILL_HEIGHT = 52;
 const PILL_PAD = 4;
 const SEGMENT_HEIGHT = PILL_HEIGHT - PILL_PAD * 2;
@@ -21,9 +23,10 @@ const SEGMENT_HEIGHT = PILL_HEIGHT - PILL_PAD * 2;
 // card, the creative edge to edge where a photo would be, our own type under it, and the action pill's shape with
 // one filled button. Marked "Sponsored" where a news card has its kicker. No motion, no timers.
 export const AdCard = memo(function AdCard({ ad, palette, width, height }: Props) {
+  const { fontScale } = useWindowDimensions();
   // The creative keeps its own shape: full width when it fits, otherwise shown whole on the card's white.
   const natural = (width * ad.imageHeight) / ad.imageWidth;
-  const imageHeight = Math.round(Math.max(0, Math.min(natural, height - TEXT_BLOCK)));
+  const imageHeight = Math.round(Math.max(0, Math.min(natural, height - TEXT_CHROME - TEXT_LINES * fontScale)));
 
   const open = () => {
     recordAdTap(ad.id);
