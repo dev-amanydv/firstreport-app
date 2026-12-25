@@ -23,6 +23,7 @@ import {
   startOfToday,
   stories,
   storySummaries,
+  googleTranslateCalls,
   ttsCalls,
 } from "@fr/db";
 import {
@@ -30,6 +31,8 @@ import {
   categorySchema,
   COST_PAGE_DAYS,
   FRESHNESS_PAGE_DAYS,
+  GOOGLE_TRANSLATE_DAILY_CHARS,
+  GOOGLE_TRANSLATE_FREE_MONTHLY_CHARS,
   LANGUAGES,
   DAILY_BUDGET_HARD,
   DAILY_BUDGET_SOFT,
@@ -420,6 +423,13 @@ export async function pageRoutes(app: FastifyInstance, { db }: AdminDeps) {
       where created_at >= date_trunc('month', now())
     `);
 
+    const [google] = await db.execute<{ chars: number; month: number; failed: number }>(sql`
+      select coalesce(sum(chars) filter (where created_at >= ${startOfToday()}), 0)::int as chars, coalesce(sum(chars), 0)::int as month,
+        (count(*) filter (where not ok))::int as failed
+      from ${googleTranslateCalls}
+      where created_at >= date_trunc('month', now())
+    `);
+
     const pushDays = await db.execute<{ day: string; kind: string; sends: number; recipients: number; ok: number; errors: number }>(sql`
       select to_char(created_at at time zone ${TIMEZONE}, 'YYYY-MM-DD') as day, kind::text,
         count(*)::int as sends, sum(recipients)::int as recipients, sum(ok_count)::int as ok, sum(error_count)::int as errors
@@ -482,6 +492,8 @@ export async function pageRoutes(app: FastifyInstance, { db }: AdminDeps) {
         <p><b>Read aloud this month:</b> ${tts?.chars ?? 0} / ${TTS_MONTHLY_CHAR_CAP} characters ·
           ${tts?.voiced ?? 0} voiced · ${tts?.failed ?? 0} failed · $${(tts?.cost ?? 0).toFixed(2)} at list price
           (Chirp 3 HD is free up to 1M characters a month; not counted in the budget above)</p>
+        <p><b>Google Translate today:</b> ${google?.chars ?? 0} / ${GOOGLE_TRANSLATE_DAILY_CHARS} characters ·
+          ${google?.month ?? 0} / ${GOOGLE_TRANSLATE_FREE_MONTHLY_CHARS} free this month · ${google?.failed ?? 0} failed</p>
       </div>
       <h2>Freshness, last ${FRESHNESS_PAGE_DAYS} days</h2>
       <p class="muted">Minutes from the first outlet's publish time to our card. Rewritten cards are left out.</p>
