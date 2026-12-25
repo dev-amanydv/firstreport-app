@@ -23,6 +23,10 @@ export const parseLang = (raw: string | null): Lang | null => LANGUAGES.find((kn
 // Whether a text needs Devanagari type; an English card among Hindi ones keeps its own.
 export const isDevanagari = (text: string) => /[\u0900-\u097F]/.test(text);
 
+// Devanagari needs room for the marks above and below each line.
+const HINDI_LINE_HEIGHT = 1.45;
+export const hindiLineHeight = (fontSize: number, lineHeight = 0) => Math.max(lineHeight, Math.ceil(fontSize * HINDI_LINE_HEIGHT));
+
 type AskInput = { chosen: Lang | null; hasReadBefore: boolean; offered: readonly Lang[] | undefined; asked: boolean };
 
 // Who is asked, once: a new reader on the first-launch screen, one who already uses the app with a small sheet.

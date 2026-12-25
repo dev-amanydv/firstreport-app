@@ -1,13 +1,46 @@
 import { FEED_PROGRESS_WINDOW_HOURS } from "@fr/shared";
 
-// The text below the photo (kicker, 3-line headline, byline, ~8 lines of text, action row) needs about
-// TEXT_BLOCK; the photo gets the rest, between the bounds. Shorter phones lose photo, never text.
+// The photo a card would like: what is left after about TEXT_BLOCK of text (kicker, 3-line headline, byline,
+// ~8 lines of text, action row), between the bounds. fitCard then takes from it when the text needs more.
 export const IMAGE_MAX = 240;
 export const IMAGE_MIN = 148;
 const TEXT_BLOCK = 452;
 
 export function imageHeight(cardHeight: number) {
   return Math.round(Math.min(IMAGE_MAX, Math.max(IMAGE_MIN, cardHeight - TEXT_BLOCK)));
+}
+
+// Body and headline type, largest first. The phone's font size setting multiplies every step.
+export const TEXT_STEPS = [
+  { body: { fontSize: 17, lineHeight: 25 }, headline: { fontSize: 27, lineHeight: 31 } },
+  { body: { fontSize: 16, lineHeight: 23.5 }, headline: { fontSize: 25, lineHeight: 29 } },
+  { body: { fontSize: 15, lineHeight: 22 }, headline: { fontSize: 23, lineHeight: 27 } },
+] as const;
+// Long text may squeeze the photo down to this; a thinner strip is not worth showing.
+export const IMAGE_FLOOR = 100;
+
+type FitInput = {
+  cardHeight: number;
+  // Measured at this step: everything but the photo and the body's own lines, and the body's lines.
+  fixedHeight: number;
+  bodyHeight: number;
+  step: number;
+  // As drawn, with the phone's font size applied.
+  bodyLineHeight: number;
+  readMoreHeight: number;
+};
+// bodyLines: null when the whole text shows; otherwise the body is cut there and offers "Read more".
+export type Fit = { step: number; photo: number; bodyLines: number | null };
+
+// What gives way when a card's text is too tall: the photo down to IMAGE_FLOOR, then the type step by step, then
+// the whole photo, and only then the end of the text. null means "measure again at the next step".
+export function fitCard({ cardHeight, fixedHeight, bodyHeight, step, bodyLineHeight, readMoreHeight }: FitInput): Fit | null {
+  const room = Math.floor(cardHeight - fixedHeight - bodyHeight);
+  if (room >= IMAGE_FLOOR) return { step, photo: Math.min(imageHeight(cardHeight), room), bodyLines: null };
+  if (step < TEXT_STEPS.length - 1) return null;
+  if (room >= 0) return { step, photo: 0, bodyLines: null };
+  const lines = Math.floor((cardHeight - fixedHeight - readMoreHeight) / bodyLineHeight);
+  return { step, photo: 0, bodyLines: Math.max(1, lines) };
 }
 
 // Only the cards next to the current one are mounted; the rest are empty pages.

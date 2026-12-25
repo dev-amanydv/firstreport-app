@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { COPY } from "../auth/copy";
 import { hi } from "./hi";
-import { isDevanagari, languageAsk, languageOrder, parseLang, setCurrentLang, t } from "./i18n";
+import { hindiLineHeight, isDevanagari, languageAsk, languageOrder, parseLang, setCurrentLang, t } from "./i18n";
 import { kicker } from "./kicker";
 import { prefsSummary, DEFAULT_PREFS } from "./notifications";
 import { relativeTime, storyDate, timelineStamp } from "./time";
@@ -57,5 +57,13 @@ describe("who is asked for a language", () => {
     expect(languageOrder("en-IN")).toEqual(["en", "hi"]);
     expect(parseLang("hi")).toBe("hi");
     expect(parseLang("fr")).toBeNull();
+  });
+});
+
+describe("hindiLineHeight", () => {
+  it("gives Devanagari taller lines, never shorter than the style asked for", () => {
+    expect(hindiLineHeight(15, 22)).toBe(22);
+    expect(hindiLineHeight(25, 29)).toBe(37);
+    expect(hindiLineHeight(16)).toBe(24);
   });
 });

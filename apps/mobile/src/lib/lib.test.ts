@@ -6,7 +6,7 @@ import { NO_CARDS_SEEN, parseSeen, recordSeen, shouldPrompt } from "./authPrompt
 import { contrast } from "./contrast";
 import { addRecent, parseRecent, RECENT_SEARCHES_MAX, storyTitle } from "./explore";
 import { DEVELOPING_HOURS, kicker } from "./kicker";
-import { finishPosition, IMAGE_MAX, IMAGE_MIN, imageHeight, isRendered, withLead } from "./layout";
+import { finishPosition, fitCard, IMAGE_FLOOR, IMAGE_MAX, IMAGE_MIN, imageHeight, isRendered, withLead } from "./layout";
 import { shareText } from "./share";
 import { initials, logoStack, logoStackLabel, logoUrl } from "./sources";
 import { relativeTime, storyDate, timelineStamp } from "./time";
@@ -45,6 +45,34 @@ describe("imageHeight", () => {
   it("shrinks the photo on short screens, down to a floor", () => {
     expect(imageHeight(660)).toBe(208);
     expect(imageHeight(500)).toBe(IMAGE_MIN);
+  });
+});
+
+describe("fitCard", () => {
+  const base = { bodyLineHeight: 25, readMoreHeight: 24 };
+
+  it("leaves a card with room alone", () => {
+    expect(fitCard({ ...base, cardHeight: 708, fixedHeight: 259, bodyHeight: 200, step: 0 })).toEqual({ step: 0, photo: IMAGE_MAX, bodyLines: null });
+  });
+
+  it("takes from the photo first", () => {
+    expect(fitCard({ ...base, cardHeight: 620, fixedHeight: 259, bodyHeight: 250, step: 0 })).toEqual({ step: 0, photo: 111, bodyLines: null });
+  });
+
+  it("then asks for smaller type: the reported card, 11 lines on a 620 card", () => {
+    expect(fitCard({ ...base, cardHeight: 620, fixedHeight: 259, bodyHeight: 275, step: 0 })).toBeNull();
+    const fit = fitCard({ ...base, cardHeight: 620, fixedHeight: 253, bodyHeight: 235, step: 1 });
+    expect(fit).toEqual({ step: 1, photo: 132, bodyLines: null });
+    expect(fit!.photo).toBeGreaterThanOrEqual(IMAGE_FLOOR);
+  });
+
+  it("then drops the photo, and only then cuts the text", () => {
+    expect(fitCard({ ...base, cardHeight: 460, fixedHeight: 247, bodyHeight: 198, step: 2, bodyLineHeight: 22 })).toEqual({ step: 2, photo: 0, bodyLines: null });
+    expect(fitCard({ ...base, cardHeight: 460, fixedHeight: 247, bodyHeight: 242, step: 2, bodyLineHeight: 22 })).toEqual({ step: 2, photo: 0, bodyLines: 8 });
+  });
+
+  it("always shows at least one line", () => {
+    expect(fitCard({ ...base, cardHeight: 300, fixedHeight: 320, bodyHeight: 600, step: 2, bodyLineHeight: 44 })?.bodyLines).toBe(1);
   });
 });
 
