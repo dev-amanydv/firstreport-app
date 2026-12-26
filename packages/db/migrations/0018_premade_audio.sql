@@ -1,0 +1,1 @@
+ALTER TABLE "tts_calls" ADD COLUMN "premade" boolean DEFAULT false NOT NULL;

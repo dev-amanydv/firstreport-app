@@ -290,6 +290,8 @@ export const ttsCalls = pgTable(
     latencyMs: integer("latency_ms").notNull(),
     ok: boolean("ok").notNull(),
     error: text("error"),
+    // Made ahead by the hourly task, not for a reader: held to AGENT_AUDIO_DAILY_CHARS as well.
+    premade: boolean("premade").notNull().default(false),
     createdAt: createdAt(),
   },
   (t) => [index("tts_calls_created_idx").on(t.createdAt)],

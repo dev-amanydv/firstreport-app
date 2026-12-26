@@ -494,6 +494,19 @@ export function dayFraction(now: Date) {
   return ((now.getTime() + TIMEZONE_UTC_OFFSET_MINUTES * 60_000) % day) / day;
 }
 export const TRANSLATIONS_PER_TICK = 40;
+// The hourly Claude scheduled task (2026-12-26) translates what Gemini's money did not reach, through /agent/*. The API
+// hands its requests to the worker as pg-boss jobs and waits for the answer.
+export const AGENT_QUEUE = "agent-translate";
+export const AGENT_EXPIRE_SECONDS = 60;
+export const AGENT_WAIT_MS = 30_000;
+export const AGENT_POLL_MS = 250;
+export const AGENT_BATCH = 10;
+export const AGENT_MAX_PER_RUN = 60;
+export const AGENT_WINDOW_HOURS = 24;
+// Headline clips made before anyone plays them, both languages together, per IST day and let out evenly over it. They
+// also count toward MODE_LIMITS.ttsChars. Few per call, so a call ends well before Cloudflare's 100 s limit.
+export const AGENT_AUDIO_DAILY_CHARS = 10_000;
+export const AGENT_AUDIO_PER_CALL = 10;
 // Only fresh news: there is not enough for every card, and older ones have mostly been read.
 export const TRANSLATION_WINDOW_HOURS = 6;
 // Hindi needs more words than English for the same facts, so the limits are looser than the English card's.

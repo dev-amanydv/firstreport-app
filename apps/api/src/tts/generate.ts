@@ -1,5 +1,5 @@
-import { and, eq, events, eventTranslations, gte, sql, ttsCalls, type Db } from "@fr/db";
-import { modeLimits, TTS_CAP_WINDOW_DAYS, TTS_HEADLINE_RESERVE_SHARE, TTS_PROVIDER, TTS_USD_PER_MILLION_CHARS, type Lang } from "@fr/shared";
+import { and, eq, events, eventTranslations, gte, sql, startOfToday, ttsCalls, type Db } from "@fr/db";
+import { AGENT_AUDIO_DAILY_CHARS, dayFraction, modeLimits, TTS_CAP_WINDOW_DAYS, TTS_HEADLINE_RESERVE_SHARE, TTS_PROVIDER, TTS_USD_PER_MILLION_CHARS, type Lang } from "@fr/shared";
 import { TtsNotBilled, type Synthesize, type TtsClients } from "./clients.js";
 import { withEndGap } from "./gap.js";
 import { audioHash, DEFAULT_VOICE, markupFor, VOICES, type AudioPart, type Voice } from "./speech.js";
@@ -19,17 +19,28 @@ export async function ttsCharsUsed(db: Pick<Db, "select">): Promise<number> {
   return row?.used ?? 0;
 }
 
+// Characters used today (IST) for clips made ahead by the hourly task.
+export async function premadeCharsToday(db: Pick<Db, "select">): Promise<number> {
+  const [row] = await db
+    .select({ used: sql<number>`coalesce(sum(${ttsCalls.chars}), 0)::int` })
+    .from(ttsCalls)
+    .where(and(eq(ttsCalls.premade, true), gte(ttsCalls.createdAt, startOfToday())));
+  return row?.used ?? 0;
+}
+
 // Any number that nothing else locks on; it lets one request at a time check the cap and take its characters.
 const CAP_LOCK_ID = 7_420_031;
 
 // Writes the characters down before they are sent, so a crash, a timeout or a rush of readers can only make us stop
-// early. Throws at the cap. Everything but a headline clip stops TTS_HEADLINE_RESERVE_SHARE earlier.
-async function takeChars(db: Db, part: AudioPart, log: { eventId: string | null; provider: string; voice: string; chars: number }) {
+// early. Throws at the cap; a clip made ahead is also held to its own share of the day. Everything but a headline clip stops TTS_HEADLINE_RESERVE_SHARE earlier.
+async function takeChars(db: Db, part: AudioPart, log: { eventId: string | null; provider: string; voice: string; chars: number; premade: boolean }) {
   const limit = modeLimits().ttsChars;
   const cap = part === "headline" ? limit : limit * (1 - TTS_HEADLINE_RESERVE_SHARE);
   return db.transaction(async (tx) => {
     await tx.execute(sql`select pg_advisory_xact_lock(${CAP_LOCK_ID})`);
     if ((await ttsCharsUsed(tx)) + log.chars > cap) throw new TtsCapReached(cap);
+    const premadeCap = Math.floor(AGENT_AUDIO_DAILY_CHARS * dayFraction(new Date()));
+    if (log.premade && (await premadeCharsToday(tx)) + log.chars > premadeCap) throw new TtsCapReached(premadeCap);
     const [call] = await tx.insert(ttsCalls).values({ ...log, latencyMs: 0, ok: false }).returning({ id: ttsCalls.id });
     return call!.id;
   });
@@ -39,9 +50,15 @@ async function takeChars(db: Db, part: AudioPart, log: { eventId: string | null;
 export async function synthesizeLogged(
   db: Db,
   synthesize: Synthesize,
-  { markup, voice = DEFAULT_VOICE, eventId = null, part = "card" }: { markup: string; voice?: Voice; eventId?: string | null; part?: AudioPart },
+  {
+    markup,
+    voice = DEFAULT_VOICE,
+    eventId = null,
+    part = "card",
+    premade = false,
+  }: { markup: string; voice?: Voice; eventId?: string | null; part?: AudioPart; premade?: boolean },
 ): Promise<Buffer> {
-  const id = await takeChars(db, part, { eventId, provider: TTS_PROVIDER, voice: `${voice.name}@${voice.speakingRate}`, chars: markup.length });
+  const id = await takeChars(db, part, { eventId, provider: TTS_PROVIDER, voice: `${voice.name}@${voice.speakingRate}`, chars: markup.length, premade });
   const startedAt = Date.now();
   const finish = (values: Partial<typeof ttsCalls.$inferInsert>) =>
     db.update(ttsCalls).set({ latencyMs: Date.now() - startedAt, ...values }).where(eq(ttsCalls.id, id));
@@ -61,8 +78,8 @@ type Card = { id: string; headline: string | null; neutral: string | null };
 
 // Voices a card (or its headline), stores the MP3 in R2 and remembers it on the event, or on its translation.
 // Answers with the MP3's URL.
-async function voiceCard(db: Db, clients: TtsClients, card: Card, part: AudioPart, lang: Lang, markup: string, hash: string): Promise<string> {
-  const mp3 = await synthesizeLogged(db, clients.synthesize, { markup, voice: VOICES[lang], eventId: card.id, part });
+async function voiceCard(db: Db, clients: TtsClients, card: Card, part: AudioPart, lang: Lang, markup: string, hash: string, premade: boolean): Promise<string> {
+  const mp3 = await synthesizeLogged(db, clients.synthesize, { markup, voice: VOICES[lang], eventId: card.id, part, premade });
   const file = [lang === "en" ? null : lang, part === "headline" ? part : null, hash].filter(Boolean).join("-");
   const url = await clients.upload(`audio/${card.id}/${file}.mp3`, withEndGap(mp3));
   if (lang === "en") {
@@ -82,13 +99,13 @@ async function voiceCard(db: Db, clients: TtsClients, card: Card, part: AudioPar
 // Two readers tapping the same new card at once share one synthesis (the API is one process).
 const inflight = new Map<string, Promise<string>>();
 
-export function audioFor(db: Db, clients: TtsClients, card: Card, part: AudioPart = "card", lang: Lang = "en"): Promise<string> {
+export function audioFor(db: Db, clients: TtsClients, card: Card, part: AudioPart = "card", lang: Lang = "en", premade = false): Promise<string> {
   const markup = markupFor(part, card);
   const hash = audioHash(markup, VOICES[lang]);
   const key = `${card.id}:${lang}:${part}:${hash}`;
   let job = inflight.get(key);
   if (!job) {
-    job = voiceCard(db, clients, card, part, lang, markup, hash).finally(() => inflight.delete(key));
+    job = voiceCard(db, clients, card, part, lang, markup, hash, premade).finally(() => inflight.delete(key));
     inflight.set(key, job);
   }
   return job;

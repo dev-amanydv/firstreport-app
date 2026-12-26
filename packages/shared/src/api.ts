@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { PLACE_IDS } from "./places.js";
-import { AD_STATS_MAX_COUNT, AD_STATS_MAX_ITEMS, LANGUAGES, PROFILE_NAME_MAX, SAVED_MAX } from "./config.js";
+import { AD_STATS_MAX_COUNT, AD_STATS_MAX_ITEMS, AGENT_BATCH, LANGUAGES, PROFILE_NAME_MAX, SAVED_MAX } from "./config.js";
 
 // Public API payloads, shared by apps/api and the mobile app.
 
@@ -276,3 +276,39 @@ export const adStatsRequestSchema = z.object({
     .max(AD_STATS_MAX_ITEMS),
 });
 export type AdStatsRequest = z.infer<typeof adStatsRequestSchema>;
+
+// The hourly Claude translation task's requests (POST /agent/*), checked by the API and again by the worker.
+const agentNames = z.array(z.object({ english: z.string().max(200), translated: z.string().max(200) })).max(50).default([]);
+export const agentNextSchema = z.object({ skip: z.array(z.uuid()).max(200).default([]) }).strict();
+export const agentSubmitSchema = z
+  .object({
+    items: z
+      .array(
+        z.object({
+          id: z.uuid(),
+          hash: z.string().max(100),
+          headline: z.string().max(500),
+          text: z.string().max(3000),
+          story_label: z.string().max(200).optional(),
+          names: agentNames,
+          summary: z.object({ text: z.string().max(6000), names: agentNames }).optional(),
+        }),
+      )
+      .min(1)
+      .max(AGENT_BATCH),
+  })
+  .strict();
+export type AgentSubmit = z.infer<typeof agentSubmitSchema>;
+export const agentJobSchema = z.discriminatedUnion("action", [
+  agentNextSchema.extend({ action: z.literal("next") }),
+  agentSubmitSchema.extend({ action: z.literal("submit") }),
+]);
+export type AgentStory = {
+  id: string;
+  hash: string;
+  instructions: string;
+  // The story so far as of this card, when it has no translation yet.
+  summary: { instructions: string } | null;
+};
+export type AgentBatch = { stories: AgentStory[]; remaining: number; maxPerRun: number };
+export type AgentResult = { id: string; status: "saved" | "outdated" | "rejected"; problems: string[] };
