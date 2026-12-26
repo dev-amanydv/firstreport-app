@@ -10,6 +10,9 @@ const SCRIPT: Record<TargetLang, { letters: RegExp; zero: number; units: Record<
   },
 };
 
+// How outlets shorten the units: "Rs 4cr", "$2.5bn".
+const SHORT: Record<string, string> = { crore: "crs?", lakh: "(?:lacs?|lk)", million: "mn", billion: "bn", trillion: "(?:trn|tn)" };
+
 // "१,२०,०००" → "1,20,000"
 export function asciiDigits(lang: TargetLang, text: string) {
   const { zero } = SCRIPT[lang];
@@ -61,8 +64,8 @@ export function validateTranslation(lang: TargetLang, source: TranslationSource,
   if (added.length) errors.push(`these numbers are not in the English: ${added.join(", ")}`);
 
   for (const [unit, translated] of Object.entries(SCRIPT[lang].units)) {
-    // "Rs 6,000-crore" too.
-    const inEnglish = new RegExp(`\\d[\\s-]*${unit}`, "i").test(english);
+    // "Rs 6,000-crore" and "Rs 4cr" too.
+    const inEnglish = new RegExp(`\\d[\\s-]*(?:${unit}|${SHORT[unit]}\\b)`, "i").test(english);
     const inTranslation = new RegExp(`\\d\\s*${translated.normalize("NFC")}`).test(all.normalize("NFC"));
     if (inEnglish !== inTranslation) errors.push(inEnglish ? `"${unit}" must be written as ${translated}` : `${translated} is not a unit in the English`);
   }

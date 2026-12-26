@@ -30,6 +30,13 @@ describe("validateTranslation", () => {
     expect(check({}, { text: source.text.replace("₹2 crore", "₹2-crore") })).toEqual([]);
   });
 
+  it("takes the short English units, and still wants करोड़ for them", () => {
+    const short = { text: source.text.replace("₹2 crore", "₹2cr") };
+    expect(check({}, short)).toEqual([]);
+    expect(check({ text: good.text.replace("₹2 करोड़", "₹2cr") }, short)).toEqual(['"crore" must be written as करोड़']);
+    expect(check({}, { text: source.text.replace("₹2 crore", "2 creatures") }).join()).toContain("not a unit");
+  });
+
   it("accepts either spelling of करोड़", () => {
     expect(check({ text: good.text.replace("ड़ प्रति", "\u095c प्रति") })).toEqual([]);
   });
