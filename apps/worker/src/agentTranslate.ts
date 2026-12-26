@@ -1,4 +1,4 @@
-import { inArray, sql, storySummaries, type Db } from "@fr/db";
+import { sql, type Db } from "@fr/db";
 import {
   AGENT_BATCH,
   AGENT_MAX_PER_RUN,
@@ -26,20 +26,17 @@ const pending = (db: Db, lang: TargetLang) => pendingCards(db, lang, MAX_PENDING
 // Gemini's money on the summaries of every card translated here.
 async function summariesOf(db: Db, lang: TargetLang, cards: PendingCard[]) {
   if (!cards.length) return new Map<string, PendingSummary>();
-  const rows = await db
-    .select({
-      eventId: storySummaries.asOfEventId,
-      id: storySummaries.id,
-      summary: storySummaries.summary,
-      entities: sql<string[]>`array(select distinct unnest(m.entities) from events m where m.story_id = ${storySummaries.storyId} and m.status = 'published')`,
-    })
-    .from(storySummaries)
-    .where(
-      sql`${inArray(storySummaries.asOfEventId, cards.map((card) => card.id))} and not exists (
-        select 1 from summary_translations st where st.summary_id = ${storySummaries.id} and st.lang = ${lang} and st.status = 'ok'
-      )`,
-    );
-  return new Map(rows.map((row) => [row.eventId, row]));
+  const ids = sql.join(cards.map((card) => sql`${card.id}`), sql`, `);
+  const rows = await db.execute<PendingSummary & { eventId: string }>(sql`
+    select ss.as_of_event_id as "eventId", ss.id, ss.summary,
+      array(select distinct unnest(m.entities) from events m where m.story_id = ss.story_id and m.status = 'published') as entities
+    from story_summaries ss
+    where ss.as_of_event_id in (${ids})
+      and not exists (
+        select 1 from summary_translations st where st.summary_id = ss.id and st.lang = ${lang} and st.status = 'ok'
+      )
+  `);
+  return new Map([...rows].map((row) => [row.eventId, row]));
 }
 
 async function nextBatch(db: Db, lang: TargetLang, skip: string[]): Promise<AgentBatch> {

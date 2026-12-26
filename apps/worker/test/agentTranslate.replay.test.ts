@@ -112,8 +112,13 @@ describe("the hourly translation task", () => {
     const [story] = await db.insert(stories).values({ label: "PuneBridge", eventCount: 2, firstEventAt: now, lastEventAt: now }).returning();
     const id = await addCard({ storyId: story!.id });
     await db.insert(storySummaries).values({ storyId: story!.id, asOfEventId: id, summary: "A bridge in Pune falls. 4 people die." });
+    // Another Story's names are not asked for, even when this summary happens to hold the word.
+    const [other] = await db.insert(stories).values({ label: "Other", eventCount: 2, firstEventAt: now, lastEventAt: now }).returning();
+    await addCard({ storyId: other!.id, entities: ["bridge"], firstSeenAt: new Date(Date.now() - 48 * 3600_000) });
     const { hash, summary } = (await next()).stories[0]!;
     expect(summary!.instructions).toContain("A bridge in Pune falls.");
+    expect(summary!.instructions).toContain("\n- Pune");
+    expect(summary!.instructions).not.toContain("\n- bridge");
 
     const item = { id, hash, ...HINDI, story_label: "पुणे पुल हादसा" };
     const [bad] = await submit({ ...item, summary: { text: "पुणे में पुल गिरा। 9 लोगों की मौत।", names: NAMES } });
