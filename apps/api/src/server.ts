@@ -2,11 +2,13 @@ import formbody from "@fastify/formbody";
 import Fastify from "fastify";
 import { ZodError } from "zod";
 import type { Db } from "@fr/db";
-import { pushTestRoutes, type JobReader } from "./admin/pushTest.js";
+import { pushTestRoutes } from "./admin/pushTest.js";
 import { adminRoutes, type AdminCredentials } from "./admin/routes.js";
 import { adRoutes } from "./ads/routes.js";
+import { agentRoutes } from "./agent/routes.js";
 import type { GoogleVerifier } from "./auth/google.js";
 import { authRoutes, avatarRoutes } from "./auth/routes.js";
+import type { JobReader } from "./jobs.js";
 import { legalRoutes } from "./legal/routes.js";
 import { publicRoutes } from "./public/routes.js";
 import { pushRoutes } from "./push/routes.js";
@@ -26,10 +28,12 @@ type ServerOptions = {
   tts?: TtsClients | null;
   // The R2 bucket for ad images; null while an R2_* setting is unset (the admin then refuses uploads).
   storage?: R2Put | null;
+  // TRANSLATE_AGENT_KEY: opens /agent/* to the hourly translation task; null = those routes do not exist.
+  agentKey?: string | null;
   logger?: boolean;
 };
 
-export function buildServer({ db, queue, admin, verifyGoogle = null, tts = null, storage = null, logger = false }: ServerOptions) {
+export function buildServer({ db, queue, admin, verifyGoogle = null, tts = null, storage = null, agentKey = null, logger = false }: ServerOptions) {
   const app = Fastify({ logger });
 
   app.setErrorHandler((error, _request, reply) => {
@@ -51,6 +55,7 @@ export function buildServer({ db, queue, admin, verifyGoogle = null, tts = null,
   app.register(pushRoutes, { prefix: "/v1", db });
   // Uploaded profile photos: public, with their own long cache header.
   app.register(avatarRoutes, { prefix: "/v1", db });
+  if (agentKey) app.register(agentRoutes, { prefix: "/agent", db, queue, tts, key: agentKey });
   if (admin) {
     app.register(formbody);
     app.register(adminRoutes, { prefix: "/admin", db, queue, credentials: admin, storage });

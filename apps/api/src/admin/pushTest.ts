@@ -1,14 +1,8 @@
 import type { FastifyInstance } from "fastify";
 import { PUSH_TEST_POLL_MS, PUSH_TEST_QUEUE, PUSH_TEST_WAIT_MS, pushTestSchema } from "@fr/shared";
+import { waitForJob, type JobReader } from "../jobs.js";
 import type { Queue } from "../server.js";
 import { checkBasicAuth, type AdminCredentials } from "./auth.js";
-
-// The pg-boss call used to wait for the worker's answer. Optional, so tests can pass a queue without it.
-export type JobReader = {
-  getJobById?(name: string, id: string): Promise<{ state: string; output?: unknown } | null>;
-};
-
-const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 // POST /admin/api/push-test: sends a test notification, for trying pushes from a terminal. Not linked from any
 // page. Admin basic auth; JSON only, because a cross-site page cannot post JSON without a CORS preflight this API
@@ -29,12 +23,9 @@ export async function pushTestRoutes(app: FastifyInstance, { queue, credentials 
     if (!id) return reply.code(503).send({ error: "could not queue the push" });
     if (!queue.getJobById) return reply.code(202).send({ queued: id });
 
-    for (let waited = 0; waited < PUSH_TEST_WAIT_MS; waited += PUSH_TEST_POLL_MS) {
-      await sleep(PUSH_TEST_POLL_MS);
-      const job = await queue.getJobById(PUSH_TEST_QUEUE, id);
-      if (job?.state === "completed") return reply.send(job.output);
-      if (job?.state === "failed") return reply.code(502).send({ error: "the worker failed to send it", detail: job.output });
-    }
+    const job = await waitForJob(queue, PUSH_TEST_QUEUE, id, { waitMs: PUSH_TEST_WAIT_MS, pollMs: PUSH_TEST_POLL_MS });
+    if (job?.ok) return reply.send(job.output);
+    if (job) return reply.code(502).send({ error: "the worker failed to send it", detail: job.output });
     return reply.code(202).send({ queued: id, note: "the worker has not sent it yet: is it running?" });
   });
 }

@@ -99,7 +99,7 @@ async function saveNames(db: Db, lang: TargetLang, newNames: Record<string, stri
 
 type Google = NonNullable<ReturnType<typeof googleTranslate>>;
 
-type PendingCard = {
+export type PendingCard = {
   id: string;
   headline: string;
   neutral: string;
@@ -112,8 +112,13 @@ type PendingCard = {
 
 // Recent published cards with no translation of their current text: news for everyone before news that only one
 // state sees, then most outlets first, then newest.
-// A failed one is tried again only once the English or the prompt version changes.
-async function pendingCards(db: Db, lang: TargetLang, limit: number) {
+// A failed one is tried again only once the English or the prompt version changes, unless retryFailed.
+export async function pendingCards(
+  db: Db,
+  lang: TargetLang,
+  limit: number,
+  { windowHours = TRANSLATION_WINDOW_HOURS, retryFailed = false }: { windowHours?: number; retryFailed?: boolean } = {},
+) {
   const rows = await db.execute<PendingCard>(sql`
     select events.id, events.headline, events.neutral, events.entities, ${cardTextHash} as hash, events.story_id as "storyId",
       case when s.event_count > 1 and not exists (
@@ -121,11 +126,11 @@ async function pendingCards(db: Db, lang: TargetLang, limit: number) {
       ) then s.label end as "storyLabel"
     from events left join stories s on s.id = events.story_id
     where events.status = 'published' and events.headline is not null and events.neutral is not null
-      and events.first_seen_at > now() - ${TRANSLATION_WINDOW_HOURS}::int * interval '1 hour'
+      and events.first_seen_at > now() - ${windowHours}::int * interval '1 hour'
       and not exists (
         select 1 from event_translations t
         where t.event_id = events.id and t.lang = ${lang} and t.source_hash = ${cardTextHash}
-          and (t.status = 'ok' or t.prompt_version = ${TRANSLATE_PROMPT_VERSION})
+          and (t.status = 'ok' or (not ${retryFailed}::boolean and t.prompt_version = ${TRANSLATE_PROMPT_VERSION}))
       )
     order by events.local_only, (select count(distinct a.source_id) from articles a where a.event_id = events.id) desc, events.first_seen_at desc, events.id
     limit ${limit}
@@ -133,7 +138,7 @@ async function pendingCards(db: Db, lang: TargetLang, limit: number) {
   return [...rows];
 }
 
-type PendingSummary = { id: string; summary: string; entities: string[] };
+export type PendingSummary = { id: string; summary: string; entities: string[] };
 
 // Recent stories so far, only for Events whose card is translated, so an English card never opens a Hindi summary.
 async function pendingSummaries(db: Db, lang: TargetLang) {
@@ -172,16 +177,20 @@ async function cardsLeftToday(db: Db, lang: TargetLang) {
   return Math.max(0, Math.min(TRANSLATIONS_PER_TICK, translationsPerDay - (row?.done ?? 0)));
 }
 
-async function translateCard(db: Db, gemini: Gemini, lang: TargetLang, card: PendingCard) {
+export async function cardSource(db: Db, lang: TargetLang, card: PendingCard): Promise<TranslationSource> {
   const names = namesIn(card.entities, `${card.headline}\n${card.neutral}`);
-  const { translation, errors } = await translateText(gemini, lang, {
+  return {
     headline: card.headline,
     text: card.neutral,
     storyLabel: card.storyLabel,
     names,
     knownNames: await loadKnownNames(db, lang, names),
     maxWords: TRANSLATION_MAX_WORDS,
-  });
+  };
+}
+
+async function translateCard(db: Db, gemini: Gemini, lang: TargetLang, card: PendingCard) {
+  const { translation, errors } = await translateText(gemini, lang, await cardSource(db, lang, card));
   return saveCard(db, lang, card, translation, errors);
 }
 
@@ -197,7 +206,7 @@ async function translateCardWithGoogle(db: Db, gemini: Gemini, google: Google, l
   return saveCard(db, lang, card, translation, errors);
 }
 
-async function saveCard(db: Db, lang: TargetLang, card: PendingCard, translation: Translation | null, errors: string[]) {
+export async function saveCard(db: Db, lang: TargetLang, card: PendingCard, translation: Translation | null, errors: string[]) {
   const ok = !!translation && !errors.length;
   // A failed attempt keeps its text for the admin; it is never served.
   const row = {
@@ -226,16 +235,24 @@ async function saveCard(db: Db, lang: TargetLang, card: PendingCard, translation
   return [];
 }
 
-async function translateSummary(db: Db, gemini: Gemini, lang: TargetLang, summary: PendingSummary) {
+export async function summarySource(db: Db, lang: TargetLang, summary: PendingSummary): Promise<TranslationSource> {
   const names = namesIn(summary.entities, summary.summary);
-  const { translation, errors } = await translateText(gemini, lang, {
+  return {
     headline: null,
     text: summary.summary,
     storyLabel: null,
     names,
     knownNames: await loadKnownNames(db, lang, names),
     maxWords: TRANSLATION_SUMMARY_MAX_WORDS,
-  });
+  };
+}
+
+async function translateSummary(db: Db, gemini: Gemini, lang: TargetLang, summary: PendingSummary) {
+  const { translation, errors } = await translateText(gemini, lang, await summarySource(db, lang, summary));
+  return saveSummary(db, lang, summary, translation, errors);
+}
+
+export async function saveSummary(db: Db, lang: TargetLang, summary: PendingSummary, translation: Translation | null, errors: string[]) {
   const ok = !!translation && !errors.length;
   const row = {
     status: ok ? ("ok" as const) : ("failed" as const),

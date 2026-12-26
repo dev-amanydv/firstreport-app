@@ -1,6 +1,8 @@
 import { PgBoss } from "pg-boss";
 import { createDb, databaseUrl } from "@fr/db";
 import {
+  AGENT_EXPIRE_SECONDS,
+  AGENT_QUEUE,
   appMode,
   modeLimits,
   NIGHTLY_CRON,
@@ -17,6 +19,7 @@ import {
   TICK_EXPIRE_SECONDS,
   TIMEZONE,
 } from "@fr/shared";
+import { runAgentJob } from "./agentTranslate.js";
 import { geminiFromEnv } from "./gemini/client.js";
 import { withTickLock } from "./lock.js";
 import { sendBreakingNow } from "./push/breaking.js";
@@ -92,6 +95,11 @@ await boss.work(PUSH_TEST_QUEUE, async ([job]) => {
   console.log(`test push ${test.kind}: ${result.ok}/${result.recipients} accepted${result.note ? ` (${result.note})` : ""}`);
   return result;
 });
+
+// The hourly Claude translation task, through the API's /agent routes. Not under the tick lock: it only adds
+// translations, and a card changed meanwhile is refused by its hash. Jobs hold whole texts, so they go after an hour.
+await boss.createQueue(AGENT_QUEUE, { expireInSeconds: AGENT_EXPIRE_SECONDS, retryLimit: 0, deleteAfterSeconds: 3600 });
+await boss.work(AGENT_QUEUE, { pollingIntervalSeconds: 0.5 }, async ([job]) => job && runAgentJob(database.db, job.data));
 
 console.log(`worker started, tick schedule: ${TICK_CRON}, nightly: ${NIGHTLY_CRON}, quiz: ${QUIZ_CRON} ${TIMEZONE}`);
 const { dailySpendStopUsd } = modeLimits();

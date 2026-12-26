@@ -1,6 +1,6 @@
 import { PgBoss } from "pg-boss";
 import { createDb, databaseUrl } from "@fr/db";
-import { API_PORT, PUSH_EXPIRE_SECONDS, PUSH_QUEUE, PUSH_TEST_QUEUE, REGEN_EXPIRE_SECONDS, REGEN_QUEUE } from "@fr/shared";
+import { AGENT_EXPIRE_SECONDS, AGENT_QUEUE, API_PORT, PUSH_EXPIRE_SECONDS, PUSH_QUEUE, PUSH_TEST_QUEUE, REGEN_EXPIRE_SECONDS, REGEN_QUEUE } from "@fr/shared";
 import { configuredClientId, googleVerifier } from "./auth/google.js";
 import { buildServer } from "./server.js";
 import { r2PutFromEnv, ttsClientsFromEnv } from "./tts/clients.js";
@@ -13,6 +13,7 @@ await boss.start();
 await boss.createQueue(REGEN_QUEUE, { expireInSeconds: REGEN_EXPIRE_SECONDS, retryLimit: 0 });
 await boss.createQueue(PUSH_QUEUE, { expireInSeconds: PUSH_EXPIRE_SECONDS, retryLimit: 0 });
 await boss.createQueue(PUSH_TEST_QUEUE, { expireInSeconds: PUSH_EXPIRE_SECONDS, retryLimit: 0 });
+await boss.createQueue(AGENT_QUEUE, { expireInSeconds: AGENT_EXPIRE_SECONDS, retryLimit: 0, deleteAfterSeconds: 3600 });
 
 const user = process.env.ADMIN_USER;
 const password = process.env.ADMIN_PASSWORD;
@@ -24,6 +25,7 @@ const app = buildServer({
   verifyGoogle: googleClientId ? googleVerifier(googleClientId) : null,
   tts: ttsClientsFromEnv(),
   storage: r2PutFromEnv(),
+  agentKey: process.env.TRANSLATE_AGENT_KEY?.trim() || null,
   logger: true,
 });
 
