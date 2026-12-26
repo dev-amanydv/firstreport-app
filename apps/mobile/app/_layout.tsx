@@ -19,6 +19,7 @@ import { InAppBanner } from "../src/components/InAppBanner";
 import { LanguageAsk } from "../src/components/LanguageAsk";
 import { LaunchFold } from "../src/components/LaunchFold";
 import { ToastHost } from "../src/components/ToastHost";
+import { useKeepRouter } from "../src/keepRouter";
 import { loadLanguage, useLang } from "../src/language";
 import type { Lang } from "../src/lib/i18n";
 import { handleNotificationTaps, setupNotifications } from "../src/notifications";
@@ -59,6 +60,7 @@ void languageReady.then(() => startTourPrefetch(queryClient));
 AppState.addEventListener("change", (state) => focusManager.setFocused(state === "active"));
 
 export default function RootLayout() {
+  useKeepRouter();
   const palette = usePalette();
   const lang = useLang();
   const [themed, setThemed] = useState(false);
