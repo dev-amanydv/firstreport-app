@@ -1,8 +1,8 @@
-import { eq, events, gte, sql, ttsCalls, type Db } from "@fr/db";
-import { modeLimits, TTS_CAP_WINDOW_DAYS, TTS_HEADLINE_RESERVE_SHARE, TTS_PROVIDER, TTS_USD_PER_MILLION_CHARS } from "@fr/shared";
+import { and, eq, events, eventTranslations, gte, sql, ttsCalls, type Db } from "@fr/db";
+import { modeLimits, TTS_CAP_WINDOW_DAYS, TTS_HEADLINE_RESERVE_SHARE, TTS_PROVIDER, TTS_USD_PER_MILLION_CHARS, type Lang } from "@fr/shared";
 import { TtsNotBilled, type Synthesize, type TtsClients } from "./clients.js";
 import { withEndGap } from "./gap.js";
-import { audioHash, DEFAULT_VOICE, markupFor, type AudioPart, type Voice } from "./speech.js";
+import { audioHash, DEFAULT_VOICE, markupFor, VOICES, type AudioPart, type Voice } from "./speech.js";
 
 export class TtsCapReached extends Error {
   constructor(cap: number) {
@@ -59,28 +59,36 @@ export async function synthesizeLogged(
 
 type Card = { id: string; headline: string | null; neutral: string | null };
 
-// Voices a card (or its headline), stores the MP3 in R2 and remembers it on the event. Answers with the MP3's URL.
-async function voiceCard(db: Db, clients: TtsClients, card: Card, part: AudioPart, markup: string, hash: string): Promise<string> {
-  const mp3 = await synthesizeLogged(db, clients.synthesize, { markup, eventId: card.id, part });
-  const file = part === "headline" ? `headline-${hash}` : hash;
+// Voices a card (or its headline), stores the MP3 in R2 and remembers it on the event, or on its translation.
+// Answers with the MP3's URL.
+async function voiceCard(db: Db, clients: TtsClients, card: Card, part: AudioPart, lang: Lang, markup: string, hash: string): Promise<string> {
+  const mp3 = await synthesizeLogged(db, clients.synthesize, { markup, voice: VOICES[lang], eventId: card.id, part });
+  const file = [lang === "en" ? null : lang, part === "headline" ? part : null, hash].filter(Boolean).join("-");
   const url = await clients.upload(`audio/${card.id}/${file}.mp3`, withEndGap(mp3));
-  await db
-    .update(events)
-    .set(part === "headline" ? { headlineAudioUrl: url, headlineAudioHash: hash } : { audioUrl: url, audioTextHash: hash, audioGeneratedAt: new Date() })
-    .where(eq(events.id, card.id));
+  if (lang === "en") {
+    await db
+      .update(events)
+      .set(part === "headline" ? { headlineAudioUrl: url, headlineAudioHash: hash } : { audioUrl: url, audioTextHash: hash, audioGeneratedAt: new Date() })
+      .where(eq(events.id, card.id));
+  } else {
+    await db
+      .update(eventTranslations)
+      .set(part === "headline" ? { headlineAudioUrl: url, headlineAudioHash: hash } : { audioUrl: url, audioHash: hash })
+      .where(and(eq(eventTranslations.eventId, card.id), eq(eventTranslations.lang, lang)));
+  }
   return url;
 }
 
 // Two readers tapping the same new card at once share one synthesis (the API is one process).
 const inflight = new Map<string, Promise<string>>();
 
-export function audioFor(db: Db, clients: TtsClients, card: Card, part: AudioPart = "card"): Promise<string> {
+export function audioFor(db: Db, clients: TtsClients, card: Card, part: AudioPart = "card", lang: Lang = "en"): Promise<string> {
   const markup = markupFor(part, card);
-  const hash = audioHash(markup);
-  const key = `${card.id}:${part}:${hash}`;
+  const hash = audioHash(markup, VOICES[lang]);
+  const key = `${card.id}:${lang}:${part}:${hash}`;
   let job = inflight.get(key);
   if (!job) {
-    job = voiceCard(db, clients, card, part, markup, hash).finally(() => inflight.delete(key));
+    job = voiceCard(db, clients, card, part, lang, markup, hash).finally(() => inflight.delete(key));
     inflight.set(key, job);
   }
   return job;

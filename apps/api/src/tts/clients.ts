@@ -63,7 +63,7 @@ export function googleSynthesize(serviceAccount: ServiceAccount): Synthesize {
         input,
         // "hi-IN-Chirp3-HD-Kore" speaks hi-IN.
         voice: { languageCode: voice.name.slice(0, 5), name: voice.name },
-        audioConfig: { audioEncoding: "MP3", speakingRate: voice.speakingRate },
+        audioConfig: { audioEncoding: "MP3", speakingRate: voice.speakingRate, volumeGainDb: voice.volumeGainDb },
       }),
       signal: AbortSignal.timeout(TTS_TIMEOUT_MS),
     });

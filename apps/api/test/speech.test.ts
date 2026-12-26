@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { TTS_HEADLINE_PAUSE } from "@fr/shared";
+import { hindiNumber } from "../src/tts/hindiNumbers.js";
 import { audioHash, currentAudioHash, speakable, spokenMarkup } from "../src/tts/speech.js";
 
 describe("speakable", () => {
@@ -32,12 +33,35 @@ describe("speakable", () => {
     expect(speakable("Ed Sheeran sang")).toBe("Ed Sheeran sang");
   });
 
-  it("says Hindi amounts in Hindi words", () => {
-    expect(speakable("₹500 करोड़ की परियोजना")).toBe("500 करोड़ रुपये की परियोजना".normalize("NFC"));
-    expect(speakable("₹1.2 लाख करोड़ का बजट")).toBe("1.2 लाख करोड़ रुपये का बजट".normalize("NFC"));
-    expect(speakable("₹5,000 का जुर्माना")).toBe("5,000 रुपये का जुर्माना");
-    expect(speakable("₹10 लाख रुपये मिले")).toBe("10 लाख रुपये मिले");
-    expect(speakable("73.52% वोट, 40 किमी दूर")).toBe("73.52 प्रतिशत वोट, 40 किलोमीटर दूर");
+  it("says Hindi amounts and numbers in Hindi words", () => {
+    const cases = {
+      "₹500 करोड़ की परियोजना": "पाँच सौ करोड़ रुपये की परियोजना",
+      "₹1.2 लाख करोड़ का बजट": "एक दशमलव दो लाख करोड़ रुपये का बजट",
+      "₹2.5 करोड़, 1.5 लाख लोग": "ढाई करोड़ रुपये, डेढ़ लाख लोग",
+      "₹5,000 का जुर्माना": "पाँच हज़ार रुपये का जुर्माना",
+      "₹10 लाख रुपये मिले": "दस लाख रुपये मिले",
+      "$50 मिलियन का सौदा": "पचास मिलियन डॉलर का सौदा",
+      "73.52% वोट, 40 किमी दूर": "तिहत्तर दशमलव पाँच दो प्रतिशत वोट, चालीस किलोमीटर दूर",
+      "रात 9:53 बजे, सुबह 9:50 और 10:00 बजे": "रात नौ तिरपन बजे, सुबह नौ पचास और दस बजे",
+      "24 दिसंबर 2026": "चौबीस दिसंबर दो हज़ार छब्बीस",
+      "1999 में 1,999 लोग": "उन्नीस सौ निन्यानवे में एक हज़ार नौ सौ निन्यानवे लोग",
+      "1,50,000 और 2,34,56,789": "एक लाख पचास हज़ार और दो करोड़ चौंतीस लाख छप्पन हज़ार सात सौ नवासी",
+      "भारत 191/5, सीरीज में 2-0 की बढ़त": "भारत एक सौ इक्यानवे पर पाँच, सीरीज में दो शून्य की बढ़त",
+      "10-15 लोग, 2026-27 सत्र": "दस से पंद्रह लोग, दो हज़ार छब्बीस सत्ताईस सत्र",
+      "5वें दिन, 6वीं बार, 21वीं सदी": "पाँचवें दिन, छठी बार, इक्कीसवीं सदी",
+      "टी20 और 5जी": "टी ट्वेंटी और फाइव जी",
+      "सी-130जे, 28-अंडर-पार": "सी-एक सौ तीस जे, अट्ठाईस-अंडर-पार",
+      "2024, 2025 और 2026.": "दो हज़ार चौबीस, दो हज़ार पच्चीस और दो हज़ार छब्बीस.",
+      "-5 डिग्री, ४० लोग": "माइनस पाँच डिग्री, चालीस लोग",
+      "फोन 9876543210": "फोन नौ आठ सात छह पाँच चार तीन दो एक शून्य",
+    };
+    for (const [written, said] of Object.entries(cases)) expect(speakable(written)).toBe(said.normalize("NFC"));
+  });
+
+  it("has a different word for every number to 99", () => {
+    const words = Array.from({ length: 100 }, (_, n) => hindiNumber(String(n)));
+    expect(new Set(words).size).toBe(100);
+    expect(words.every(Boolean)).toBe(true);
   });
 
   it("ends a Hindi headline with a danda", () => {

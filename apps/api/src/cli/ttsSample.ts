@@ -2,7 +2,7 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { parseArgs } from "node:util";
 import { and, createDb, databaseUrl, desc, eq, events, sql } from "@fr/db";
-import { TTS_HINDI_LANGUAGE, TTS_HINDI_SAMPLE_RATES, TTS_LANGUAGE, TTS_SAMPLE_RATES, TTS_SAMPLE_VOICES } from "@fr/shared";
+import { TTS_HINDI_GAIN_DB, TTS_HINDI_LANGUAGE, TTS_HINDI_SAMPLE_RATES, TTS_LANGUAGE, TTS_SAMPLE_RATES, TTS_SAMPLE_VOICES } from "@fr/shared";
 import { googleSynthesize, parseServiceAccount } from "../tts/clients.js";
 import { synthesizeLogged } from "../tts/generate.js";
 import { withEndGap } from "../tts/gap.js";
@@ -11,7 +11,7 @@ import { markupFor } from "../tts/speech.js";
 // Reads one card in several voices and speaking rates, to pick TTS_VOICE and TTS_SPEAKING_RATE by ear.
 // Writes MP3s to a local folder (never R2). Each file is a real Chirp call, logged and counted toward the cap.
 //   pnpm tts:sample [--event <id>] [--voices Aoede,Charon] [--rates 0.95,1] [--out tts-samples] [--headline]
-//                   [--lang hi --text card.txt]
+//                   [--lang hi --text card.txt] [--gain 6]
 // --headline reads driving mode's clip: the headline alone.
 // --lang hi uses the hi-IN voices; --text reads a file instead of a card: headline on the first line, then the text.
 // Without --event it takes the newest published card that has a number in it (rupees, per cent, counts).
@@ -22,6 +22,7 @@ const { values } = parseArgs({
     rates: { type: "string" },
     lang: { type: "string", default: "en" },
     text: { type: "string" },
+    gain: { type: "string" },
     headline: { type: "boolean", default: false },
     out: { type: "string", default: "tts-samples" },
   },
@@ -43,6 +44,8 @@ async function cardFromFile(path: string) {
   const [headline, ...body] = (await readFile(path, "utf8")).trim().split("\n");
   return { id: null, headline: headline!, neutral: body.join(" ").trim() };
 }
+
+const volumeGainDb = values.gain ? Number(values.gain) : hindi ? TTS_HINDI_GAIN_DB : undefined;
 
 const database = createDb(databaseUrl());
 try {
@@ -70,7 +73,7 @@ try {
   const synthesize = googleSynthesize(serviceAccount);
   for (const name of voices) {
     for (const speakingRate of rates) {
-      const mp3 = await synthesizeLogged(db, synthesize, { markup, voice: { name, speakingRate }, eventId: card.id, part });
+      const mp3 = await synthesizeLogged(db, synthesize, { markup, voice: { name, speakingRate, volumeGainDb }, eventId: card.id, part });
       const file = resolve(outDir, `${name.replace(/^.*-Chirp3-HD-/, "")}-${speakingRate}.mp3`);
       await writeFile(file, withEndGap(mp3));
       console.log(file);

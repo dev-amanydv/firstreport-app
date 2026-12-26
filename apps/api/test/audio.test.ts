@@ -1,7 +1,7 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { eq, events, sql, ttsCalls, type Database } from "@fr/db";
+import { cardTextHash, eq, events, eventTranslations, sql, ttsCalls, type Database } from "@fr/db";
 import { openTestDb } from "@fr/db/testing";
-import { appConfigSchema, cardPayloadSchema, MODE_LIMITS, TTS_FREE_MONTHLY_CHARS, TTS_HEADLINE_RESERVE_SHARE } from "@fr/shared";
+import { appConfigSchema, cardPayloadSchema, feedSchema, MODE_LIMITS, TTS_FREE_MONTHLY_CHARS, TTS_HINDI_GAIN_DB, TTS_HINDI_SPEAKING_RATE, TTS_HINDI_VOICE, TTS_HEADLINE_RESERVE_SHARE } from "@fr/shared";
 import { buildServer } from "../src/server.js";
 import { TtsNotBilled, type TtsClients } from "../src/tts/clients.js";
 import { addEvent } from "./seed.js";
@@ -196,5 +196,54 @@ describe("GET /v1/events/:id/audio?part=headline", () => {
     const loser = await addEvent(db, { status: "merged", mergedIntoId: survivor.id });
     expect((await headlineAudio(loser.id)).headers.location).toBe(`/v1/events/${survivor.id}/audio?part=headline`);
     expect((await app.inject(`/v1/events/${survivor.id}/audio?part=left`)).statusCode).toBe(400);
+  });
+});
+
+describe("Hindi audio", () => {
+  const hindi = (id: string, part = "headline") => app.inject({ method: "GET", url: `/v1/events/${id}/audio?part=${part}&lang=hi` });
+  async function addHindi() {
+    const event = await addEvent(db, { headline: "Quake in Kangra", neutral: "A quake hit Kangra at 9:50." });
+    const [row] = await db.select({ hash: cardTextHash }).from(events).where(eq(events.id, event.id));
+    await db
+      .insert(eventTranslations)
+      .values({ eventId: event.id, lang: "hi", status: "ok", headline: "कांगड़ा में भूकंप", neutral: "रात 9:50 बजे भूकंप आया।", sourceHash: row!.hash, promptVersion: 1 });
+    return event;
+  }
+  const feed = async (query: string) => feedSchema.parse((await app.inject(`/v1/feed?${query}`)).json()).items;
+
+  it("speaks the translation in the Hindi voice, once, and keeps it apart from the English clip", async () => {
+    const event = await addHindi();
+    const english = (await headlineAudio(event.id)).json() as { url: string };
+    const { url } = (await hindi(event.id)).json() as { url: string };
+    expect(url).toMatch(new RegExp(`/audio/${event.id}/hi-headline-[0-9a-f]{16}\\.mp3$`));
+    expect(synthesize).toHaveBeenLastCalledWith("कांगड़ा में भूकंप।".normalize("NFC"), { name: TTS_HINDI_VOICE, speakingRate: TTS_HINDI_SPEAKING_RATE, volumeGainDb: TTS_HINDI_GAIN_DB });
+    expect((await hindi(event.id)).json()).toEqual({ url });
+    expect(synthesize).toHaveBeenCalledTimes(2);
+
+    const { url: whole } = (await hindi(event.id, "card")).json() as { url: string };
+    expect(synthesize.mock.lastCall![0]).toContain("नौ पचास बजे");
+    expect((await feed("lang=hi"))[0]).toMatchObject({ lang: "hi", headlineAudioUrl: url, audioUrl: whole });
+    expect((await feed("lang=en"))[0]).toMatchObject({ lang: "en", headlineAudioUrl: english.url, audioUrl: null });
+  });
+
+  it("answers 404 for a card with no Hindi, and once the English was rewritten", async () => {
+    const plain = await addEvent(db);
+    expect((await hindi(plain.id)).statusCode).toBe(404);
+    const event = await addHindi();
+    await db.update(events).set({ neutral: "Rewritten." }).where(eq(events.id, event.id));
+    expect((await hindi(event.id)).statusCode).toBe(404);
+    expect(synthesize).not.toHaveBeenCalled();
+  });
+
+  it("counts toward the same cap as English", async () => {
+    await db.insert(ttsCalls).values({ provider: "x", voice: "x", chars: CAP, latencyMs: 1, ok: true });
+    expect((await hindi((await addHindi()).id)).json()).toEqual({ error: "tts_cap" });
+  });
+
+  it("lists only translated cards with translated=1", async () => {
+    await addEvent(db);
+    const event = await addHindi();
+    expect(await feed("lang=hi")).toHaveLength(2);
+    expect((await feed("lang=hi&translated=1")).map((card) => card.id)).toEqual([event.id]);
   });
 });

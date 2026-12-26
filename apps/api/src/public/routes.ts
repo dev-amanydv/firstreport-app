@@ -25,8 +25,10 @@ import {
 import { decodeCursor, eventCard, explore, feed, latestQuiz, search, summary, timeline, tour } from "./queries.js";
 
 const langQuery = z.object({ lang: langSchema.optional() });
+// translated=1 leaves out cards that would come in English (driving mode in Hindi).
 // place moves that city's and state's cards up; scope=local keeps only the state's.
 const feedQuery = langQuery.extend({
+  translated: z.literal("1").optional(),
   place: placeIdSchema.optional(),
   scope: feedScopeSchema.optional(),
   category: categorySchema.optional(),
@@ -52,7 +54,7 @@ export async function publicRoutes(app: FastifyInstance, { db, ttsAvailable = fa
     if (cursor === null) return reply.code(400).send({ error: "invalid cursor" });
     if (query.scope && !query.place) return reply.code(400).send({ error: "scope needs a place" });
     const place = placeById(query.place) ?? undefined;
-    return feed(db, { category: query.category, cursor, limit: query.limit, lang: query.lang, place, localScope: query.scope === "local" });
+    return feed(db, { category: query.category, cursor, limit: query.limit, lang: query.lang, place, localScope: query.scope === "local", translatedOnly: query.translated === "1" });
   });
 
   app.get("/events/:id", async (request, reply) => {

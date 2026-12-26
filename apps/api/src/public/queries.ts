@@ -8,6 +8,7 @@ import {
   events,
   eventTranslations,
   gte,
+  isNotNull,
   or,
   quizzes,
   sql,
@@ -96,6 +97,10 @@ const cardColumns = {
   headlineAudioHash: events.headlineAudioHash,
   translatedHeadline: eventTranslations.headline,
   translatedNeutral: eventTranslations.neutral,
+  translatedAudioUrl: eventTranslations.audioUrl,
+  translatedAudioHash: eventTranslations.audioHash,
+  translatedHeadlineAudioUrl: eventTranslations.headlineAudioUrl,
+  translatedHeadlineAudioHash: eventTranslations.headlineAudioHash,
   translatedLabel: storyTranslations.label,
 };
 
@@ -103,7 +108,7 @@ const cardColumns = {
 type MaybeLang = Lang | undefined;
 
 // The translation a reader may see: checked, and made from the card's current English text.
-const translationJoin = (lang: MaybeLang) =>
+export const translationJoin = (lang: MaybeLang) =>
   and(
     eq(eventTranslations.eventId, events.id),
     sql`${eventTranslations.lang} = ${lang ?? "en"}`,
@@ -137,6 +142,10 @@ type CardRow = {
   headlineAudioHash: string | null;
   translatedHeadline: string | null;
   translatedNeutral: string | null;
+  translatedAudioUrl: string | null;
+  translatedAudioHash: string | null;
+  translatedHeadlineAudioUrl: string | null;
+  translatedHeadlineAudioHash: string | null;
   translatedLabel: string | null;
 };
 
@@ -187,20 +196,31 @@ function toCard(row: CardRow, cardSources: { name: string; url: string }[], imag
   const perspectives = perspectivesEnabled();
   // Left/right are not translated, so a contested card stays in English as a whole.
   const translated = lang && lang !== "en" && row.translatedHeadline && row.translatedNeutral && !(perspectives && row.contested) ? lang : null;
+  const said = translated
+    ? {
+        headline: row.translatedHeadline,
+        neutral: row.translatedNeutral,
+        audioUrl: row.translatedAudioUrl,
+        audioHash: row.translatedAudioHash,
+        headlineAudioUrl: row.translatedHeadlineAudioUrl,
+        headlineAudioHash: row.translatedHeadlineAudioHash,
+      }
+    : { ...row, audioHash: row.audioTextHash };
   const card: CardPayload = {
     id: row.id,
     ...(lang ? { lang: translated ?? "en" } : {}),
-    headline: (translated ? row.translatedHeadline : row.headline) ?? "",
+    headline: said.headline ?? "",
     category: row.category ?? "other",
     ...(row.places.length ? { places: row.places } : {}),
     firstSeenAt: row.firstSeenAt.toISOString(),
     imageUrl: row.imageUrl,
     imageCredit: row.imageUrl ? imageCredit : null,
-    neutral: (translated ? row.translatedNeutral : row.neutral) ?? "",
+    neutral: said.neutral ?? "",
     sources: cardSources,
     // Only while it still speaks the card's current text; after a rewrite the next tap voices it again.
-    audioUrl: row.audioUrl && row.audioTextHash === currentAudioHash(row) ? row.audioUrl : null,
-    headlineAudioUrl: row.headlineAudioUrl && row.headlineAudioHash === currentHeadlineAudioHash(row) ? row.headlineAudioUrl : null,
+    audioUrl: said.audioUrl && said.audioHash === currentAudioHash(said, translated ?? "en") ? said.audioUrl : null,
+    headlineAudioUrl:
+      said.headlineAudioUrl && said.headlineAudioHash === currentHeadlineAudioHash(said, translated ?? "en") ? said.headlineAudioUrl : null,
     story: row.storyId ? { id: row.storyId, eventCount: row.storyEventCount ?? 1, label: (translated ? row.translatedLabel : row.storyLabel) ?? "" } : null,
   };
   // While perspectives are disabled the keys are left out entirely, even for cards stored with them.
@@ -233,9 +253,9 @@ export function decodeCursor(value: string): Cursor | null {
   }
 }
 
-type FeedOptions = { category?: Category; cursor?: Cursor; limit: number; lang?: Lang; place?: Place; localScope?: boolean };
+type FeedOptions = { category?: Category; cursor?: Cursor; limit: number; lang?: Lang; place?: Place; localScope?: boolean; translatedOnly?: boolean };
 
-export async function feed(db: Db, { category, cursor, limit, lang, place, localScope = false }: FeedOptions) {
+export async function feed(db: Db, { category, cursor, limit, lang, place, localScope = false, translatedOnly = false }: FeedOptions) {
   const sortKey = placedSortKey(place);
   const shown = and(eq(events.status, "published"), placeFilter(place, localScope), category ? eq(events.category, category) : undefined);
   const rows = await db
@@ -247,6 +267,7 @@ export async function feed(db: Db, { category, cursor, limit, lang, place, local
     .where(
       and(
         shown,
+        translatedOnly ? isNotNull(eventTranslations.eventId) : undefined,
         cursor ? sql`(${sortKey}, ${events.id}) < (${cursor.key}::timestamptz, ${cursor.id}::uuid)` : undefined,
       ),
     )

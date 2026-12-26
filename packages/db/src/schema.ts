@@ -209,6 +209,11 @@ export const eventTranslations = pgTable(
     errors: text("errors").array().notNull().default([]),
     promptVersion: integer("prompt_version").notNull(),
     createdAt: createdAt(),
+    // Read aloud and driving mode in this language, like events.audio_url and headline_audio_url.
+    audioUrl: text("audio_url"),
+    audioHash: text("audio_hash"),
+    headlineAudioUrl: text("headline_audio_url"),
+    headlineAudioHash: text("headline_audio_hash"),
   },
   (t) => [primaryKey({ columns: [t.eventId, t.lang] })],
 );

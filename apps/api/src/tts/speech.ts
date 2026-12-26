@@ -1,11 +1,16 @@
 import { createHash } from "node:crypto";
 import {
   TTS_HEADLINE_PAUSE,
+  TTS_HINDI_GAIN_DB,
+  TTS_HINDI_SPEAKING_RATE,
+  TTS_HINDI_VOICE,
   TTS_PRONUNCIATIONS,
   TTS_SPEAKING_RATE,
   TTS_SPELLED_ACRONYMS,
   TTS_VOICE,
+  type Lang,
 } from "@fr/shared";
+import { hindiNumbers } from "./hindiNumbers.js";
 
 // What a card says when read aloud, as Chirp markup: the headline, a pause, then the card text, with news
 // shorthand written out the way an Indian newsreader says it ("₹500 crore" → "500 crore rupees", "per cent").
@@ -49,21 +54,26 @@ function spell(acronym: string, plural: string | undefined) {
   return acronym.toUpperCase().split("").join(" ") + (plural ? "s" : "");
 }
 
-// Hindi cards: the same idea in Hindi words ("₹500 करोड़" → "500 करोड़ रुपये"). Acronyms are left to the hi-IN voice.
+// Hindi cards: the same idea in Hindi words ("₹500 करोड़" → "पाँच सौ करोड़ रुपये"), numbers included. Acronyms are left to the hi-IN voice.
 const DEVANAGARI = /[\u0900-\u097F]/;
-const HINDI_RUPEES = /(?:₹|रु\.)\s?(\d[\d,]*(?:\.\d+)?)((?:\s(?:लाख करोड़|करोड़|लाख|हज़ार|हजार|अरब|मिलियन|बिलियन)(?![\u0900-\u097F]))?)(?:\s(?:रुपये|रुपए))?/g;
+const HINDI_AMOUNT = "\\s?(\\d[\\d,]*(?:\\.\\d+)?)((?:\\s(?:लाख करोड़|करोड़|लाख|हज़ार|हजार|अरब|मिलियन|बिलियन)(?![\\u0900-\\u097F]))?)";
+const HINDI_RUPEES = new RegExp(`(?:₹|रु\\.)${HINDI_AMOUNT}(?:\\s(?:रुपये|रुपए))?`.normalize("NFC"), "g");
+const HINDI_DOLLARS = new RegExp(`\\$${HINDI_AMOUNT}(?:\\sडॉलर)?`.normalize("NFC"), "g");
 
 function speakableHindi(text: string): string {
-  return text
+  const said = text
     .normalize("NFC")
     .replace(/\[/g, "(")
     .replace(/\]/g, ")")
     .replace(HINDI_RUPEES, "$1$2 रुपये")
+    .replace(HINDI_DOLLARS, "$1$2 डॉलर")
+    .replace(/(\d)\s?°\s?(?:C|सेल्सियस|से\.)/g, "$1 डिग्री सेल्सियस")
     .replace(/(\d)\s?%/g, "$1 प्रतिशत")
     .replace(/(\d)\s?(?:किमी|कि\.मी\.)(?![\u0900-\u097F])/g, "$1 किलोमीटर")
-    .replace(/\s*[—–]\s*|\s+-\s+/g, ", ")
+    .replace(/\s*—\s*|\s+[–-]\s+/g, ", ")
     .replace(/\s+/g, " ")
     .trim();
+  return hindiNumbers(said);
 }
 
 export function speakable(text: string): string {
@@ -110,23 +120,25 @@ export type AudioPart = "card" | "headline";
 export const markupFor = (part: AudioPart, card: { headline: string | null; neutral: string | null }) =>
   part === "headline" ? headlineMarkup(card) : spokenMarkup(card);
 
-export type Voice = { name: string; speakingRate: number };
+export type Voice = { name: string; speakingRate: number; volumeGainDb?: number };
 export const DEFAULT_VOICE: Voice = { name: TTS_VOICE, speakingRate: TTS_SPEAKING_RATE };
+export const HINDI_VOICE: Voice = { name: TTS_HINDI_VOICE, speakingRate: TTS_HINDI_SPEAKING_RATE, volumeGainDb: TTS_HINDI_GAIN_DB };
+export const VOICES: Record<Lang, Voice> = { en: DEFAULT_VOICE, hi: HINDI_VOICE };
 
 // Everything that changes the sound is in the hash, so a new voice, rate or pronunciation re-voices a card on
 // its next tap under a new file name (no cache purge needed).
 export function audioHash(markup: string, voice: Voice = DEFAULT_VOICE): string {
   return createHash("sha256")
-    .update(JSON.stringify([voice.name, voice.speakingRate, TTS_PRONUNCIATIONS, markup]))
+    .update(JSON.stringify([voice.name, voice.speakingRate, TTS_PRONUNCIATIONS, markup, ...(voice.volumeGainDb ? [voice.volumeGainDb] : [])]))
     .digest("hex")
     .slice(0, 16);
 }
 
 // The hash of what the card says now, or null for a card with no text.
-export function currentAudioHash(card: { headline: string | null; neutral: string | null }): string | null {
-  return card.neutral ? audioHash(spokenMarkup(card)) : null;
+export function currentAudioHash(card: { headline: string | null; neutral: string | null }, lang: Lang = "en"): string | null {
+  return card.neutral ? audioHash(spokenMarkup(card), VOICES[lang]) : null;
 }
 
-export function currentHeadlineAudioHash(card: { headline: string | null }): string | null {
-  return card.headline ? audioHash(headlineMarkup(card)) : null;
+export function currentHeadlineAudioHash(card: { headline: string | null }, lang: Lang = "en"): string | null {
+  return card.headline ? audioHash(headlineMarkup(card), VOICES[lang]) : null;
 }
