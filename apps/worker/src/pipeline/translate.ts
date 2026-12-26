@@ -110,7 +110,8 @@ type PendingCard = {
   storyLabel: string | null;
 };
 
-// Recent published cards with no translation of their current text, most outlets first, then newest.
+// Recent published cards with no translation of their current text: news for everyone before news that only one
+// state sees, then most outlets first, then newest.
 // A failed one is tried again only once the English or the prompt version changes.
 async function pendingCards(db: Db, lang: TargetLang, limit: number) {
   const rows = await db.execute<PendingCard>(sql`
@@ -126,7 +127,7 @@ async function pendingCards(db: Db, lang: TargetLang, limit: number) {
         where t.event_id = events.id and t.lang = ${lang} and t.source_hash = ${cardTextHash}
           and (t.status = 'ok' or t.prompt_version = ${TRANSLATE_PROMPT_VERSION})
       )
-    order by (select count(distinct a.source_id) from articles a where a.event_id = events.id) desc, events.first_seen_at desc, events.id
+    order by events.local_only, (select count(distinct a.source_id) from articles a where a.event_id = events.id) desc, events.first_seen_at desc, events.id
     limit ${limit}
   `);
   return [...rows];

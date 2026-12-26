@@ -158,6 +158,23 @@ describe("translateNews", () => {
     expect(await run()).toMatchObject({ cards: 0, stopped: null });
   });
 
+  it("takes news for everyone before one state's local news", async () => {
+    const national = await addCard({ firstSeenAt: new Date(Date.now() - 2 * 3600_000) });
+    const local = await addCard({ localOnly: true });
+    // Money for one card: the first one's check uses up the day.
+    gemini.askJson.mockImplementation(async (purpose: string) => {
+      if (purpose === "translate") return HINDI;
+      await spend(TRANSLATION_DAILY_USD);
+      return FINE;
+    });
+    expect(await run()).toMatchObject({ cards: 1, stopped: "spend" });
+    expect((await rows()).map((row) => row.eventId)).toEqual([national]);
+    // The next day's money reaches the local one.
+    await db.delete(llmCalls);
+    await run();
+    expect((await rows()).map((row) => row.eventId).sort()).toEqual([national, local].sort());
+  });
+
   it("skips old and unpublished cards", async () => {
     await addCard({ firstSeenAt: new Date(Date.now() - 48 * 3600_000) });
     await addCard({ status: "hidden" });
