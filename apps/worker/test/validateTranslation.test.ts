@@ -26,6 +26,10 @@ describe("validateTranslation", () => {
     expect(check({ text: good.text.replace("53", "५३").replace("120000", "1,20,000") })).toEqual([]);
   });
 
+  it("takes a hyphen before the English unit", () => {
+    expect(check({}, { text: source.text.replace("₹2 crore", "₹2-crore") })).toEqual([]);
+  });
+
   it("accepts either spelling of करोड़", () => {
     expect(check({ text: good.text.replace("ड़ प्रति", "\u095c प्रति") })).toEqual([]);
   });

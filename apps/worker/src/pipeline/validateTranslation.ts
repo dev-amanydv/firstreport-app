@@ -61,7 +61,8 @@ export function validateTranslation(lang: TargetLang, source: TranslationSource,
   if (added.length) errors.push(`these numbers are not in the English: ${added.join(", ")}`);
 
   for (const [unit, translated] of Object.entries(SCRIPT[lang].units)) {
-    const inEnglish = new RegExp(`\\d\\s*${unit}`, "i").test(english);
+    // "Rs 6,000-crore" too.
+    const inEnglish = new RegExp(`\\d[\\s-]*${unit}`, "i").test(english);
     const inTranslation = new RegExp(`\\d\\s*${translated.normalize("NFC")}`).test(all.normalize("NFC"));
     if (inEnglish !== inTranslation) errors.push(inEnglish ? `"${unit}" must be written as ${translated}` : `${translated} is not a unit in the English`);
   }
