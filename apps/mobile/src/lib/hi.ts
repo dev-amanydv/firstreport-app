@@ -94,7 +94,7 @@ export const hi = {
   Headlines: "हेडलाइन",
   "Full stories": "पूरी खबरें",
   "{n} of {total}": "{total} में से {n}",
-  "Voice language": "आवाज़ की भाषा",
+  "Listen in Hindi": "हिंदी में सुनें",
   "No Hindi stories yet": "अभी हिंदी में कोई खबर नहीं",
   "New ones come in through the day. You can listen in English meanwhile.": "दिन भर नई खबरें आती रहती हैं। तब तक अंग्रेज़ी में सुन सकते हैं।",
   "Listen in English": "अंग्रेज़ी में सुनें",

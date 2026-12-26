@@ -65,15 +65,8 @@ export default function DriveScreen() {
           <Segment selected={mode === "headlines"} label={t("Headlines")} onPress={() => setListenMode("headlines")} />
           <Segment selected={mode === "full"} label={t("Full stories")} onPress={() => setListenMode("full")} />
         </View>
+        {hindi ? <LanguageButton lang={lang} /> : null}
       </View>
-      {hindi ? (
-        <View style={[styles.modes, styles.langs]} accessibilityRole="tablist" accessibilityLabel={t("Voice language")}>
-          {LANGS.map(({ id, name }) => (
-            <Segment key={id} selected={lang === id} label={name} onPress={() => setListenLang(id)} />
-          ))}
-        </View>
-      ) : null}
-
       {phase === "untranslated" ? (
         <NoHindi />
       ) : over ? (
@@ -133,11 +126,22 @@ function StayAwake() {
   return null;
 }
 
-// Each language in its own words, whatever the app's.
-const LANGS: { id: Lang; name: string }[] = [
-  { id: "hi", name: "हिंदी" },
-  { id: "en", name: "English" },
-];
+// Names the language it switches to, in that language, like the switch on a translated card.
+function LanguageButton({ lang }: { lang: Lang }) {
+  const toHindi = lang === "en";
+  return (
+    <Pressable
+      onPress={press(() => setListenLang(toHindi ? "hi" : "en"))}
+      accessibilityRole="button"
+      accessibilityLabel={toHindi ? t("Listen in Hindi") : t("Listen in English")}
+      style={({ pressed }) => [styles.language, pressed && styles.pressed]}
+    >
+      <Text numberOfLines={1} maxFontSizeMultiplier={1.1} style={styles.languageText}>
+        {toHindi ? "हिंदी" : "EN"}
+      </Text>
+    </Pressable>
+  );
+}
 
 function Segment({ selected, label, onPress }: { selected: boolean; label: string; onPress: () => void }) {
   return (
@@ -147,7 +151,7 @@ function Segment({ selected, label, onPress }: { selected: boolean; label: strin
       accessibilityState={{ selected }}
       style={[styles.mode, selected && styles.modeOn]}
     >
-      <Text numberOfLines={1} maxFontSizeMultiplier={1.2} style={[styles.modeText, selected && styles.modeTextOn]}>
+      <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} maxFontSizeMultiplier={1.2} style={[styles.modeText, selected && styles.modeTextOn]}>
         {label}
       </Text>
     </Pressable>
@@ -281,9 +285,10 @@ const styles = StyleSheet.create({
   top: { flexDirection: "row", alignItems: "center", gap: 8, paddingTop: 8, paddingLeft: 8, paddingRight: 20 },
   close: { width: 60, height: 60, alignItems: "center", justifyContent: "center" },
   modes: { flex: 1, flexDirection: "row", padding: 4, borderRadius: 16, backgroundColor: dark.segment },
-  langs: { flex: 0, marginTop: 8, marginHorizontal: 20 },
   mode: { flex: 1, height: 48, borderRadius: 12, alignItems: "center", justifyContent: "center" },
   modeOn: { backgroundColor: dark.segmentOn },
+  language: { width: 60, height: 56, borderRadius: 16, alignItems: "center", justifyContent: "center", backgroundColor: dark.segment },
+  languageText: { ...sans.semibold, fontSize: 17, color: dark.ink },
   modeText: { ...sans.medium, fontSize: 17, color: dark.body },
   modeTextOn: { ...sans.semibold, color: dark.ink },
   story: { flex: 1, justifyContent: "center", paddingHorizontal: 24, overflow: "hidden" },
