@@ -1,4 +1,4 @@
-import { FEED_PROGRESS_WINDOW_HOURS, LISTEN_AHEAD, LISTEN_PARALLEL_DOWNLOADS, LISTEN_QUEUE_MAX, type CardPayload } from "@fr/shared";
+import { FEED_PROGRESS_WINDOW_HOURS, LISTEN_AHEAD, LISTEN_PARALLEL_DOWNLOADS, LISTEN_QUEUE_MAX, type CardPayload, type Lang } from "@fr/shared";
 
 // Driving mode's rules, with no player in them (src/listen.ts holds that).
 
@@ -6,10 +6,10 @@ export type ListenMode = keyof typeof LISTEN_AHEAD;
 
 export const parseListenMode = (raw: string | null): ListenMode => (raw === "full" ? "full" : "headlines");
 
-// What one session reads: the feed's order, the past day only, and nothing already heard.
-export function listenQueue(items: CardPayload[], now: number, heard: ReadonlySet<string> = new Set()): CardPayload[] {
+// What one session reads: the feed's order, the past day only, in one language, and nothing already heard.
+export function listenQueue(items: CardPayload[], now: number, lang: Lang, heard: ReadonlySet<string> = new Set()): CardPayload[] {
   const oldest = now - FEED_PROGRESS_WINDOW_HOURS * 3_600_000;
-  return items.filter((card) => Date.parse(card.firstSeenAt) > oldest && !heard.has(card.id)).slice(0, LISTEN_QUEUE_MAX);
+  return items.filter((card) => Date.parse(card.firstSeenAt) > oldest && (card.lang ?? "en") === lang && !heard.has(card.id)).slice(0, LISTEN_QUEUE_MAX);
 }
 
 // A story's clip: being fetched, on the phone, waiting for another try, or given up on.

@@ -97,8 +97,7 @@ export const Card = memo(function Card({ card: served, palette, width, height, a
   const config = useAppConfig();
   const focused = useIsFocused();
   const overlayOpen = useAnyOverlayOpen();
-  // The voice is English, so it is offered only over English text.
-  const readAloud = config.data?.tts === true && !tour && (card.lang ?? "en") === "en";
+  const readAloud = config.data?.tts === true && !tour;
   const canPlay = active && focused && !overlayOpen && sharing === null;
 
   // The card is one screen tall and its text is not, so the text is measured before the card is first drawn and

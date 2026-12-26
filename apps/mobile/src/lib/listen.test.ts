@@ -9,11 +9,18 @@ const ready = (uri: string): Clip => ({ state: "ready", uri });
 describe("listenQueue", () => {
   it("keeps the feed's order, the past day only, and leaves out what was heard", () => {
     const items = [card("a"), card("b", 25), card("c", 23), card("d")];
-    expect(listenQueue(items, NOW, new Set(["d"])).map((c) => c.id)).toEqual(["a", "c"]);
+    expect(listenQueue(items, NOW, "en", new Set(["d"])).map((c) => c.id)).toEqual(["a", "c"]);
+  });
+
+  it("reads one language only", () => {
+    const hindi = { ...card("h"), lang: "hi" as const };
+    const items = [card("a"), hindi, { ...card("e"), lang: "en" as const }];
+    expect(listenQueue(items, NOW, "hi").map((c) => c.id)).toEqual(["h"]);
+    expect(listenQueue(items, NOW, "en").map((c) => c.id)).toEqual(["a", "e"]);
   });
 
   it("is capped", () => {
-    expect(listenQueue(Array.from({ length: 80 }, (_, i) => card(String(i))), NOW)).toHaveLength(LISTEN_QUEUE_MAX);
+    expect(listenQueue(Array.from({ length: 80 }, (_, i) => card(String(i))), NOW, "en")).toHaveLength(LISTEN_QUEUE_MAX);
   });
 });
 

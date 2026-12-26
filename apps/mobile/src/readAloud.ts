@@ -2,14 +2,19 @@ import { useSyncExternalStore } from "react";
 import { AppState } from "react-native";
 import { createAudioPlayer, setAudioModeAsync, type AudioPlayer, type AudioStatus } from "expo-audio";
 import { fetchAudioUrl } from "./api/client";
+import type { Lang } from "./lib/i18n";
 
 // Read aloud: one player for the whole app, so only one card ever speaks. The MP3 is the card's file in R2
 // (card.audioUrl), or, for a card no one has played yet, the one the API voices on this first tap.
 
-export type Phase = "idle" | "loading" | "playing" | "paused";
-type State = { cardId: string | null; phase: Phase };
+// A card and the language it is showing: the same card in English and in Hindi are two readings.
+type Readable = { id: string; lang?: Lang; audioUrl?: string | null };
+export const readingKey = (card: Readable) => `${card.id}:${card.lang ?? "en"}`;
 
-let state: State = { cardId: null, phase: "idle" };
+export type Phase = "idle" | "loading" | "playing" | "paused";
+type State = { key: string | null; phase: Phase };
+
+let state: State = { key: null, phase: "idle" };
 // Cards whose audio could not be had this session (over the month's cap, or an error): their speaker hides.
 let failed: ReadonlySet<string> = new Set();
 const urls = new Map<string, string>();
@@ -25,8 +30,8 @@ function set(next: Partial<State>) {
 }
 
 function onStatus(status: AudioStatus) {
-  if (!state.cardId || state.phase === "idle") return;
-  if (status.didJustFinish) set({ cardId: null, phase: "idle" });
+  if (!state.key || state.phase === "idle") return;
+  if (status.didJustFinish) set({ key: null, phase: "idle" });
   else if (status.playing && !status.isBuffering && state.phase === "loading") set({ phase: "playing" });
 }
 
@@ -47,17 +52,18 @@ export const onReadingStart = (callback: () => void) => {
 export function stopReading() {
   request++;
   player?.pause();
-  if (state.cardId) set({ cardId: null, phase: "idle" });
+  if (state.key) set({ key: null, phase: "idle" });
 }
 
 // Stops only if this card is the one speaking (a card leaving the screen must not silence another).
-export function stopReadingCard(cardId: string) {
-  if (state.cardId === cardId) stopReading();
+export function stopReadingCard(key: string) {
+  if (state.key === key) stopReading();
 }
 
-export async function toggleReading(card: { id: string; audioUrl?: string | null }) {
+export async function toggleReading(card: Readable) {
+  const key = readingKey(card);
   const audio = getPlayer();
-  if (state.cardId === card.id) {
+  if (state.key === key) {
     if (state.phase === "playing") {
       audio.pause();
       set({ phase: "paused" });
@@ -71,11 +77,11 @@ export async function toggleReading(card: { id: string; audioUrl?: string | null
   beforeReading();
   const mine = ++request;
   audio.pause();
-  set({ cardId: card.id, phase: "loading" });
+  set({ key, phase: "loading" });
   try {
-    const url = urls.get(card.id) ?? card.audioUrl ?? (await fetchAudioUrl(card.id));
+    const url = urls.get(key) ?? card.audioUrl ?? (await fetchAudioUrl(card.id, "card", card.lang ?? "en"));
     if (mine !== request) return;
-    urls.set(card.id, url);
+    urls.set(key, url);
     // Plays with the ringer on silent (the reader asked for it), and lowers other apps' sound meanwhile. Set on
     // every play: the mode is the whole app's, and driving mode sets its own.
     await setAudioModeAsync({ playsInSilentMode: true, interruptionMode: "duckOthers", shouldPlayInBackground: false });
@@ -84,8 +90,8 @@ export async function toggleReading(card: { id: string; audioUrl?: string | null
     audio.play();
   } catch {
     if (mine !== request) return;
-    failed = new Set(failed).add(card.id);
-    set({ cardId: null, phase: "idle" });
+    failed = new Set(failed).add(key);
+    set({ key: null, phase: "idle" });
   }
 }
 
@@ -100,8 +106,8 @@ function subscribe(listener: () => void) {
 }
 
 // This card's phase ("idle" unless it is the one speaking), and whether its audio is unavailable.
-export function useReading(cardId: string): { phase: Phase; unavailable: boolean } {
-  const phase = useSyncExternalStore(subscribe, () => (state.cardId === cardId ? state.phase : "idle"));
-  const unavailable = useSyncExternalStore(subscribe, () => failed.has(cardId));
+export function useReading(key: string): { phase: Phase; unavailable: boolean } {
+  const phase = useSyncExternalStore(subscribe, () => (state.key === key ? state.phase : "idle"));
+  const unavailable = useSyncExternalStore(subscribe, () => failed.has(key));
   return { phase, unavailable };
 }

@@ -4,6 +4,7 @@ import { createAudioPlayer, createAudioPlaylist, setAudioModeAsync, type AudioPl
 import { Directory, File, Paths } from "expo-file-system";
 import { LISTEN_DOWNLOAD_TRIES, LISTEN_RETRY_MS, LISTEN_WAIT_MAX_MS, type CardPayload } from "@fr/shared";
 import { fetchAudioUrl, fetchListenFeed, HttpError, type AudioPart, type FeedTabId } from "./api/client";
+import { getLang, parseLang, type Lang } from "./lib/i18n";
 import { listenQueue, parseListenMode, toAppend, toPrepare, type Clips, type ListenMode } from "./lib/listen";
 import { onReadingStart, stopReading } from "./readAloud";
 
@@ -20,10 +21,11 @@ export type ListenPhase =
   | "paused"
   | "waiting" // the clips on the phone ran out and the next one is not here
   | "done"
-  | "unavailable"; // no voice at all: switched off, over the month's cap, or no stories
-type State = { phase: ListenPhase; mode: ListenMode; cards: CardPayload[]; index: number; more: boolean };
+  | "unavailable" // no voice at all: switched off, over the month's cap, or no stories
+  | "untranslated"; // Hindi is chosen and no story of the past day is in Hindi yet
+type State = { phase: ListenPhase; mode: ListenMode; lang: Lang; cards: CardPayload[]; index: number; more: boolean };
 
-let state: State = { phase: "loading", mode: "headlines", cards: [], index: 0, more: false };
+let state: State = { phase: "loading", mode: "headlines", lang: "en", cards: [], index: 0, more: false };
 const listeners = new Set<() => void>();
 function set(next: Partial<State>) {
   state = { ...state, ...next };
@@ -31,6 +33,9 @@ function set(next: Partial<State>) {
 }
 
 const MODE_KEY = "fr.listenMode";
+// Unset until the reader picks one here; until then driving mode follows the app's language.
+const LANG_KEY = "fr.listenLang";
+export const isOver = (phase: ListenPhase) => phase === "done" || phase === "unavailable" || phase === "untranslated";
 const SILENCE = require("../assets/silence.mp3");
 
 let playlist: AudioPlaylist | null = null;
@@ -178,7 +183,7 @@ function append() {
 }
 
 function prepare() {
-  if (!active || state.phase === "done" || state.phase === "unavailable") return;
+  if (!active || isOver(state.phase)) return;
   const from = ended ? pointer : state.index;
   for (const index of toPrepare(clips, state.cards.length, from, state.mode, Date.now())) void load(index);
 }
@@ -186,11 +191,13 @@ function prepare() {
 // A refusal is final for this session; no signal, or a server in trouble, is worth another try.
 const refused = (error: unknown) => error instanceof HttpError && (error.status === 503 || error.status === 404);
 
+const clipKey = (card: CardPayload, part: AudioPart) => `${card.id}-${state.lang}-${part}`;
+
 async function clipFile(card: CardPayload, part: AudioPart): Promise<string> {
-  const key = `${card.id}-${part}`;
+  const key = clipKey(card, part);
   const stored = files.get(key);
   if (stored) return stored;
-  const url = (part === "headline" ? card.headlineAudioUrl : card.audioUrl) ?? (await fetchAudioUrl(card.id, part));
+  const url = (part === "headline" ? card.headlineAudioUrl : card.audioUrl) ?? (await fetchAudioUrl(card.id, part, state.lang));
   try {
     const file = await File.downloadFileAsync(url, new File(clipFolder(), `${key}.mp3`), { idempotent: true });
     files.set(key, file.uri);
@@ -222,7 +229,7 @@ async function load(index: number) {
     clips[index] = { state: "ready", uri };
   } catch (error) {
     if (mine !== run) return;
-    const hopeless = refused(error) || (downloadFailures.get(`${card.id}-${part}`) ?? 0) >= LISTEN_DOWNLOAD_TRIES;
+    const hopeless = refused(error) || (downloadFailures.get(clipKey(card, part)) ?? 0) >= LISTEN_DOWNLOAD_TRIES;
     clips[index] = hopeless ? { state: "skipped" } : { state: "retry", at: Date.now() + LISTEN_RETRY_MS };
     if (!hopeless && state.phase === "loading" && !state.more) set({ phase: "waiting" });
   }
@@ -259,8 +266,8 @@ function begin(cards: CardPayload[], from: number) {
 async function fetchQueue(): Promise<CardPayload[] | null> {
   const mine = run;
   try {
-    const feed = await fetchListenFeed(category);
-    return mine === run ? listenQueue(feed.items, Date.now(), heard) : null;
+    const feed = await fetchListenFeed(category, state.lang);
+    return mine === run ? listenQueue(feed.items, Date.now(), state.lang, heard) : null;
   } catch {
     return null;
   }
@@ -277,8 +284,9 @@ export async function startListening(from: FeedTabId) {
   set({ phase: "loading", cards: [], index: 0, more: false });
   // Sound with the ringer on silent, in place of other apps' sound (the lock-screen controls need that), and
   // on after the app is left.
-  const [stored] = await Promise.all([
+  const [stored, storedLang] = await Promise.all([
     AsyncStorage.getItem(MODE_KEY).catch(() => null),
+    AsyncStorage.getItem(LANG_KEY).catch(() => null),
     setAudioModeAsync({ playsInSilentMode: true, interruptionMode: "doNotMix", shouldPlayInBackground: true }).catch(() => {}),
   ]);
   if (mine !== run) return;
@@ -289,11 +297,35 @@ export async function startListening(from: FeedTabId) {
   } catch {
     // Left for the system to clear.
   }
-  set({ mode: parseListenMode(stored) });
+  set({ mode: parseListenMode(stored), lang: parseLang(storedLang) ?? getLang() });
+  await beginDay();
+}
+
+// The day's stories in the current language, from the newest.
+async function beginDay() {
+  const mine = run;
   const queue = await fetchQueue();
   if (mine !== run) return;
-  if (queue) begin(queue, 0);
-  else set({ phase: "unavailable" });
+  if (queue?.length) begin(queue, 0);
+  else set({ phase: queue && state.lang !== "en" ? "untranslated" : "unavailable" });
+}
+
+// Starts the day again in the other language: the two do not hold the same stories.
+export function setListenLang(lang: Lang) {
+  if (!active || lang === state.lang) return;
+  void AsyncStorage.setItem(LANG_KEY, lang).catch(() => {});
+  run++;
+  moreRequest++;
+  heard = new Set();
+  clips = [];
+  tracks = [];
+  ended = true;
+  wanted = true;
+  playlist?.pause();
+  playlist?.clear();
+  keepAlive(false);
+  set({ lang, phase: "loading", cards: [], index: 0, more: false });
+  void beginDay();
 }
 
 export function stopListening() {
@@ -308,7 +340,7 @@ export function stopListening() {
 }
 
 export function pauseListening() {
-  if (!active || state.phase === "done" || state.phase === "unavailable") return;
+  if (!active || isOver(state.phase)) return;
   wanted = false;
   playlist?.pause();
   keepAlive(false);
@@ -390,7 +422,7 @@ export async function tellMeMore(): Promise<boolean> {
 export function setListenMode(mode: ListenMode) {
   if (mode === state.mode) return;
   void AsyncStorage.setItem(MODE_KEY, mode).catch(() => {});
-  const over = state.phase === "done" || state.phase === "unavailable";
+  const over = isOver(state.phase);
   set({ mode });
   if (state.cards.length) begin(state.cards, over ? 0 : state.index);
 }

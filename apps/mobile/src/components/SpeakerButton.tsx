@@ -2,7 +2,7 @@ import { useEffect } from "react";
 import { ActivityIndicator, Pressable, StyleSheet } from "react-native";
 import * as Haptics from "expo-haptics";
 import type { CardPayload } from "@fr/shared";
-import { stopReadingCard, toggleReading, useReading } from "../readAloud";
+import { readingKey, stopReadingCard, toggleReading, useReading } from "../readAloud";
 import type { Palette } from "../theme/tokens";
 import { PauseIcon, SpeakerIcon } from "./icons";
 import { t } from "../lib/i18n";
@@ -14,12 +14,13 @@ const SLOP = (44 - ICON) / 2;
 // Reads the card's headline and text aloud, in the byline beside the bookmark. `canPlay` is false once the
 // card is not the one in front of the reader (swiped away, another tab or screen, a sheet open): it stops then.
 export function SpeakerButton({ palette, card, canPlay }: { palette: Palette; card: CardPayload; canPlay: boolean }) {
-  const { phase, unavailable } = useReading(card.id);
+  const key = readingKey(card);
+  const { phase, unavailable } = useReading(key);
 
   useEffect(() => {
-    if (!canPlay) stopReadingCard(card.id);
-  }, [canPlay, card.id]);
-  useEffect(() => () => stopReadingCard(card.id), [card.id]);
+    if (!canPlay) stopReadingCard(key);
+  }, [canPlay, key]);
+  useEffect(() => () => stopReadingCard(key), [key]);
 
   // No voice is better than a broken one: the speaker hides when this card's audio could not be had.
   if (unavailable) return null;

@@ -6,15 +6,17 @@ import * as Haptics from "expo-haptics";
 import { useKeepAwake } from "expo-keep-awake";
 import { StatusBar } from "expo-status-bar";
 import { CATEGORY_SHORT_LABELS, categorySchema, FEED_PROGRESS_WINDOW_HOURS, type CardPayload } from "@fr/shared";
+import { useAppConfig } from "../src/api/client";
 import { AgainIcon, BookmarkIcon, CloseIcon, MoreTextIcon, NextTrackIcon, PauseIcon, PlayIcon, PreviousTrackIcon } from "../src/components/icons";
 import { Text } from "../src/components/Text";
-import { useLang } from "../src/language";
-import { t } from "../src/lib/i18n";
+import { t, type Lang } from "../src/lib/i18n";
 import { headlineSize, type ListenMode } from "../src/lib/listen";
 import {
   checkForNew,
+  isOver,
   nextStory,
   previousStory,
+  setListenLang,
   setListenMode,
   startListening,
   stopListening,
@@ -34,8 +36,9 @@ export default function DriveScreen() {
   const insets = useSafeAreaInsets();
   const params = useLocalSearchParams<{ category?: string }>();
   const category = params.category === "local" ? "local" : (categorySchema.safeParse(params.category).data ?? null);
-  const { phase, mode, cards, index, more } = useListening();
+  const { phase, mode, lang, cards, index, more } = useListening();
   const card = cards[index];
+  const hindi = useAppConfig().data?.languages?.includes("hi") === true || lang === "hi";
 
   // No sign-in, notification or language sheet over it, and no banner.
   useOverlay(true);
@@ -44,7 +47,7 @@ export default function DriveScreen() {
     return stopListening;
   }, [category]);
 
-  const over = phase === "done" || phase === "unavailable";
+  const over = isOver(phase);
   return (
     <View style={[styles.screen, { paddingTop: insets.top, paddingBottom: Math.max(insets.bottom, 16) + 8 }]}>
       <StatusBar style="light" />
@@ -59,12 +62,21 @@ export default function DriveScreen() {
           <CloseIcon color={dark.ink} size={28} />
         </Pressable>
         <View style={styles.modes} accessibilityRole="tablist">
-          <ModeTab mode="headlines" selected={mode === "headlines"} label={t("Headlines")} />
-          <ModeTab mode="full" selected={mode === "full"} label={t("Full stories")} />
+          <Segment selected={mode === "headlines"} label={t("Headlines")} onPress={() => setListenMode("headlines")} />
+          <Segment selected={mode === "full"} label={t("Full stories")} onPress={() => setListenMode("full")} />
         </View>
       </View>
+      {hindi ? (
+        <View style={[styles.modes, styles.langs]} accessibilityRole="tablist" accessibilityLabel={t("Voice language")}>
+          {LANGS.map(({ id, name }) => (
+            <Segment key={id} selected={lang === id} label={name} onPress={() => setListenLang(id)} />
+          ))}
+        </View>
+      ) : null}
 
-      {over ? (
+      {phase === "untranslated" ? (
+        <NoHindi />
+      ) : over ? (
         <Ending ok={phase === "done"} count={cards.length} mode={mode} onRetry={() => void startListening(category)} />
       ) : (
         <>
@@ -121,10 +133,16 @@ function StayAwake() {
   return null;
 }
 
-function ModeTab({ mode, selected, label }: { mode: ListenMode; selected: boolean; label: string }) {
+// Each language in its own words, whatever the app's.
+const LANGS: { id: Lang; name: string }[] = [
+  { id: "hi", name: "हिंदी" },
+  { id: "en", name: "English" },
+];
+
+function Segment({ selected, label, onPress }: { selected: boolean; label: string; onPress: () => void }) {
   return (
     <Pressable
-      onPress={press(() => setListenMode(mode))}
+      onPress={press(onPress)}
       accessibilityRole="tab"
       accessibilityState={{ selected }}
       style={[styles.mode, selected && styles.modeOn]}
@@ -140,7 +158,6 @@ type NowReadingProps = { card: CardPayload | undefined; phase: string; index: nu
 
 // The headline pauses too: a target the size of half the screen.
 function NowReading({ card, phase, index, total, more }: NowReadingProps) {
-  const lang = useLang();
   const { height } = useWindowDimensions();
   const waiting = phase === "waiting";
   const headline = waiting ? t("Waiting for signal") : (card?.headline ?? t("Getting your headlines"));
@@ -149,9 +166,7 @@ function NowReading({ card, phase, index, total, more }: NowReadingProps) {
     ? t("Your news carries on by itself when the connection is back.")
     : more
       ? t("Reading the full story")
-      : lang === "hi"
-        ? t("Read in English for now")
-        : null;
+      : null;
   return (
     <Pressable onPress={press(toggleListening)} accessible={false} style={styles.story}>
       {card ? (
@@ -204,6 +219,25 @@ function SaveStory({ card }: { card: CardPayload | undefined }) {
   );
 }
 
+// Hindi is chosen, and none of the past day's stories is translated yet.
+function NoHindi() {
+  return (
+    <>
+      <View style={styles.story}>
+        <Text accessibilityRole="header" style={[styles.headline, { fontSize: 40, lineHeight: 44 }]}>
+          {t("No Hindi stories yet")}
+        </Text>
+        <Text style={styles.note}>{t("New ones come in through the day. You can listen in English meanwhile.")}</Text>
+      </View>
+      <View style={styles.end}>
+        <Pressable onPress={press(() => setListenLang("en"))} accessibilityRole="button" style={({ pressed }) => [styles.endButton, pressed && styles.mainPressed]}>
+          <Text style={[styles.endText, { color: dark.canvas }]}>{t("Listen in English")}</Text>
+        </Pressable>
+      </View>
+    </>
+  );
+}
+
 function Ending({ ok, count, mode, onRetry }: { ok: boolean; count: number; mode: ListenMode; onRetry: () => void }) {
   const stories = count === 1 ? t("1 story") : t("{n} stories", { n: count });
   return (
@@ -247,6 +281,7 @@ const styles = StyleSheet.create({
   top: { flexDirection: "row", alignItems: "center", gap: 8, paddingTop: 8, paddingLeft: 8, paddingRight: 20 },
   close: { width: 60, height: 60, alignItems: "center", justifyContent: "center" },
   modes: { flex: 1, flexDirection: "row", padding: 4, borderRadius: 16, backgroundColor: dark.segment },
+  langs: { flex: 0, marginTop: 8, marginHorizontal: 20 },
   mode: { flex: 1, height: 48, borderRadius: 12, alignItems: "center", justifyContent: "center" },
   modeOn: { backgroundColor: dark.segmentOn },
   modeText: { ...sans.medium, fontSize: 17, color: dark.body },
