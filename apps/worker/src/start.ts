@@ -41,19 +41,33 @@ const boss = new PgBoss(databaseUrl());
 boss.on("error", (error) => console.error("pg-boss error", error));
 
 await boss.start();
+
+// There is one worker, so a job still active at its start belongs to one that was stopped halfway (a deploy). It would
+// block its singleton queue until it expired: an hour without news on 2026-12-26.
+async function clearDeadJobs(queue: string) {
+  // The default limit is the oldest 1,000 jobs, less than the week of ticks pg-boss keeps.
+  const dead = (await boss.findJobs(queue, { limit: 100_000 })).filter((job) => job.state === "active").map((job) => job.id);
+  if (!dead.length) return;
+  await boss.fail(queue, dead, { message: "the worker was stopped halfway" });
+  console.warn(`${queue}: cleared ${dead.length} job(s) left by a stopped worker`);
+}
+
 await boss.createQueue(TICK_QUEUE, { policy: "singleton", expireInSeconds: TICK_EXPIRE_SECONDS, retryLimit: 0 });
+await clearDeadJobs(TICK_QUEUE);
 await boss.schedule(TICK_QUEUE, TICK_CRON);
 await boss.work(TICK_QUEUE, async () => {
   await runTick(database, { dryRun: false, gemini, push });
 });
 
 await boss.createQueue(NIGHTLY_QUEUE, { policy: "singleton", expireInSeconds: NIGHTLY_EXPIRE_SECONDS, retryLimit: 0 });
+await clearDeadJobs(NIGHTLY_QUEUE);
 await boss.schedule(NIGHTLY_QUEUE, NIGHTLY_CRON, null, { tz: TIMEZONE });
 await boss.work(NIGHTLY_QUEUE, async () => {
   await runNightly(database);
 });
 
 await boss.createQueue(QUIZ_QUEUE, { policy: "singleton", expireInSeconds: QUIZ_EXPIRE_SECONDS, retryLimit: 0 });
+await clearDeadJobs(QUIZ_QUEUE);
 await boss.schedule(QUIZ_QUEUE, QUIZ_CRON, null, { tz: TIMEZONE });
 await boss.work(QUIZ_QUEUE, async () => {
   if (!gemini) return console.warn("GEMINI_API_KEY is not set: daily quiz skipped");
