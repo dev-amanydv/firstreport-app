@@ -300,7 +300,8 @@ const styles = StyleSheet.create({
   dimmed: { opacity: 0.5 },
   note: { ...sans.regular, fontSize: 18, lineHeight: 25, color: dark.body, marginTop: 16 },
   deck: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 16 },
-  skip: { width: 96, height: 120, alignItems: "center", justifyContent: "center" },
+  // 96 wide, less on a narrow phone.
+  skip: { flexBasis: 96, flexShrink: 1, height: 120, alignItems: "center", justifyContent: "center" },
   main: { width: 148, height: 148, borderRadius: 74, alignItems: "center", justifyContent: "center", backgroundColor: dark.ink },
   mainPressed: { opacity: 0.8 },
   low: { flexDirection: "row", gap: 10, paddingTop: 24, paddingHorizontal: 16 },

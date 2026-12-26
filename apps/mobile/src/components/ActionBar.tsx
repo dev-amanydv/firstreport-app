@@ -112,12 +112,14 @@ const styles = StyleSheet.create({
     right: 0,
     bottom: 0,
     height: metrics.actionBarHeight,
+    paddingHorizontal: 12,
     alignItems: "center",
     justifyContent: "center",
   },
   pill: {
     height: PILL_HEIGHT,
     borderRadius: PILL_HEIGHT / 2,
+    maxWidth: "100%",
     flexDirection: "row",
     alignItems: "center",
   },
@@ -132,6 +134,7 @@ const styles = StyleSheet.create({
     gap: 7,
   },
   timelineText: { ...sans.semibold, fontSize: 14, lineHeight: 18, includeFontPadding: false },
-  action: { width: ACTION_WIDTH, height: PILL_HEIGHT, alignItems: "center", justifyContent: "center" },
+  // The icons move closer together on a narrow phone, so the pill stays inside the card.
+  action: { flexBasis: ACTION_WIDTH, flexShrink: 1, height: PILL_HEIGHT, alignItems: "center", justifyContent: "center" },
   pipe: { width: StyleSheet.hairlineWidth * 2, height: 22, borderRadius: 1 },
 });
