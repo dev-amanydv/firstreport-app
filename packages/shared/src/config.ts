@@ -501,7 +501,7 @@ export const AGENT_EXPIRE_SECONDS = 60;
 export const AGENT_WAIT_MS = 30_000;
 export const AGENT_POLL_MS = 250;
 export const AGENT_BATCH = 10;
-export const AGENT_MAX_PER_RUN = 200;
+export const AGENT_MAX_PER_RUN = 500;
 export const AGENT_WINDOW_HOURS = 24;
 // Headline clips made before anyone plays them, both languages together, per IST day and let out evenly over it. They
 // also count toward MODE_LIMITS.ttsChars. Few per call, so a call ends well before Cloudflare's 100 s limit.
