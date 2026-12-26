@@ -435,6 +435,8 @@ Every card is tagged with the city or state it happens in, in the same Gemini ca
 
 Set `TRANSLATE_LANGUAGES=hi` and restart the worker and API. The worker then translates each new card once (checked by code and by a second Gemini call, at most $0.10 a day, let out evenly over the day), the API serves it with `?lang=hi`, and the app offers the choice at first launch and under Account → Language. Cards without a good translation are shown in English. Unset it to turn everything off. Review quality with `pnpm translate:report --n 30`; correct a name's spelling at `/admin/names`.
 
+The rest is written by an hourly Claude scheduled task (claude.ai/code/routines), which calls `POST /agent/*` with `TRANSLATE_AGENT_KEY`. It uses the Claude plan's limits, not API money, and also has the top headlines voiced ahead, at most 10,000 characters a day. Pause it there, or unset the key and restart the API, to turn it off.
+
 Optional free fallback: enable the Cloud Translation API in Google Cloud, create an API key restricted to it, and set `GOOGLE_TRANSLATE_API_KEY` for the worker on one server only. Google Translate then takes over cards when Gemini's share of the day is used, and stops at 15,500 characters a day, so it stays inside the free 500,000 a month (shared with anything else on the same billing account that uses the API). As a second guard, set the API's characters-per-day quota to 15,500 in Google Cloud. The cost page shows the characters used.
 
 ## House ads
