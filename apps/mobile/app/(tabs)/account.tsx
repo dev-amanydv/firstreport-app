@@ -21,6 +21,7 @@ import {
   DocumentIcon,
   FlameIcon,
   LanguageIcon,
+  MailIcon,
   PencilIcon,
   PersonIcon,
   PinIcon,
@@ -134,6 +135,7 @@ export default function Account() {
           <Row palette={palette} icon={CompassIcon} label={t("Replay the tour")} onPress={() => router.push("/tour")} />
           <LegalRow palette={palette} icon={ShieldIcon} label={t("Privacy policy")} url={LEGAL.privacyUrl} />
           <LegalRow palette={palette} icon={DocumentIcon} label={t("Terms of use")} url={LEGAL.termsUrl} />
+          <LegalRow palette={palette} icon={MailIcon} label={t("Contact us")} url={LEGAL.contactUrl} />
           <Row palette={palette} label={t("Version {v}", { v: VERSION })} muted />
         </Section>
 

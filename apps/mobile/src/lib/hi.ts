@@ -195,6 +195,7 @@ export const hi = {
   "Replay the tour": "टूर फिर देखें",
   "Privacy policy": "गोपनीयता नीति",
   "Terms of use": "इस्तेमाल की शर्तें",
+  "Contact us": "संपर्क करें",
   "Version {v}": "वर्शन {v}",
   "Loading your account": "आपका अकाउंट लोड हो रहा है",
   "Sign out": "साइन आउट",

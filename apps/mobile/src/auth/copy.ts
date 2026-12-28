@@ -85,4 +85,4 @@ export const COPY = {
 
 // Served by the API (apps/api/src/legal), so they live wherever EXPO_PUBLIC_API_BASE_URL points.
 const SITE = (process.env.EXPO_PUBLIC_API_BASE_URL ?? "http://localhost:3000").replace(/\/+$/, "");
-export const LEGAL = { termsUrl: `${SITE}/terms`, privacyUrl: `${SITE}/privacy` };
+export const LEGAL = { termsUrl: `${SITE}/terms`, privacyUrl: `${SITE}/privacy`, contactUrl: `${SITE}/contact` };

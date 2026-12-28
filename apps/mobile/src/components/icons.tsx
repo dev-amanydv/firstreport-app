@@ -266,6 +266,15 @@ export function DocumentIcon({ color, size = 22 }: IconProps) {
   );
 }
 
+export function MailIcon({ color, size = 22 }: IconProps) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" {...stroke(color)}>
+      <Rect x="3" y="5" width="18" height="14" rx="2" />
+      <Polyline points="4 7 12 13 20 7" />
+    </Svg>
+  );
+}
+
 export function SignOutIcon({ color, size = 22 }: IconProps) {
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24" {...stroke(color)}>
