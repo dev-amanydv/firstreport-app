@@ -7,7 +7,7 @@ import { useKeepAwake } from "expo-keep-awake";
 import { StatusBar } from "expo-status-bar";
 import { CATEGORY_SHORT_LABELS, categorySchema, FEED_PROGRESS_WINDOW_HOURS, type CardPayload } from "@fr/shared";
 import { useAppConfig } from "../src/api/client";
-import { AgainIcon, BookmarkIcon, CloseIcon, MoreTextIcon, NextTrackIcon, PauseIcon, PlayIcon, PreviousTrackIcon } from "../src/components/icons";
+import { AgainIcon, BackIcon, BookmarkIcon, MoreTextIcon, NextTrackIcon, PauseIcon, PlayIcon, PreviousTrackIcon } from "../src/components/icons";
 import { Text } from "../src/components/Text";
 import { t, type Lang } from "../src/lib/i18n";
 import { headlineSize, type ListenMode } from "../src/lib/listen";
@@ -57,9 +57,9 @@ export default function DriveScreen() {
           onPress={() => router.back()}
           accessibilityRole="button"
           accessibilityLabel={t("Close driving mode")}
-          style={({ pressed }) => [styles.close, pressed && styles.pressed]}
+          style={({ pressed }) => [styles.back, pressed && styles.pressed]}
         >
-          <CloseIcon color={dark.ink} size={28} />
+          <BackIcon color={dark.ink} size={28} />
         </Pressable>
         <View style={styles.modes} accessibilityRole="tablist">
           <Segment selected={mode === "headlines"} label={t("Headlines")} onPress={() => setListenMode("headlines")} />
@@ -283,7 +283,7 @@ const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: dark.canvas },
   pressed: { opacity: 0.6 },
   top: { flexDirection: "row", alignItems: "center", gap: 8, paddingTop: 8, paddingLeft: 8, paddingRight: 20 },
-  close: { width: 60, height: 60, alignItems: "center", justifyContent: "center" },
+  back: { width: 60, height: 60, alignItems: "center", justifyContent: "center" },
   modes: { flex: 1, flexDirection: "row", padding: 4, borderRadius: 16, backgroundColor: dark.segment },
   mode: { flex: 1, height: 48, borderRadius: 12, alignItems: "center", justifyContent: "center" },
   modeOn: { backgroundColor: dark.segmentOn },

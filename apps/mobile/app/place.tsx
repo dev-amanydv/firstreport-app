@@ -4,7 +4,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { router } from "expo-router";
 import { searchPlaces, type Place } from "@fr/shared";
 import { SearchBar } from "../src/components/explore/SearchBar";
-import { CheckIcon, CloseIcon, PinIcon } from "../src/components/icons";
+import { BackIcon, CheckIcon, PinIcon } from "../src/components/icons";
 import { Text } from "../src/components/Text";
 import { t } from "../src/lib/i18n";
 import { placeLabel, placeName } from "../src/lib/place";
@@ -29,14 +29,18 @@ export default function PlaceScreen() {
 
   return (
     <View style={[styles.screen, { paddingTop: insets.top, backgroundColor: palette.canvas }]}>
-      <View style={styles.header}>
-        <Text style={[styles.title, { color: palette.ink }]} accessibilityRole="header">
-          {t("News location")}
-        </Text>
-        <Pressable onPress={() => router.back()} accessibilityRole="button" accessibilityLabel={t("Close")} hitSlop={12} style={({ pressed }) => pressed && { opacity: 0.5 }}>
-          <CloseIcon color={palette.ink} size={24} />
-        </Pressable>
-      </View>
+      <Pressable
+        onPress={() => router.back()}
+        accessibilityRole="button"
+        accessibilityLabel={t("Back")}
+        hitSlop={8}
+        style={({ pressed }) => [styles.back, pressed && { opacity: 0.5 }]}
+      >
+        <BackIcon color={palette.ink} />
+      </Pressable>
+      <Text style={[styles.title, { color: palette.ink }]} accessibilityRole="header">
+        {t("News location")}
+      </Text>
       <ScrollView
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
@@ -162,8 +166,8 @@ function PlaceRow({ palette, label, strong, indent, muted, selected = false, onP
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
-  header: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 20, paddingTop: 14, paddingBottom: 6 },
-  title: { fontFamily: fonts.headline, fontSize: 28, lineHeight: 33, letterSpacing: -0.4 },
+  back: { width: 48, height: 48, alignItems: "center", justifyContent: "center", marginLeft: 8 },
+  title: { fontFamily: fonts.headline, fontSize: 28, lineHeight: 33, letterSpacing: -0.4, marginTop: 4, paddingHorizontal: 20, paddingBottom: 6 },
   content: { paddingHorizontal: metrics.cardInset * 2, gap: 12 },
   lead: { ...sans.regular, fontSize: 15, lineHeight: 21, paddingHorizontal: 4 },
   detect: { borderRadius: metrics.cardRadius, padding: 16, gap: 10 },

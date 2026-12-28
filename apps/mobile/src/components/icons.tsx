@@ -293,10 +293,12 @@ export function ChevronIcon({ color, size = 18 }: IconProps) {
   );
 }
 
+// Goes back, on every screen that opens over another. A cross only clears a field or marks a wrong answer.
 export function BackIcon({ color, size = 24 }: IconProps) {
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24" {...stroke(color)}>
-      <Polyline points="15 6 9 12 15 18" />
+      <Path d="M20 12H4.5" />
+      <Path d="m10.5 5.5-6.5 6.5 6.5 6.5" />
     </Svg>
   );
 }

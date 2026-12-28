@@ -5,7 +5,7 @@ import { router, useLocalSearchParams } from "expo-router";
 import { useAppConfig, useEvent } from "../../src/api/client";
 import { Card } from "../../src/components/Card";
 import { Message, Skeleton } from "../../src/components/Feed";
-import { CloseIcon } from "../../src/components/icons";
+import { BackIcon } from "../../src/components/icons";
 import { metrics } from "../../src/theme/tokens";
 import { usePalette } from "../../src/theme/useTheme";
 import { t } from "../../src/lib/i18n";
@@ -51,11 +51,11 @@ export default function EventScreen() {
         <Pressable
           onPress={() => router.back()}
           accessibilityRole="button"
-          accessibilityLabel={t("Close")}
+          accessibilityLabel={t("Back")}
           hitSlop={12}
           style={({ pressed }) => pressed && { opacity: 0.5 }}
         >
-          <CloseIcon color={palette.ink} />
+          <BackIcon color={palette.ink} />
         </Pressable>
       </View>
       <View style={styles.body} onLayout={onLayout}>
