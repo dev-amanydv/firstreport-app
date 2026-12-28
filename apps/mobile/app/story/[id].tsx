@@ -110,13 +110,13 @@ function TimelineRow({ palette, item, last }: { palette: Palette; item: Item; la
         <View
           style={[
             styles.dot,
-            last ? { backgroundColor: palette.neutral } : { borderColor: palette.muted, borderWidth: 1.5, backgroundColor: palette.card },
+            last ? { backgroundColor: palette.accent } : { borderColor: palette.muted, borderWidth: 1.5, backgroundColor: palette.card },
           ]}
         />
         {last ? null : <View style={[styles.line, { backgroundColor: palette.hairline }]} />}
       </View>
       <View style={[styles.text, !last && styles.gap]}>
-        <Text style={[styles.date, { color: last ? palette.neutral : palette.muted }]}>
+        <Text style={[styles.date, { color: last ? palette.accent : palette.muted }]}>
           {storyDate(item.firstSeenAt)}
           {last ? ` · ${t("Latest")}` : ""}
         </Text>

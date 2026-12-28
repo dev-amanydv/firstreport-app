@@ -2,7 +2,7 @@ import type { TextStyle } from "react-native";
 
 // The home redesign (packages/designs/home-redesign, 2026-12-12): warm paper and ink instead of neutral
 // grey, and one accent, the logo's red, that means only "where you are" (exceptions: the FirstReport name and
-// the story names under Developing stories).
+// the story names under Developing stories, with the latest update on the Story screen).
 
 export const light = {
   // The page: the home card sits straight on it, edge to edge.
