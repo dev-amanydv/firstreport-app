@@ -122,7 +122,7 @@ const styles = StyleSheet.create({
   strip: { flexDirection: "row", height: metrics.stripHeight, borderBottomWidth: StyleSheet.hairlineWidth },
   home: { height: metrics.stripHeight, paddingLeft: 14, paddingRight: 13 },
   // Stands on the same baseline as the category labels.
-  name: { width: NAME_WIDTH, height: (NAME_WIDTH * 281) / 1769, marginTop: 14.1 },
+  name: { width: NAME_WIDTH, height: (NAME_WIDTH * 83) / 520, marginTop: 14.1 },
   divider: { position: "absolute", right: 0, top: 14, width: 1, height: 16 },
   scroller: { flex: 1 },
   fade: { position: "absolute", left: 0, top: 0, bottom: 0, width: 14 },

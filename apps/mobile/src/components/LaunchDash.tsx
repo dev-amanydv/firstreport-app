@@ -11,7 +11,7 @@ import { usePalette } from "../theme/useTheme";
 const LOGO_LIGHT = require("../../assets/images/splash-logo.png");
 const LOGO_DARK = require("../../assets/images/splash-logo-dark.png");
 // The splash logo's pixels.
-const ART = { width: 1769, height: 368 };
+const ART = { width: 1040, height: 216 };
 // The width app.json gives the splash screen, so the first frame here lands exactly on the last one there.
 const LOGO_WIDTH = Platform.OS === "ios" ? 260 : 184;
 const LOGO_HEIGHT = (LOGO_WIDTH * ART.height) / ART.width;
@@ -47,6 +47,8 @@ export function LaunchDash() {
     if (!drawn) return;
     // The clock starts two frames after the splash screen goes, so a busy first render cannot eat the opening.
     let frame = requestAnimationFrame(() => {
+      // Android fades its splash screen out over 400 ms, which would leave a second logo standing over the dash.
+      SplashScreen.setOptions({ duration: 0 });
       void SplashScreen.hideAsync();
       frame = requestAnimationFrame(() => {
         frame = requestAnimationFrame(() => {

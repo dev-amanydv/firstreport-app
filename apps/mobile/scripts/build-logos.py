@@ -71,8 +71,10 @@ LIGHT = [hex_("#C43D2F"), hex_("#13191C"), hex_("#6A727B")]  # First, Report, ta
 DARK = [hex_("#E8604F"), hex_("#FEFCF7"), hex_("#A3ACB4")]
 for name, colours, tagline in (("splash-logo", LIGHT, True), ("splash-logo-dark", DARK, True), ("logo-plain", LIGHT, False),
                                ("wordmark", LIGHT, False), ("wordmark-dark", DARK, False)):
-    image = paint(colours, tagline); image.save(OUT / f"{name}.png"); print(name, *image.size)
-print("baseline", base - np.nonzero(np.maximum(first, report).max(axis=1) > 0.02)[0].min(), "px below the top of the name")
+    # About four times the size shown, enough for any phone. Much larger, and Android's quick shrinking leaves jagged edges.
+    width = 1040 if tagline else 520
+    image = paint(colours, tagline)
+    image = image.resize((width, round(width * image.height / image.width)), Image.LANCZOS); image.save(OUT / f"{name}.png"); print(name, *image.size)
 
 # The F alone, for small places: its lines are half as long, so the letter itself can be larger. The same points as
 # MarkIcon in src/components/icons.tsx; change both together.
