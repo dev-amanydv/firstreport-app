@@ -37,7 +37,7 @@ export function StoryRail({ palette, stories, onOpen }: Props) {
           >
             <Thumb palette={palette} uri={story.latestEvent.imageUrl} category="other" width={CARD_WIDTH} height={130} radius={0} />
             <View style={styles.body}>
-              <Text style={[styles.title, { color: palette.neutral }]} numberOfLines={1}>
+              <Text style={[styles.title, { color: palette.accent }]} numberOfLines={1}>
                 {title}
               </Text>
               <Text style={[styles.headline, { color: palette.ink }]} numberOfLines={3}>
