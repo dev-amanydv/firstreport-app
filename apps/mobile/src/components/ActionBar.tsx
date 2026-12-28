@@ -29,8 +29,8 @@ const TIMELINE_ICON_SIZE = 20;
 
 type ActionSpec = { key: string; label: string; icon: ReactNode; onPress: () => void; tourTarget?: TourTarget };
 
-// The split pill (2026-12-15): Timeline, the app's main feature, is a filled ink segment with its label and
-// update count; Story so far, Source and Share stay as quiet icons beside it.
+// The split pill (2026-12-15): Timeline, the app's main feature, is a segment one step darker than the pill,
+// with its label and update count; Story so far, Source and Share stay as quiet icons beside it.
 export function ActionBar({ palette, visible, eventCount, onHistory, onSummary, onSource, onShare }: Props) {
   // Starts where it should be, so a card that mounts with the bar shown does not slide it in.
   const shown = useSharedValue(visible ? 1 : 0);
@@ -64,25 +64,25 @@ export function ActionBar({ palette, visible, eventCount, onHistory, onSummary, 
       importantForAccessibility={visible ? "auto" : "no-hide-descendants"}
       style={[styles.bar, { backgroundColor: palette.card }, style]}
     >
-      <View style={[styles.pill, { backgroundColor: palette.actionPill, paddingHorizontal: hasStory ? PILL_PAD : 8 }]}>
+      <View style={[styles.pill, { backgroundColor: palette.actionBar, paddingHorizontal: hasStory ? PILL_PAD : 8 }]}>
         {hasStory ? (
           <Pressable
             ref={tour?.targets.history}
             onPress={onHistory}
             accessibilityRole="button"
             accessibilityLabel={t("Timeline, {n} updates", { n: eventCount })}
-            style={({ pressed }) => [styles.timeline, { backgroundColor: palette.ink }, pressed && { opacity: 0.8 }]}
+            style={({ pressed }) => [styles.timeline, { backgroundColor: palette.actionBarOn }, pressed && { opacity: 0.8 }]}
           >
-            <ClockIcon color={palette.card} size={TIMELINE_ICON_SIZE} />
+            <ClockIcon color={palette.ink} size={TIMELINE_ICON_SIZE} />
             {/* Capped: the pill is one row and would outgrow the card at the largest phone fonts. */}
-            <Text style={[styles.timelineText, { color: palette.card }]} numberOfLines={1} maxFontSizeMultiplier={1.2}>
+            <Text style={[styles.timelineText, { color: palette.ink }]} numberOfLines={1} maxFontSizeMultiplier={1.2}>
               {t("Timeline ·")}{" "}{eventCount > 99 ? "99+" : eventCount}
             </Text>
           </Pressable>
         ) : null}
         {actions.map(({ key, ...action }, i) => (
           <Fragment key={key}>
-            {i > 0 ? <View style={[styles.pipe, { backgroundColor: palette.actionDivider }]} /> : null}
+            {i > 0 || hasStory ? <View style={[styles.pipe, { backgroundColor: palette.actionDivider }]} /> : null}
             <Action {...action} targetRef={action.tourTarget ? tour?.targets[action.tourTarget] : undefined} />
           </Fragment>
         ))}
@@ -128,7 +128,7 @@ const styles = StyleSheet.create({
     borderRadius: SEGMENT_HEIGHT / 2,
     paddingLeft: 14,
     paddingRight: 16,
-    marginRight: 4,
+    marginRight: 8,
     flexDirection: "row",
     alignItems: "center",
     gap: 7,
