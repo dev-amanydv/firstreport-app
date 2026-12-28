@@ -19,7 +19,7 @@ Designed and built 2026-12-28. Code: `apps/mobile/src/appUpdate.ts`, `src/lib/ap
 | Required | the phone is below the oldest version allowed | a full screen with one button |
 
 - The sheet opens at most twice per version, 7 days apart, never in a visit where another sheet has opened, never over an ad, another sheet or another screen. The sign-in schedule is unchanged and goes first; the notifications ask waits for another visit.
-- Required never covers driving mode, and never appears offline or when the server sends something odd.
+- Required waits for driving mode, the quiz or an open sheet to close, and never appears offline or when the server sends something odd.
 - The dot is ink, not the accent: the accent means "where you are" or breaking news.
 - Update opens the store page. The store does the download.
 

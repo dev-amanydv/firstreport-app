@@ -4,7 +4,7 @@ import type { UpdateNote } from "@fr/shared";
 import { groupNotes } from "../lib/appUpdate";
 import { getLang, t } from "../lib/i18n";
 import { type Palette, sans } from "../theme/tokens";
-import { CheckIcon, SparkIcon } from "./icons";
+import { CheckIcon, PlusIcon } from "./icons";
 import { Text } from "./Text";
 
 // What a version brings, under "New" and "Fixed". Shared by the sheet and the required-update screen.
@@ -19,7 +19,7 @@ export function UpdateNotes({ palette, notes }: { palette: Palette; notes: Updat
           {lines.map((line, i) => (
             <View key={i} style={styles.line}>
               <View style={[styles.icon, { backgroundColor: palette.segment }]}>
-                {kind === "new" ? <SparkIcon color={palette.ink} size={14} /> : <CheckIcon color={palette.ink} size={14} />}
+                {kind === "new" ? <PlusIcon color={palette.ink} size={14} /> : <CheckIcon color={palette.ink} size={14} />}
               </View>
               <Text style={[styles.text, { color: palette.body }]}>{line}</Text>
             </View>

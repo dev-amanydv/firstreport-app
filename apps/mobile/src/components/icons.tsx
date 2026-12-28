@@ -319,6 +319,15 @@ export function SparkIcon({ color, size = 20 }: IconProps) {
   );
 }
 
+export function PlusIcon({ color, size = 20 }: IconProps) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" {...stroke(color)}>
+      <Line x1="12" x2="12" y1="5" y2="19" />
+      <Line x1="5" x2="19" y1="12" y2="12" />
+    </Svg>
+  );
+}
+
 export function PinIcon({ color, size = 22 }: IconProps) {
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24" {...stroke(color)}>

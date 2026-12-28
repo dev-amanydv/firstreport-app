@@ -1,4 +1,4 @@
-import { Pressable, StyleSheet } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
 import type { AppRelease } from "@fr/shared";
 import { APP_VERSION, openStore } from "../appUpdate";
 import { t } from "../lib/i18n";
@@ -26,7 +26,9 @@ export function UpdateSheet({ palette, release, visible, onClose }: Props) {
       top={<AppIcon size={52} />}
       onClose={onClose}
     >
-      <UpdateNotes palette={palette} notes={release.notes} />
+      <View style={styles.notes}>
+        <UpdateNotes palette={palette} notes={release.notes} />
+      </View>
       <Pressable
         onPress={() => void update()}
         accessibilityRole="button"
@@ -42,6 +44,7 @@ export function UpdateSheet({ palette, release, visible, onClose }: Props) {
 }
 
 const styles = StyleSheet.create({
+  notes: { marginTop: 8 },
   button: { marginTop: 24, minHeight: 52, borderRadius: 26, alignItems: "center", justifyContent: "center" },
   buttonText: { ...sans.semibold, fontSize: 16 },
   notNow: { ...sans.semibold, fontSize: 15, lineHeight: 46, textAlign: "center", marginTop: 4, marginBottom: 4 },

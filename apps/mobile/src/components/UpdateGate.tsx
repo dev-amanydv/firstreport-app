@@ -1,23 +1,30 @@
 import { useEffect, useState } from "react";
 import { AppState, BackHandler, Modal, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { usePathname } from "expo-router";
+import { setStatusBarStyle } from "expo-status-bar";
 import type { AppRelease } from "@fr/shared";
 import { useAppConfig } from "../api/client";
 import { openStore, useAppUpdate } from "../appUpdate";
 import { t } from "../lib/i18n";
-import { useOverlay } from "../overlays";
-import { fonts, sans } from "../theme/tokens";
+import { useAnyOverlayOpen, useOverlay } from "../overlays";
+import { dark, fonts, sans } from "../theme/tokens";
 import { usePalette } from "../theme/useTheme";
 import { Text } from "./Text";
 import { AppIcon, UpdateNotes } from "./UpdateNotes";
 
-// Covers the app when this version is below the oldest one allowed (/admin/updates). Never over driving mode: it
-// waits until the reader has closed it.
+// Covers the app when this version is below the oldest one allowed (/admin/updates). It waits for
+// whatever is open to close first: the launch animation, driving mode, the quiz or a sheet.
 export function UpdateGate() {
   const { status, release } = useAppUpdate();
-  const driving = usePathname() === "/drive";
-  return status === "required" && !driving ? <Required release={release!} /> : null;
+  const required = status === "required";
+  const covered = useAnyOverlayOpen();
+  // Once open it stays, because it counts as an overlay itself.
+  const [open, setOpen] = useState(false);
+  useEffect(() => {
+    if (!required) setOpen(false);
+    else if (!covered) setOpen(true);
+  }, [required, covered]);
+  return required && open ? <Required release={release!} /> : null;
 }
 
 function Required({ release }: { release: AppRelease }) {
@@ -37,7 +44,15 @@ function Required({ release }: { release: AppRelease }) {
 
   return (
     // Android back leaves the app, as it would from the first screen.
-    <Modal visible animationType="fade" statusBarTranslucent navigationBarTranslucent onRequestClose={() => BackHandler.exitApp()}>
+    // On a cold start its window opens with the splash screen's white status bar icons, so they are set again once it shows.
+    <Modal
+      visible
+      animationType="fade"
+      statusBarTranslucent
+      navigationBarTranslucent
+      onShow={() => setStatusBarStyle(palette === dark ? "light" : "dark")}
+      onRequestClose={() => BackHandler.exitApp()}
+    >
       <View style={[styles.screen, { backgroundColor: palette.canvas, paddingTop: insets.top + 24, paddingBottom: insets.bottom + 20 }]}>
         <ScrollView contentContainerStyle={styles.content}>
           <AppIcon size={64} />
