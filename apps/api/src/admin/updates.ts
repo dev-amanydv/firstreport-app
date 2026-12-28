@@ -88,7 +88,7 @@ export async function updateRoutes(app: FastifyInstance, { db }: Pick<AdminDeps,
     const rows = await db.select().from(appReleases);
     const body = html`<style>
         .release label { display: block; margin: 12px 0; font-weight: 600; } .release .muted { font-weight: 400; }
-        .release input[type=text], .release textarea { display: block; width: 100%; box-sizing: border-box; padding: 6px; margin-top: 4px; font: inherit; }
+        .release input[type=text], .release textarea { display: block; width: 100%; box-sizing: border-box; padding: 6px; margin-top: 4px; font: inherit; font-weight: 400; }
       </style>
       <p>Announce a version only once the store offers it to everyone. Readers on an older one then see it in Account, and a "What's new" sheet at most twice.</p>
       ${UPDATE_PLATFORMS.map((platform) => releaseForm(platform, rows.find((row) => row.platform === platform)))}`;
