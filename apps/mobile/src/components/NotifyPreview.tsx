@@ -19,7 +19,7 @@ export function NotifyPreview({ palette, kicker, title, body, image, tiles }: Pr
   return (
     <View style={[styles.card, { backgroundColor: palette.canvas, borderColor: palette.hairline }]}>
       <View style={[styles.app, { borderColor: palette.hairline }]}>
-        <MarkIcon size={18} />
+        <MarkIcon size={20} color="#FFFFFF" />
       </View>
       <View style={styles.text}>
         {kicker.breaking ? (
@@ -52,7 +52,8 @@ export function NotifyPreview({ palette, kicker, title, body, image, tiles }: Pr
 
 const styles = StyleSheet.create({
   card: { flexDirection: "row", alignItems: "flex-start", gap: 10, padding: 12, borderRadius: 16, borderWidth: StyleSheet.hairlineWidth * 2 },
-  app: { width: 30, height: 30, borderRadius: 8, backgroundColor: "#FAF8F4", alignItems: "center", justifyContent: "center", borderWidth: StyleSheet.hairlineWidth * 2 },
+  // The app icon's own red.
+  app: { width: 30, height: 30, borderRadius: 8, backgroundColor: "#BC3B2C", alignItems: "center", justifyContent: "center", borderWidth: StyleSheet.hairlineWidth * 2 },
   text: { flex: 1 },
   line: { ...sans.regular, fontSize: 11.5, lineHeight: 15 },
   breaking: { ...sans.semibold, fontSize: 10.5, letterSpacing: 0.8 },

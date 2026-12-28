@@ -23,7 +23,7 @@ type Props = {
 
 const LABELS: Record<Pane, Words> = { left: "Left-leaning view", neutral: "Neutral", right: "Right-leaning view" };
 const LOGO = require("../../assets/images/logo-plain.png");
-const LOGO_RATIO = 1529 / 350;
+const LOGO_RATIO = 1769 / 281;
 // Never hold the share sheet hostage to a slow image: capture whatever has loaded by then.
 const IMAGE_WAIT_MS = 3000;
 
@@ -147,6 +147,6 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "space-between",
   },
-  logo: { height: 20, width: 20 * LOGO_RATIO },
+  logo: { height: 17, width: 17 * LOGO_RATIO },
   link: { ...sans.medium, fontSize: 11, lineHeight: 14, includeFontPadding: false },
 });

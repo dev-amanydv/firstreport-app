@@ -17,7 +17,7 @@ import { openNotification } from "../src/feedLead";
 import { loadHintCount } from "../src/hints";
 import { InAppBanner } from "../src/components/InAppBanner";
 import { LanguageAsk } from "../src/components/LanguageAsk";
-import { LaunchFold } from "../src/components/LaunchFold";
+import { LaunchDash } from "../src/components/LaunchDash";
 import { ToastHost } from "../src/components/ToastHost";
 import { useKeepRouter } from "../src/keepRouter";
 import { loadLanguage, useLang } from "../src/language";
@@ -92,7 +92,7 @@ export default function RootLayout() {
     firstLang.current = lang;
   }, [lang, themed]);
 
-  // LaunchFold takes over from the splash screen and hides it.
+  // LaunchDash takes over from the splash screen and hides it.
   const ready = (loaded || error) && themed;
 
   // A tapped notification opens its story in the feed, or the quiz, once the navigator is mounted.
@@ -127,7 +127,7 @@ export default function RootLayout() {
           <ToastHost />
           <InAppBanner />
           <LanguageAsk />
-          <LaunchFold />
+          <LaunchDash />
         </QueryClientProvider>
       </SafeAreaProvider>
     </GestureHandlerRootView>

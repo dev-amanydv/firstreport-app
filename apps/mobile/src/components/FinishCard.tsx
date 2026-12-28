@@ -7,7 +7,7 @@ import { isFinished, quizDateLabel, quizEntryLine } from "../lib/quiz";
 import { useQuizAnswers } from "../quiz";
 import { fonts, metrics, type Palette, sans } from "../theme/tokens";
 import type { FeedTab } from "./CategoryStrip";
-import { ClosingMark } from "./ClosingMark";
+import { ArrivingMark } from "./ArrivingMark";
 import { NotifyRow } from "./NotifyRow";
 import { StreakBadge } from "./StreakBadge";
 import { t } from "../lib/i18n";
@@ -30,7 +30,7 @@ export function FinishCard({ palette, category, place, total, more, active }: Pr
     <View style={[styles.frame, { backgroundColor: palette.card }]}>
       <View style={styles.body}>
         <View style={styles.mark}>
-          <ClosingMark palette={palette} size={76} play={active} />
+          <ArrivingMark palette={palette} size={76} play={active} />
         </View>
         <Text style={[styles.title, { color: palette.ink }]} accessibilityRole="header">
           {t("You're all caught up")}

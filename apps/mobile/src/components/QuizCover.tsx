@@ -122,7 +122,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "space-between",
   },
-  logo: { width: 126, height: 29, resizeMode: "contain" },
+  logo: { width: 126, height: 20, resizeMode: "contain" },
   date: { fontSize: 14, color: light.body },
   title: { height: 58, paddingTop: 16, textAlign: "center", fontFamily: fonts.headline, fontSize: 36, letterSpacing: -1.4, color: light.ink },
   score: { flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 22, height: 102 },

@@ -406,12 +406,15 @@ export function PencilIcon({ color, size = 14 }: IconProps) {
   );
 }
 
-// The FirstReport mark (two leaves of an open page). The defaults are the light app icon's colours.
-export function MarkIcon({ size = 20, left = "#1A1C20", right = "#C43D2F" }: { size?: number; left?: string; right?: string }) {
+// The F of the FirstReport logo with its speed lines, half their length in the full logo so the letter stays large.
+// `size` is its width. The same points as MARK in scripts/build-logos.py (the notification icon); change both together.
+export function MarkIcon({ size = 20, color }: { size?: number; color: string }) {
   return (
-    <Svg width={size} height={size} viewBox="212 212 600 600">
-      <Path d="M255 352 L466 232 Q492 220 492 248 L492 632 Q492 646 480 654 L268 774 Q232 790 232 752 L232 392 Q232 366 255 352 Z" fill={left} />
-      <Path d="M560 236 L770 364 Q792 378 792 404 L792 774 Q792 806 762 790 L550 662 Q536 652 536 636 L536 258 Q536 222 560 236 Z" fill={right} />
+    <Svg width={size} height={(size * 209) / 293} viewBox="320 527 293 209">
+      <Path
+        d="M355 548 471 527H613L607 565H513L505 613H586L580 651H499L484 736H440L346 715 446 692 448 680 320 660 455 637 457 623 321 603 464 583 466 569Z"
+        fill={color}
+      />
     </Svg>
   );
 }
