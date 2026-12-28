@@ -95,6 +95,20 @@ describe("runNightly", () => {
     expect(recounted!.eventCount).toBe(1);
   });
 
+  it("gives the survivor the loser's photo when it only has an outlet's stand-in logo", async () => {
+    const setImage = async (eventId: string, imageUrl: string) => {
+      await db.update(articles).set({ imageUrl }).where(eq(articles.eventId, eventId));
+      await db.update(events).set({ imageUrl }).where(eq(events.id, eventId));
+    };
+    const older = await addEvent(base, 10);
+    const newer = await addEvent(twin, 5);
+    await setImage(older, "https://static.toiimg.com/photo/msid-47529300.cms");
+    await setImage(newer, "https://img.test/photo.jpg");
+
+    expect(await runNightly(database)).toMatchObject({ mergedTwins: 1 });
+    expect((await eventRow(older)).imageUrl).toBe("https://img.test/photo.jpg");
+  });
+
   it("ignores twins older than the merge window", async () => {
     await addEvent(base, 60);
     await addEvent(twin, 55);

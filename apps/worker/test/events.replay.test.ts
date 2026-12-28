@@ -28,7 +28,7 @@ let db: Database["db"];
 const sourceIds: string[] = [];
 let minute = 0;
 
-async function addArticle(sourceIndex: number, title: string, embedding: number[] | null, fetchedAt = new Date()) {
+async function addArticle(sourceIndex: number, title: string, embedding: number[] | null, fetchedAt = new Date(), imageUrl: string | null = null) {
   minute++;
   const [row] = await db
     .insert(articles)
@@ -43,6 +43,7 @@ async function addArticle(sourceIndex: number, title: string, embedding: number[
       fetchedAt,
       triagedAt: fetchedAt,
       embedding,
+      imageUrl,
     })
     .returning({ id: articles.id });
   return row!.id;
@@ -172,6 +173,31 @@ describe("event assignment", () => {
     const fresh = await addArticle(1, "Flood waters rise", vector({ 9: 1 }));
     expect(await assignArticles(db, gemini)).toMatchObject({ created: 1, joined: 0 });
     expect(await eventOf(fresh)).not.toBe(staleEvent);
+  });
+
+  it("shows an outlet's stand-in logo only until another outlet brings a photo", async () => {
+    const logo = "https://static.toiimg.com/photo/msid-47529300.cms";
+    const photo = "https://img.test/photo.jpg";
+    const story = vector({ 20: 1 });
+    const imageOf = async (id: string) => (await centroidOf(await eventOf(id))).imageUrl;
+    const join = async (sourceIndex: number, dimension: number, imageUrl: string | null) => {
+      const id = await addArticle(sourceIndex, `Dam opens ${dimension}`, mix(story, EVENT_JOIN + 0.02, dimension), new Date(), imageUrl);
+      expect(await assignArticles(db, gemini)).toMatchObject({ joined: 1, created: 0 });
+      return id;
+    };
+
+    const first = await addArticle(0, "Dam opens", story, new Date(), logo);
+    await assignArticles(db, gemini);
+    expect(await imageOf(first)).toBe(logo);
+
+    await join(1, 21, null);
+    expect(await imageOf(first)).toBe(logo);
+
+    await join(2, 22, photo);
+    expect(await imageOf(first)).toBe(photo);
+
+    await join(1, 23, "https://img.test/later.jpg");
+    expect(await imageOf(first)).toBe(photo);
   });
 
   it("does nothing when run again", async () => {

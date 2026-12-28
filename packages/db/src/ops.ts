@@ -1,14 +1,26 @@
+import { STAND_IN_IMAGE_PATTERN } from "@fr/shared";
 import { eq, sql } from "drizzle-orm";
 import type { Db, Tx } from "./client.js";
 import { articles, events } from "./schema.js";
 
 // Event and Story writes shared by the worker and the admin.
 
+// Keeps the Event's photo once it has a real one. Until then it takes the first real photo among its articles, and
+// an outlet's stand-in logo only if there is none.
 export async function refreshEvent(tx: Db | Tx, eventId: string) {
   await tx.execute(sql`
     update events set
       centroid = (select l2_normalize(avg(embedding)) from articles where event_id = ${eventId} and embedding is not null),
       article_count = (select count(*) from articles where event_id = ${eventId}),
+      image_url = case
+        when image_url !~ ${STAND_IN_IMAGE_PATTERN} then image_url
+        else coalesce((
+          select a.image_url from articles a
+          where a.event_id = ${eventId} and a.image_url is not null
+          order by a.image_url ~ ${STAND_IN_IMAGE_PATTERN}, a.published_at
+          limit 1
+        ), image_url)
+      end,
       needs_recheck = needs_recheck or status = 'published'
     where id = ${eventId}
   `);
@@ -32,8 +44,7 @@ export async function mergeEventInto(tx: Tx, survivorId: string, loserId: string
   await tx.update(events).set({ status: "merged", mergedIntoId: survivorId }).where(eq(events.id, loserId));
   await tx.execute(sql`
     update events set
-      last_article_at = greatest(last_article_at, (select last_article_at from events where id = ${loserId})),
-      image_url = coalesce(image_url, (select image_url from events where id = ${loserId}))
+      last_article_at = greatest(last_article_at, (select last_article_at from events where id = ${loserId}))
     where id = ${survivorId}
   `);
   // Sets needs_recheck on a published survivor, so step 12 rewrites its card if the new articles matter.

@@ -62,6 +62,10 @@ export const FILTERED_TITLE_PATTERNS = [
   /\blucky (number|colou?r)/i,
 ];
 
+// Pictures an outlet sends when a story has no photo, as a Postgres regex. A card shows one only until another
+// article about the same Event brings a real photo. msid-47529300 is the Times of India's red "TOI" logo.
+export const STAND_IN_IMAGE_PATTERN = "toiimg\\.com/.*msid-47529300([^0-9]|$)";
+
 export const TRACKING_PARAMS = ["fbclid", "gclid", "ref"];
 export const TRACKING_PARAM_PREFIXES = ["utm_"];
 

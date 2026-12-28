@@ -31,8 +31,7 @@ export async function joinEvent(db: Db, eventId: string, article: PendingArticle
     await tx.update(articles).set({ eventId, status: "assigned" }).where(eq(articles.id, article.id));
     await tx.execute(sql`
       update events set
-        last_article_at = greatest(last_article_at, ${article.publishedAt.toISOString()}::timestamptz),
-        image_url = coalesce(image_url, ${article.imageUrl})
+        last_article_at = greatest(last_article_at, ${article.publishedAt.toISOString()}::timestamptz)
       where id = ${eventId}
     `);
     await refreshEvent(tx, eventId);
