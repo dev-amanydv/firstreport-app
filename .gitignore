@@ -11,6 +11,9 @@ apps/mobile/ios
 apps/mobile/expo-env.d.ts
 tts-samples
 
+# Database dumps. EAS Build uploads every file git does not ignore, so these must stay listed.
+*.dump
+
 # Google service account key files (keep them out of git; the key lives base64 in .env)
 first-report-*.json
 *firebase-adminsdk*.json

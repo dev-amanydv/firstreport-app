@@ -16,7 +16,7 @@
         "backgroundColor": "#FAF8F4"
       },
       "googleServicesFile": "./google-services.json",
-      "blockedPermissions": ["android.permission.ACCESS_FINE_LOCATION"]
+      "blockedPermissions": ["android.permission.ACCESS_FINE_LOCATION", "android.permission.SYSTEM_ALERT_WINDOW"]
     },
     "ios": {
       "bundleIdentifier": "in.firstreport.app",
