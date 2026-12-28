@@ -322,7 +322,7 @@ Public, read-only, `Cache-Control: public, s-maxage=60`:
 | `GET /v1/ads`                               | House ads: `{ ads: [...] }`, active ads inside their date window with their image size; empty while `ADS_ENABLED` is off |
 | `POST /v1/ads/stats`                        | `{ items: [{ adId, views, taps }] }` from the phone, added to today's totals; 204, `no-store`; no device or user id |
 | `GET /v1/events/:id/audio`                  | Read aloud: `{ url }` of the card's MP3 in R2, voicing it first if no one has yet; 503 `no-store` when off, over the month's cap or on an error. Cards carry `audioUrl` once voiced. `?part=headline`: the headline alone, for driving mode |
-| `GET /privacy`, `GET /terms`               | Privacy policy (with `#delete-account`) and terms of use, static HTML; contact `info@firstreport.news` |
+| `GET /privacy`, `GET /terms`, `GET /contact` | Privacy policy (with `#delete-account`), terms of use and contact page, static HTML; contact `info@firstreport.news` |
 | `GET /v1/explore`                           | Explore tab: `developing` (active Stories with 3+ Events updated in the last 72 h), `mostCovered` (today's Events by number of outlets, 2+), `topics` (entities in 2+ of today's Events) |
 | `GET /v1/tour`                              | Quick tour: `{ card, timeline, summary }` for the newest Event of an active Story that has a story-so-far as of it (3+ Events in 72 h, else 2+ in 72 h, else 2+ in 7 days); 404 if none |
 | `GET /v1/quiz/today`                        | Latest edition from today or yesterday (IST): `{ date, questions: [{ eventId, question, options, answerIndex, topic?, reviewTitle?, explanation? }] }`; 404 if none |
@@ -360,7 +360,7 @@ To turn it on:
 2. The client IDs are public and already set (2026-12-14). While the consent screen is in "Testing", only its listed test users can sign in; publish it before the beta.
 3. Rebuild the development build (step 7b, `npx expo prebuild --clean` first so the URL scheme reaches `Info.plist`) and restart Metro with `--clear`.
 
-The terms and privacy links in the popup's fine print and the Privacy policy and Terms rows on the Account page open the API's `/terms` and `/privacy` pages in the in-app browser (`LEGAL` in `apps/mobile/src/auth/copy.ts`). The popup's and Account page's words are in `COPY` in the same file.
+The terms and privacy links in the popup's fine print and the Privacy policy, Terms and Contact us rows on the Account page open the API's `/terms`, `/privacy` and `/contact` pages in the in-app browser (`LEGAL` in `apps/mobile/src/auth/copy.ts`). The popup's and Account page's words are in `COPY` in the same file.
 
 ## Quick tour
 

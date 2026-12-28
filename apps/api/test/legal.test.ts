@@ -18,6 +18,7 @@ describe("legal pages", () => {
   it.each([
     ["/privacy", "Privacy policy"],
     ["/terms", "Terms of use"],
+    ["/contact", "Contact us"],
   ])("%s is a cacheable HTML page with the contact email", async (url, title) => {
     const response = await app.inject({ method: "GET", url });
     expect(response.statusCode).toBe(200);
@@ -31,6 +32,11 @@ describe("legal pages", () => {
     const response = await app.inject({ method: "GET", url: "/privacy" });
     expect(response.body).toContain('id="delete-account"');
     expect(response.body).toContain("Account → Delete account");
+  });
+
+  it("says that searches reach the server", async () => {
+    const response = await app.inject({ method: "GET", url: "/privacy" });
+    expect(response.body).toContain('id="search"');
   });
 
   it("does not leak the legal cache header onto API routes", async () => {

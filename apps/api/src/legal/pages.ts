@@ -1,6 +1,6 @@
 import { CONTACT_EMAIL, LEGAL_UPDATED } from "@fr/shared";
 
-// The privacy policy and terms of use, as plain static HTML. Everything here describes what the code does
+// The privacy policy, terms of use and contact page, as plain static HTML. Everything here describes what the code does
 // today: when a feature adds data collection (Sentry, analytics), update these pages first.
 
 const mail = `<a href="mailto:${CONTACT_EMAIL}">${CONTACT_EMAIL}</a>`;
@@ -39,7 +39,7 @@ function page(title: string, body: string) {
 <h1>${title}</h1>
 <p class="updated">Last updated ${LEGAL_UPDATED}</p>
 ${body}
-<footer><a href="/privacy">Privacy policy</a><a href="/terms">Terms of use</a>${mail}</footer>
+<footer><a href="/privacy">Privacy policy</a><a href="/terms">Terms of use</a><a href="/contact">Contact</a>${mail}</footer>
 </main>
 </body>
 </html>
@@ -55,8 +55,8 @@ with India's Digital Personal Data Protection Act, 2023 in mind.</p>
 
 <div class="box"><strong>In short:</strong> you can read FirstReport without an account, and then we hold no
 personal information about you on our servers. If you choose to sign in with Google, we store your name, email
-address, profile photo (Google's, or one you upload) and the stories you save until you delete your account. We do not sell your data, show ads, or use analytics or
-tracking tools.</div>
+address, profile photo (Google's, or one you upload) and the stories you save until you delete your account. We do not sell your data, show ads
+from ad networks, or use analytics or tracking tools.</div>
 
 <h2>1. Reading without an account</h2>
 <p>You do not need an account to read FirstReport. When the app loads news, our servers receive the request,
@@ -75,6 +75,10 @@ location only when you tap "Use my location", and uses it once, on your phone, t
 near, your phone's own location service (Google on Android, Apple on iPhone) is asked which state you are in. Your
 coordinates are never sent to our servers. The place you choose is kept on your phone and sent with requests for news, so
 we can send that place's stories; we do not link it to you or your account.</p>
+
+<p id="search">When you search in Explore, the words you type are sent to our servers to find matching stories. We do not
+save them to your account or build a search history. Like any request, a search appears in our server logs for a limited
+time (see section 6), with the IP address it came from.</p>
 
 <h2>2. If you sign in with Google</h2>
 <p>Signing in is optional. If you sign in, Google shares with us, and we store:</p>
@@ -96,11 +100,12 @@ receive your Google password. Google's handling of your data is covered by
 
 <h2>3. What stays on your phone</h2>
 <p>The app keeps a few things only on your device: your appearance setting (light, dark or system), the place
-you chose for local news, your recent
+you chose for local news, the list of your recent
 searches, a count of cards you have seen (used to decide when to offer sign-in), your reading streak and your
 answers to the daily quiz, the stories you save and, if you
 sign in, your session key in the phone's secure storage. These are not sent to us, except that saved stories are
-copied to your account if you sign in, and your chosen place goes with requests for news. Signing out removes the saved stories from the phone (they stay on your
+copied to your account if you sign in, your chosen place goes with requests for news, and
+the words of a search are sent when you run it. Signing out removes the saved stories from the phone (they stay on your
 account). Uninstalling the app removes all of these.</p>
 
 <h2>4. Other services the app connects to</h2>
@@ -228,5 +233,30 @@ significant changes. Continuing to use FirstReport after a change means you acce
 
 <h2>12. Contact</h2>
 <p>Questions about these terms: ${mail}.</p>
+`,
+);
+
+export const contactPage = page(
+  "Contact us",
+  `
+<p>FirstReport is a news app that gathers reports from Indian outlets and shows each news event as a short summary, with
+links to the original reports.</p>
+
+<div class="box"><strong>Email:</strong> ${mail}</div>
+
+<h2>Corrections</h2>
+<p>If a story is wrong or out of date, email us its headline and what needs correcting. A link to a report that shows the
+right facts helps.</p>
+
+<h2>Publishers</h2>
+<p>If you are a publisher and have a concern about how your content, photos or logo appear, email us the link to your
+article or the FirstReport headline.</p>
+
+<h2>Your account and privacy</h2>
+<p>You can delete your account in the app (Account → Delete account) or by email. See
+<a href="/privacy#delete-account">Deleting your account</a> and our <a href="/privacy">Privacy policy</a>.</p>
+
+<h2>Help and feedback</h2>
+<p>For a problem with the app, tell us your phone's model and the app version, shown at the bottom of the Account page.</p>
 `,
 );
