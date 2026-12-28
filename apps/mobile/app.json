@@ -13,7 +13,7 @@
       "adaptiveIcon": {
         "foregroundImage": "./assets/images/adaptive-icon.png",
         "monochromeImage": "./assets/images/adaptive-monochrome.png",
-        "backgroundColor": "#FAF8F4"
+        "backgroundColor": "#BC3B2C"
       },
       "googleServicesFile": "./google-services.json",
       "blockedPermissions": ["android.permission.ACCESS_FINE_LOCATION", "android.permission.SYSTEM_ALERT_WINDOW"]

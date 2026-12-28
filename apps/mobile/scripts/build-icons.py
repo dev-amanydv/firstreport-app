@@ -1,51 +1,47 @@
-# Builds the app icons in assets/images from assets/first-report-icon-light.png.
+# Builds the app icons in assets/images, and the Play Store icon, from assets/first-icon-red.png.
 # Run from apps/mobile:  uv run --with pillow --with numpy python scripts/build-icons.py assets assets/images
-# The mark is pulled out as an anti-aliased alpha mask, then recoloured flat and placed on clean canvases.
+# The white "First" is pulled out as an anti-aliased alpha mask and placed on flat, full-bleed red: phones and the
+# Play Store round the corners themselves, so the source's own corners and white margin are left out.
 import sys
 from pathlib import Path
 from PIL import Image
 import numpy as np
 
 SRC = Path(sys.argv[1]); OUT = Path(sys.argv[2]); OUT.mkdir(parents=True, exist_ok=True)
-BG = np.array([250, 248, 244]); INK = {"left": np.array([26, 28, 32]), "right": np.array([196, 61, 47])}
-SPLIT = 630  # the gap between the two panels, in source pixels
+STORE = SRC / "store"; STORE.mkdir(exist_ok=True)
+RED = (188, 59, 44)  # the source's average red, #BC3B2C; app.json's adaptive backgroundColor is the same
+TILE = (125, 126, 1130, 1129)  # the red square in the source: left, top, right, bottom
+BAND = (480, 780)  # the rows that hold the name, clear of the rounded corners
 
-im = np.asarray(Image.open(SRC / "first-report-icon-light.png").convert("RGB")).astype(float)
-crop = (slice(260, 1000), slice(270, 990))
-im = im[crop]
-split = SPLIT - 270
-alpha = np.zeros(im.shape[:2])
-for side, xs in (("left", slice(0, split)), ("right", slice(split, None))):
-    c = INK[side] - BG
-    a = ((im[:, xs] - BG) @ c) / (c @ c)
-    alpha[:, xs] = a
-alpha = np.clip((alpha - 0.06) / 0.88, 0, 1)
-ys, xs = np.nonzero(alpha > 0.02)
+im = np.asarray(Image.open(SRC / "first-icon-red.png").convert("RGB")).astype(float)
+left, top, right, bottom = TILE
+band = im[BAND[0]:BAND[1], left + 4:right - 4]
+# Green runs from about 59 (red) to 255 (white), so it says how white a pixel is. The ends are cut to drop the texture.
+alpha = np.clip((band[..., 1] - 80) / (240 - 80), 0, 1)
+ys, xs = np.nonzero(alpha > 0.05)
 alpha = alpha[ys.min():ys.max() + 1, xs.min():xs.max() + 1]
-split -= xs.min()
 H, W = alpha.shape
-print("mark", W, "x", H, "split", split)
+# Where the source puts the name: its share of the square's width, and how far its middle is from the square's.
+SHARE = W / (right - left)
+SHIFT_X = ((xs.min() + xs.max() + 1) / 2 + left + 4 - (left + right) / 2) / W
+SHIFT_Y = ((ys.min() + ys.max() + 1) / 2 + BAND[0] - (top + bottom) / 2) / W
+print(f"name {W} x {H}, {SHARE:.1%} of the width, shift {SHIFT_X:+.3f} {SHIFT_Y:+.3f} of its own width")
 
-def mark(left, right):
-    rgb = np.zeros((H, W, 3)); rgb[:, :split] = left; rgb[:, split:] = right
-    return Image.fromarray(np.dstack([rgb, alpha * 255]).round().astype(np.uint8), "RGBA")
+mask = Image.fromarray((alpha * 255).round().astype(np.uint8), "L")
 
-def place(m, size, height_share, bg=None):
-    h = round(size * height_share); w = round(W * h / H)
-    canvas = Image.new("RGBA", (size, size), (*bg, 255) if bg is not None else (0, 0, 0, 0))
-    m = m.resize((w, h), Image.LANCZOS)
-    canvas.alpha_composite(m, ((size - w) // 2, (size - h) // 2))
+def place(size, share, bg=None):
+    w = round(size * share); h = round(w * H / W)
+    canvas = Image.new("RGBA", (size, size), (*bg, 255) if bg else (255, 255, 255, 0))
+    at = (round((size - w) / 2 + SHIFT_X * w), round((size - h) / 2 + SHIFT_Y * w))
+    canvas.paste((255, 255, 255, 255), (*at, at[0] + w, at[1] + h), mask.resize((w, h), Image.LANCZOS))
     return canvas
 
-hex_ = lambda s: tuple(int(s[i:i + 2], 16) for i in (1, 3, 5))
-LIGHT = mark(hex_("#1A1C20"), hex_("#C43D2F"))
-DARK = mark(hex_("#FEFCF7"), hex_("#E8604F"))
-TINT = mark(hex_("#FFFFFF"), hex_("#A6A6A6"))
-MONO = mark(hex_("#FFFFFF"), hex_("#FFFFFF"))
-
-place(LIGHT, 1024, 0.56, hex_("#FAF8F4")).convert("RGB").save(OUT / "icon.png")
-place(DARK, 1024, 0.56).save(OUT / "icon-dark.png")
-place(TINT, 1024, 0.56).save(OUT / "icon-tinted.png")
-# Android masks the adaptive foreground to the inner 66/108; the mark stays inside it.
-place(LIGHT, 1024, 0.40).save(OUT / "adaptive-icon.png")
-place(MONO, 1024, 0.40).save(OUT / "adaptive-monochrome.png")
+place(1024, SHARE, RED).convert("RGB").save(OUT / "icon.png")
+place(1024, SHARE, RED).convert("RGB").save(OUT / "icon-dark.png")  # the same red in iOS dark mode
+place(1024, SHARE).save(OUT / "icon-tinted.png")
+# Android shows at most the inner 72/108 of the adaptive foreground, often as a circle; the name stays inside the 66/108
+# that is never cut.
+ADAPTIVE = 0.56
+place(1024, ADAPTIVE).save(OUT / "adaptive-icon.png")
+place(1024, ADAPTIVE).save(OUT / "adaptive-monochrome.png")
+place(512, SHARE, RED).convert("RGB").save(STORE / "play-icon.png")
