@@ -11,12 +11,14 @@ import { AD_VIEW_MIN_MS, CATEGORY_SHORT_LABELS, type AdPayload, type Feed as Fee
 import { getAdHistory, loadAdHistory, recordAdView } from "../ads";
 import { feedKey, fetchFeedPage, useAds, useAppConfig, useFeed, useLeadCard } from "../api/client";
 import { useSession } from "../auth/session";
+import { markUpdatePrompted, updatePrompts, useAppUpdate } from "../appUpdate";
 import { markCardSeen } from "../authPrompt";
 import { clearFeedLead, type FeedLead } from "../feedLead";
 import { adBudget, adsAllowedToday, feedPages, nextAdSlots, shownToday, type AdSlot } from "../lib/ads";
 import { sizedImage } from "../lib/imageUrl";
 import { finishPosition, imageHeight, IMAGE_PREFETCH_AHEAD, isRendered, RENDER_AHEAD, withLead } from "../lib/layout";
 import { placeName } from "../lib/place";
+import { updatePromptDue } from "../lib/appUpdate";
 import { softAskDue } from "../lib/notifications";
 import { getNotifyState, markAsked } from "../notifications";
 import { useAnyOverlayOpen } from "../overlays";
@@ -30,6 +32,7 @@ import { NotifyPrompt } from "./NotifyPrompt";
 import { Bone, Shimmer } from "./Skeleton";
 import type { FeedTab } from "./CategoryStrip";
 import { SignInPopup } from "./SignInPopup";
+import { UpdateSheet } from "./UpdateSheet";
 import { t } from "../lib/i18n";
 import { Text } from "./Text";
 
@@ -67,10 +70,10 @@ export function Feed({ palette, category, toNewest, lead }: Props) {
   // The first card of this visit (app opened, or back after a long absence): the sign-in prompt never
   // opens on it, so nobody is asked before they have read anything. A prompt due there waits a card.
   const visitFirstCard = useRef<string | null>(null);
-  // Cards seen in this visit, and whether the sign-in sheet opened in it: the notifications ask comes after
-  // PUSH_ASK_AFTER_CARDS of them, and never in the same visit as the sign-in sheet.
+  // Cards seen in this visit, and whether the sign-in or update sheet opened in it: the notifications ask comes
+  // after PUSH_ASK_AFTER_CARDS of them, and neither it nor the update sheet follows another sheet in one visit.
   const visitCards = useRef(new Set<string>());
-  const signInShownThisVisit = useRef(false);
+  const sheetShownThisVisit = useRef(false);
   // House ads seen in this visit (for AD_MAX_PER_VISIT), and which ad pages have counted a view.
   const adsShownThisVisit = useRef(0);
   const adPagesViewed = useRef(new Set<string>());
@@ -91,7 +94,7 @@ export function Feed({ palette, category, toNewest, lead }: Props) {
         setGeneration((n) => n + 1);
         visitFirstCard.current = null;
         visitCards.current = new Set();
-        signInShownThisVisit.current = false;
+        sheetShownThisVisit.current = false;
         adsShownThisVisit.current = 0;
         adPagesViewed.current = new Set();
       }
@@ -114,6 +117,7 @@ export function Feed({ palette, category, toNewest, lead }: Props) {
       // Nothing opens over the story the reader came for, and it counts as the first card of a visit.
       setPromptOpen(false);
       setAskOpen(false);
+      setUpdateOpen(false);
       visitFirstCard.current = null;
     }
     const queryKey = feedKey(null);
@@ -242,7 +246,7 @@ export function Feed({ palette, category, toNewest, lead }: Props) {
     const timer = setTimeout(() => {
       setPromptDue(false);
       setPromptOpen(true);
-      signInShownThisVisit.current = true;
+      sheetShownThisVisit.current = true;
     }, PROMPT_SETTLE_MS);
     return () => clearTimeout(timer);
   }, [promptDue, signedOut, focused, overlayOpen, onAd, leadMissing, currentId]);
@@ -259,13 +263,13 @@ export function Feed({ palette, category, toNewest, lead }: Props) {
       permission: getNotifyState().permission,
       now: new Date(),
       visitCards: visitCards.current.size,
-      signInShownThisVisit: signInShownThisVisit.current,
+      sheetShownThisVisit: sheetShownThisVisit.current,
     });
     if (due) setAskDue(true);
   }, [currentId]);
 
   useEffect(() => {
-    if (!askDue || promptDue || promptOpen || signInShownThisVisit.current || !focused || overlayOpen || onAd || leadMissing) return;
+    if (!askDue || promptDue || promptOpen || sheetShownThisVisit.current || !focused || overlayOpen || onAd || leadMissing) return;
     const timer = setTimeout(() => {
       setAskDue(false);
       markAsked();
@@ -273,6 +277,22 @@ export function Feed({ palette, category, toNewest, lead }: Props) {
     }, PROMPT_SETTLE_MS);
     return () => clearTimeout(timer);
   }, [askDue, promptDue, promptOpen, focused, overlayOpen, onAd, leadMissing, currentId]);
+
+  // A newer version is in the store: "What's new" opens once the reader has settled into a visit, and gives way to
+  // the sign-in sheet. How often is in src/lib/appUpdate.ts; the notice in Account is there all along.
+  const update = useAppUpdate();
+  const newVersion = update.status === "available" ? update.release!.version : null;
+  const [updateOpen, setUpdateOpen] = useState(false);
+  useEffect(() => {
+    if (!newVersion || !currentId || promptDue || promptOpen || sheetShownThisVisit.current || !focused || overlayOpen || leadMissing) return;
+    if (!updatePromptDue(updatePrompts(newVersion), visitCards.current.size, new Date())) return;
+    const timer = setTimeout(() => {
+      markUpdatePrompted(newVersion);
+      sheetShownThisVisit.current = true;
+      setUpdateOpen(true);
+    }, PROMPT_SETTLE_MS);
+    return () => clearTimeout(timer);
+  }, [newVersion, currentId, promptDue, promptOpen, focused, overlayOpen, leadMissing]);
 
   // An ad counts as seen once it has been in front of the reader for AD_VIEW_MIN_MS, once per ad page.
   const adPage = currentPage?.kind === "ad" ? currentPage : null;
@@ -398,6 +418,7 @@ export function Feed({ palette, category, toNewest, lead }: Props) {
       </View>
       <SignInPopup palette={palette} visible={promptOpen} onClose={() => setPromptOpen(false)} />
       <NotifyPrompt palette={palette} visible={askOpen} onClose={() => setAskOpen(false)} card={askCard} />
+      {update.release ? <UpdateSheet palette={palette} release={update.release} visible={updateOpen} onClose={() => setUpdateOpen(false)} /> : null}
     </View>
   );
 }

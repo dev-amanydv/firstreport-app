@@ -12,6 +12,7 @@ import { StatusBar } from "expo-status-bar";
 import * as SystemUI from "expo-system-ui";
 import { startTourPrefetch } from "../src/api/client";
 import { loadSession } from "../src/auth/session";
+import { loadUpdatePrompts } from "../src/appUpdate";
 import { loadCardsSeen } from "../src/authPrompt";
 import { openNotification } from "../src/feedLead";
 import { loadHintCount } from "../src/hints";
@@ -19,6 +20,7 @@ import { InAppBanner } from "../src/components/InAppBanner";
 import { LanguageAsk } from "../src/components/LanguageAsk";
 import { LaunchDash } from "../src/components/LaunchDash";
 import { ToastHost } from "../src/components/ToastHost";
+import { UpdateGate } from "../src/components/UpdateGate";
 import { useKeepRouter } from "../src/keepRouter";
 import { loadLanguage, useLang } from "../src/language";
 import type { Lang } from "../src/lib/i18n";
@@ -43,6 +45,7 @@ void loadSaved();
 void loadStreak();
 void loadQuizAnswers();
 void loadTourDue();
+void loadUpdatePrompts();
 // Channels, permission state, the push token and the streak reminder. Asks the reader for nothing.
 void setupNotifications();
 const languageReady = loadLanguage();
@@ -127,6 +130,7 @@ export default function RootLayout() {
           <ToastHost />
           <InAppBanner />
           <LanguageAsk />
+          <UpdateGate />
           <LaunchDash />
         </QueryClientProvider>
       </SafeAreaProvider>

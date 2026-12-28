@@ -37,7 +37,7 @@ describe("permissionState", () => {
 
 describe("softAskDue", () => {
   const ask = { firstDay: "2026-12-01", asks: 0, lastAskDay: null };
-  const base = { ask, permission: "undetermined" as const, now: at("2026-12-03"), visitCards: PUSH_ASK_AFTER_CARDS, signInShownThisVisit: false };
+  const base = { ask, permission: "undetermined" as const, now: at("2026-12-03"), visitCards: PUSH_ASK_AFTER_CARDS, sheetShownThisVisit: false };
 
   it("asks on a later day after enough cards", () => {
     expect(softAskDue(base)).toBe(true);
@@ -47,7 +47,7 @@ describe("softAskDue", () => {
     expect(softAskDue({ ...base, now: at("2026-12-01") })).toBe(false);
     expect(softAskDue({ ...base, ask: NO_ASKS })).toBe(false);
     expect(softAskDue({ ...base, visitCards: PUSH_ASK_AFTER_CARDS - 1 })).toBe(false);
-    expect(softAskDue({ ...base, signInShownThisVisit: true })).toBe(false);
+    expect(softAskDue({ ...base, sheetShownThisVisit: true })).toBe(false);
   });
 
   it("asks only while the phone can still ask", () => {

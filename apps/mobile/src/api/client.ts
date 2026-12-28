@@ -1,6 +1,7 @@
 import { getLang, type Lang } from "../lib/i18n";
 import {
   adsSchema,
+  APP_CONFIG_STALE_MS,
   appConfigSchema,
   cardPayloadSchema,
   exploreSchema,
@@ -119,8 +120,9 @@ export function useFeed(category: FeedTabId) {
   });
 }
 
+// Asked again when the app comes back to the front after APP_CONFIG_STALE_MS; a failed try keeps the last answer.
 export function useAppConfig() {
-  return useQuery({ queryKey: ["config"], queryFn: () => get("/v1/config", appConfigSchema), staleTime: Infinity });
+  return useQuery({ queryKey: ["config"], queryFn: () => get("/v1/config", appConfigSchema), staleTime: APP_CONFIG_STALE_MS });
 }
 
 // House ads, only while the server says they are on. Their images are fetched ahead, so an ad never pops in.

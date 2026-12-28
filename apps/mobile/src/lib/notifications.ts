@@ -36,16 +36,16 @@ export function permissionState(status: string, canAskAgain: boolean): Permissio
 const dayNumber = (day: string) => Math.round(Date.parse(`${day}T00:00:00Z`) / 86_400_000);
 
 // The sheet after PUSH_ASK_AFTER_CARDS cards of a visit, never on the day of the first launch, never in a visit
-// that already showed the sign-in sheet, at most PUSH_ASK_MAX times and PUSH_ASK_GAP_DAYS apart.
+// that already showed the sign-in or update sheet, at most PUSH_ASK_MAX times and PUSH_ASK_GAP_DAYS apart.
 export function softAskDue(input: {
   ask: AskState;
   permission: PermissionState;
   now: Date;
   visitCards: number;
-  signInShownThisVisit: boolean;
+  sheetShownThisVisit: boolean;
 }) {
-  const { ask, permission, now, visitCards, signInShownThisVisit } = input;
-  if (permission !== "undetermined" || signInShownThisVisit || visitCards < PUSH_ASK_AFTER_CARDS) return false;
+  const { ask, permission, now, visitCards, sheetShownThisVisit } = input;
+  if (permission !== "undetermined" || sheetShownThisVisit || visitCards < PUSH_ASK_AFTER_CARDS) return false;
   const today = dayOf(now);
   if (!ask.firstDay || dayNumber(today) <= dayNumber(ask.firstDay)) return false;
   if (ask.asks >= PUSH_ASK_MAX) return false;

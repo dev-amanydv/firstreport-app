@@ -2,13 +2,13 @@ import { LANGUAGE_NAMES, LanguagePicker } from "../../src/components/LanguagePic
 import { chooseLanguage, useLang } from "../../src/language";
 import { useAppConfig } from "../../src/api/client";
 import type { Words } from "../../src/lib/i18n";
-import { Fragment, useState, type ReactNode } from "react";
+import { Fragment, useEffect, useState, type ReactNode } from "react";
 import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import Constants from "expo-constants";
-import { router } from "expo-router";
+import { router, useIsFocused } from "expo-router";
 import * as WebBrowser from "expo-web-browser";
-import type { User } from "@fr/shared";
+import type { AppRelease, User } from "@fr/shared";
+import { APP_VERSION, markUpdateSeen, openStore, useAppUpdate } from "../../src/appUpdate";
 import { COPY, LEGAL } from "../../src/auth/copy";
 import { deleteAccount, signOut, useSession } from "../../src/auth/session";
 import { useSignIn } from "../../src/auth/useSignIn";
@@ -34,6 +34,8 @@ import { AppearancePicker } from "../../src/components/AppearancePicker";
 import { Avatar } from "../../src/components/Avatar";
 import { Sheet } from "../../src/components/Sheet";
 import { Bone, Shimmer } from "../../src/components/Skeleton";
+import { AppIcon } from "../../src/components/UpdateNotes";
+import { UpdateSheet } from "../../src/components/UpdateSheet";
 import type { AppearanceChoice } from "../../src/lib/appearance";
 import { placeName } from "../../src/lib/place";
 import { prefsSummary } from "../../src/lib/notifications";
@@ -43,12 +45,12 @@ import { usePlace } from "../../src/place";
 import { useSaved } from "../../src/saved";
 import { useStreak } from "../../src/streak";
 import { fonts, metrics, type Palette, sans } from "../../src/theme/tokens";
+import { showToast } from "../../src/toast";
 import { setAppearance, useAppearance, usePalette } from "../../src/theme/useTheme";
 import { t } from "../../src/lib/i18n";
 import { Text } from "../../src/components/Text";
 
 const APPEARANCE_LABELS: Record<AppearanceChoice, Words> = { system: "System", light: "Light", dark: "Dark" };
-const VERSION = Constants.expoConfig?.version ?? "";
 
 // Laid out like a signed-in account page for everyone: the header shows Log in / Sign up until there is
 // a profile to show, and the Account section appears once signed in.
@@ -67,6 +69,13 @@ export default function Account() {
   const streakDays = visibleStreak(streak, new Date());
   const notify = useNotifications();
   const signedIn = session.status === "signedIn";
+  const { release, status: updateStatus } = useAppUpdate();
+  // Seeing the notice here clears the dot on the tab. The tab is mounted all along, so only when it is in front.
+  const focused = useIsFocused();
+  const newVersion = updateStatus === "available" ? release!.version : null;
+  useEffect(() => {
+    if (focused && newVersion) markUpdateSeen(newVersion);
+  }, [focused, newVersion]);
 
   return (
     <View style={{ flex: 1, backgroundColor: palette.canvas }}>
@@ -82,6 +91,8 @@ export default function Account() {
         ) : (
           <SignedOutHeader palette={palette} />
         )}
+
+        {newVersion ? <UpdatePanel palette={palette} release={release!} /> : null}
 
         <Section palette={palette} label={t("Your reading")}>
           <Row
@@ -136,7 +147,7 @@ export default function Account() {
           <LegalRow palette={palette} icon={ShieldIcon} label={t("Privacy policy")} url={LEGAL.privacyUrl} />
           <LegalRow palette={palette} icon={DocumentIcon} label={t("Terms of use")} url={LEGAL.termsUrl} />
           <LegalRow palette={palette} icon={MailIcon} label={t("Contact us")} url={LEGAL.contactUrl} />
-          <Row palette={palette} label={t("Version {v}", { v: VERSION })} muted />
+          <Row palette={palette} label={t("Version {v}", { v: APP_VERSION })} value={release && updateStatus === "none" ? t("Up to date") : undefined} muted />
         </Section>
 
         {signedIn ? <AccountActions palette={palette} /> : null}
@@ -297,6 +308,39 @@ function Profile({ palette, user }: { palette: Palette; user: User }) {
   );
 }
 
+// A newer version is in the store. The words open "What's new"; the button goes straight to the store.
+function UpdatePanel({ palette, release }: { palette: Palette; release: AppRelease }) {
+  const [open, setOpen] = useState(false);
+  const update = async () => {
+    if (!(await openStore(release.url))) showToast({ message: t("Couldn't open the store. Try again later.") });
+  };
+  return (
+    <View style={[styles.panel, styles.update, { backgroundColor: palette.card }]}>
+      <Pressable
+        onPress={() => setOpen(true)}
+        accessibilityRole="button"
+        accessibilityLabel={`${t("Update available")}. ${t("See what's new in {v}", { v: release.version })}`}
+        style={({ pressed }) => [styles.updateWords, pressed && { opacity: 0.5 }]}
+      >
+        <AppIcon size={40} />
+        <View style={styles.who}>
+          <Text style={[styles.updateTitle, { color: palette.ink }]}>{t("Update available")}</Text>
+          <Text style={[styles.whoBody, { color: palette.muted }]}>{t("See what's new in {v}", { v: release.version })}</Text>
+        </View>
+      </Pressable>
+      <Pressable
+        onPress={() => void update()}
+        accessibilityRole="button"
+        hitSlop={6}
+        style={({ pressed }) => [styles.updateButton, { backgroundColor: palette.ink }, pressed && { opacity: 0.6 }]}
+      >
+        <Text style={[styles.authLabel, { color: palette.card }]}>{t("Update")}</Text>
+      </Pressable>
+      <UpdateSheet palette={palette} release={release} visible={open} onClose={() => setOpen(false)} />
+    </View>
+  );
+}
+
 function AccountActions({ palette }: { palette: Palette }) {
   const [busy, setBusy] = useState(false);
 
@@ -440,6 +484,10 @@ const styles = StyleSheet.create({
   authLabel: { ...sans.semibold, fontSize: 15 },
   caption: { ...sans.regular, fontSize: 12, lineHeight: 16, textAlign: "center", marginTop: 10 },
   error: { ...sans.medium, fontSize: 13, lineHeight: 18, textAlign: "center", marginTop: 10 },
+  update: { marginTop: 12, paddingVertical: 14, paddingLeft: 16, paddingRight: 14, flexDirection: "row", alignItems: "center", gap: 12 },
+  updateWords: { flex: 1, flexDirection: "row", alignItems: "center", gap: 12 },
+  updateTitle: { ...sans.semibold, fontSize: 16, lineHeight: 21 },
+  updateButton: { minHeight: 40, borderRadius: 20, paddingHorizontal: 18, alignItems: "center", justifyContent: "center" },
   section: { marginTop: 24 },
   sectionLabel: { ...sans.semibold, fontSize: 11, letterSpacing: 1.2, marginBottom: 8, paddingHorizontal: 16 },
   group: { paddingHorizontal: 16 },

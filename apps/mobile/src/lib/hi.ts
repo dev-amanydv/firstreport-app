@@ -355,4 +355,18 @@ export const hi = {
   "Remove location": "जगह हटाएं",
   "Change location": "जगह बदलें",
   "No place found. Try the state's name.": "कोई जगह नहीं मिली। राज्य का नाम लिखकर देखें।",
+
+  // App updates
+  "Update available": "नया अपडेट उपलब्ध है",
+  "See what's new in {v}": "{v} में नया क्या है, देखें",
+  "FirstReport {v} is ready": "FirstReport {v} आ गया है",
+  "You have {v}": "आपके पास {v} है",
+  New: "नया",
+  Fixed: "ठीक किया गया",
+  Update: "अपडेट करें",
+  "Up to date": "अप-टू-डेट",
+  "Couldn't open the store. Try again later.": "स्टोर नहीं खुल सका। थोड़ी देर बाद फिर कोशिश करें।",
+  "Update to keep reading": "पढ़ना जारी रखने के लिए अपडेट करें",
+  "This version of FirstReport no longer works. The new one is free, and your saved stories and streak stay.":
+    "FirstReport का यह वर्शन अब काम नहीं करता। नया वर्शन मुफ़्त है, और आपकी सेव की गई खबरें और स्ट्रीक बनी रहेंगी।",
 } as const;
