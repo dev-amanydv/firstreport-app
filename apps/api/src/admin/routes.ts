@@ -6,6 +6,7 @@ import { actionRoutes } from "./actions.js";
 import { adRoutes } from "./ads.js";
 import { checkBasicAuth, checkSameOrigin, type AdminCredentials } from "./auth.js";
 import { pageRoutes } from "./pages.js";
+import { updateRoutes } from "./updates.js";
 
 export type { AdminCredentials };
 export type AdminDeps = { db: Db; queue: Queue };
@@ -24,4 +25,5 @@ export async function adminRoutes(
   await pageRoutes(app, { db, queue });
   await actionRoutes(app, { db, queue });
   await adRoutes(app, { db, storage });
+  await updateRoutes(app, { db });
 }

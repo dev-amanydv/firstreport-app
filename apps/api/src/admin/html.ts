@@ -44,6 +44,7 @@ const nav = [
   ["/admin/sources", "Sources"],
   ["/admin/names", "Names"],
   ["/admin/ads", "Ads"],
+  ["/admin/updates", "App updates"],
   ["/admin/cost", "Cost"],
 ];
 

@@ -22,6 +22,7 @@ import {
   translateLanguages,
   ttsSwitchedOn,
 } from "@fr/shared";
+import { activeReleases } from "../updates/queries.js";
 import { decodeCursor, eventCard, explore, feed, latestQuiz, search, summary, timeline, tour } from "./queries.js";
 
 const langQuery = z.object({ lang: langSchema.optional() });
@@ -97,13 +98,16 @@ export async function publicRoutes(app: FastifyInstance, { db, ttsAvailable = fa
   // Perspective keys are left out while perspectives are disabled, so the app shows nothing about them.
   // tts: whether the app shows the read-aloud speaker at all. ads: whether it fetches /v1/ads.
   // local: the feed takes a place, so the app offers local news (an older server would ignore it).
+  // updates: the newest app version per store; left out until one is announced.
   app.get("/config", async () => {
     const tts = ttsAvailable && ttsSwitchedOn();
     const ads = adsEnabled();
     const translated = translateLanguages();
     const languages = translated.length ? { languages: ["en" as const, ...translated] } : {};
+    const releases = await activeReleases(db);
+    const updates = Object.keys(releases).length ? { updates: releases } : {};
     return perspectivesEnabled()
-      ? { showAiLabel: SHOW_AI_LABEL, perspectives: true, minAppVersion: MIN_APP_VERSION, tts, ads, local: true, ...languages }
-      : { minAppVersion: MIN_APP_VERSION, tts, ads, local: true, ...languages };
+      ? { showAiLabel: SHOW_AI_LABEL, perspectives: true, minAppVersion: MIN_APP_VERSION, tts, ads, local: true, ...languages, ...updates }
+      : { minAppVersion: MIN_APP_VERSION, tts, ads, local: true, ...languages, ...updates };
   });
 }

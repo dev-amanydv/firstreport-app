@@ -17,7 +17,7 @@ import {
   vector,
   type AnyPgColumn,
 } from "drizzle-orm/pg-core";
-import { EMBEDDING_DIMENSIONS, type TargetLang } from "@fr/shared";
+import { EMBEDDING_DIMENSIONS, type TargetLang, type UpdateNote } from "@fr/shared";
 
 export type FeedState = Record<string, { etag: string | null; lastModified: string | null }>;
 
@@ -68,6 +68,7 @@ export const adminActionType = pgEnum("admin_action_type", [
   "ad_toggle",
   "retranslate",
   "edit_name",
+  "release_update",
 ]);
 
 export const sources = pgTable("sources", {
@@ -482,3 +483,16 @@ export const adStats = pgTable(
   },
   (t) => [primaryKey({ columns: [t.adId, t.day] })],
 );
+
+// The newest app version in each store, written at /admin/updates and sent in /v1/config. One row per store; each
+// release overwrites it (admin_actions keeps the history). min_version: older apps must update to go on.
+export const appReleases = pgTable("app_releases", {
+  id: id(),
+  platform: pushPlatform("platform").notNull().unique(),
+  version: text("version").notNull(),
+  minVersion: text("min_version"),
+  url: text("url").notNull(),
+  notes: jsonb("notes").$type<UpdateNote[]>().notNull(),
+  active: boolean("active").notNull().default(false),
+  updatedAt: tz("updated_at").notNull().defaultNow(),
+});

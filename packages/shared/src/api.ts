@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { PLACE_IDS } from "./places.js";
+import { appReleasesSchema } from "./version.js";
 import { AD_STATS_MAX_COUNT, AD_STATS_MAX_ITEMS, AGENT_BATCH, LANGUAGES, PROFILE_NAME_MAX, SAVED_MAX } from "./config.js";
 
 // Public API payloads, shared by apps/api and the mobile app.
@@ -85,6 +86,8 @@ export const appConfigSchema = z.object({
   local: z.boolean().optional(),
   // Languages the reader can choose; absent = English only.
   languages: z.array(langSchema).optional().catch(undefined),
+  // The newest version per store. A malformed one is ignored: an update notice must never cost the reader the rest.
+  updates: appReleasesSchema.optional().catch(undefined),
 });
 export type AppConfig = z.infer<typeof appConfigSchema>;
 

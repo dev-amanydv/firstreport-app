@@ -260,7 +260,23 @@ export const MODE_LIMITS: Record<AppMode, ModeLimits> = {
 export function modeLimits(): ModeLimits {
   return MODE_LIMITS[appMode()];
 }
+// Sent as minAppVersion because every app build expects the key. The minimum that is enforced is set per store at
+// /admin/updates (app_releases.min_version).
 export const MIN_APP_VERSION = "1.0.0";
+
+// App updates (2026-12-28): announced at /admin/updates, sent in /v1/config. A newer version shows quietly in Account
+// at once; the "What's new" sheet opens after this many cards in a visit where no other sheet has opened, at most
+// UPDATE_PROMPT_MAX times per version and UPDATE_PROMPT_GAP_DAYS apart.
+export const UPDATE_PROMPT_AFTER_CARDS = 4;
+export const UPDATE_PROMPT_MAX = 2;
+export const UPDATE_PROMPT_GAP_DAYS = 7;
+export const UPDATE_NOTES_MAX = 5;
+export const UPDATE_NOTE_MAX_CHARS = 90;
+// The Play listing, prefilled in the admin. The App Store address is known once that listing exists.
+export const PLAY_STORE_URL = "https://play.google.com/store/apps/details?id=in.firstreport.app";
+// The app asks for /v1/config again when it comes back to the front after this long, so a phone that never closes
+// the app still hears about an update.
+export const APP_CONFIG_STALE_MS = 60 * 60_000;
 
 // Privacy policy, terms and contact page, served by the API at /privacy, /terms and /contact (apps/api/src/legal).
 export const CONTACT_EMAIL = "info@firstreport.news";
