@@ -51,7 +51,7 @@ export function CategoryStrip({ palette, value, onChange, onHome, local, onListe
   if (local) tabs.splice(1, 0, { id: "local", label: local.name ?? t("Near you") });
 
   return (
-    <View style={[styles.strip, { borderBottomColor: palette.hairline }]}>
+    <View style={styles.strip}>
       {/* The FirstReport name, always in view; the categories scroll under its edge. */}
       <Pressable
         onPress={onHome}
@@ -119,7 +119,7 @@ export function CategoryStrip({ palette, value, onChange, onHome, local, onListe
 }
 
 const styles = StyleSheet.create({
-  strip: { flexDirection: "row", height: metrics.stripHeight, borderBottomWidth: StyleSheet.hairlineWidth },
+  strip: { flexDirection: "row", height: metrics.stripHeight },
   home: { height: metrics.stripHeight, paddingLeft: 14, paddingRight: 13 },
   // Stands on the same baseline as the category labels.
   name: { width: NAME_WIDTH, height: (NAME_WIDTH * 83) / 520, marginTop: 14.1 },
