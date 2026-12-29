@@ -10,5 +10,5 @@ const scenes = readFileSync(join(OUT, "source/scenes.js"), "utf8"), words = scen
 check(scenes.match(/title: "/g).length === shots.length, "one image for every scene");
 check(!/\b(best|top|new|free|sale|discount|#1|price|popular|million|download|install|award)\b/i.test(words), "no price, ranking or call-to-action words in the headlines (2.3.7)");
 check(!/\b(android|google|play store|samsung|pixel|iphone|apple)\b/i.test(words), "no platform or device names in the headlines (2.3.10)");
-check(!/type: "(phone|body|bezel)"/.test(scenes), "no drawn phone in any scene");
+check(!/type: "(phone|card)"/.test(scenes.replace(/import .*/g, "")), "the phone is Apple's frame, not drawn, and no piece is lifted over it");
 process.exit(bad ? 1 : 0);
