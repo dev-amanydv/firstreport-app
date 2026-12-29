@@ -1,4 +1,4 @@
-import { CONTACT_EMAIL, LEGAL_UPDATED } from "@fr/shared";
+import { CONTACT_EMAIL, LEGAL_UPDATED, STORE_NAME } from "@fr/shared";
 
 // The privacy policy, terms of use and contact page, as plain static HTML. Everything here describes what the code does
 // today: when a feature adds data collection (Sentry, analytics), update these pages first.
@@ -12,7 +12,7 @@ function page(title: string, body: string) {
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
-<title>${title} · FirstReport</title>
+<title>${title} · ${STORE_NAME}</title>
 <style>
   :root { --bg: #F4F4F2; --card: #FFFFFF; --ink: #0A0A0A; --muted: #5C5C5C; --line: #E6E6E6; --accent: #1B7A4B; }
   @media (prefers-color-scheme: dark) {
@@ -35,7 +35,7 @@ function page(title: string, body: string) {
 </head>
 <body>
 <main>
-<a class="brand" href="/privacy">FirstReport</a>
+<a class="brand" href="/privacy">${STORE_NAME}</a>
 <h1>${title}</h1>
 <p class="updated">Last updated ${LEGAL_UPDATED}</p>
 ${body}
@@ -49,8 +49,8 @@ ${body}
 export const privacyPage = page(
   "Privacy policy",
   `
-<p>FirstReport is a news app that shows short summaries of news from Indian outlets. This policy explains what
-information FirstReport ("we", "us") handles when you use the app, why, and the choices you have. It is written
+<p>${STORE_NAME} is a news app that shows short summaries of news from Indian outlets. This policy explains what
+information ${STORE_NAME} ("FirstReport", "we", "us") handles when you use the app, why, and the choices you have. It is written
 with India's Digital Personal Data Protection Act, 2023 in mind.</p>
 
 <div class="box"><strong>In short:</strong> you can read FirstReport without an account, and then we hold no
@@ -81,7 +81,7 @@ save them to your account or build a search history. Like any request, a search 
 time (see section 6), with the IP address it came from.</p>
 
 <h2>2. If you sign in with Google</h2>
-<p>Signing in is optional. If you sign in, Google shares with us, and we store:</p>
+<p>Signing in is optional, and for now it is offered on Android only. If you sign in, Google shares with us, and we store:</p>
 <ul>
   <li>your Google account ID, email address, name and profile photo link;</li>
   <li>when your account was created and when you last signed in;</li>
@@ -144,7 +144,7 @@ account). Uninstalling the app removes all of these.</p>
 needed to run the service securely and fix problems. Copies in backups are removed as those backups expire.</p>
 
 <h2 id="delete-account">7. Deleting your account</h2>
-<p>You can delete your account at any time in the app: <strong>Account → Delete account</strong>. This removes
+<p>You can delete your ${STORE_NAME} account at any time in the app: <strong>Account → Delete account</strong>. This removes
 your account, your saved stories and any photo you uploaded, and signs you out on every device straight away.
 If notifications are on, your phone keeps receiving the ones you chose, no longer linked to any account. You can also ask us to delete it by emailing ${mail}
 from the email address on your account. We will do so within 30 days and confirm by email.</p>
@@ -175,7 +175,7 @@ takes effect, and tell signed-in readers about significant changes.</p>
 export const termsPage = page(
   "Terms of use",
   `
-<p>These terms apply when you use the FirstReport app and website ("FirstReport", "we", "us"). By using
+<p>These terms apply when you use the ${STORE_NAME} app and website ("FirstReport", "we", "us"). By using
 FirstReport you agree to them. If you do not agree, please do not use it.</p>
 
 <h2>1. What FirstReport is</h2>
@@ -239,7 +239,7 @@ significant changes. Continuing to use FirstReport after a change means you acce
 export const contactPage = page(
   "Contact us",
   `
-<p>FirstReport is a news app that gathers reports from Indian outlets and shows each news event as a short summary, with
+<p>${STORE_NAME} is a news app that gathers reports from Indian outlets and shows each news event as a short summary, with
 links to the original reports.</p>
 
 <div class="box"><strong>Email:</strong> ${mail}</div>

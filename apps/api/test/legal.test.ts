@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { CONTACT_EMAIL, LEGAL_CACHE_SECONDS } from "@fr/shared";
+import { CONTACT_EMAIL, LEGAL_CACHE_SECONDS, STORE_NAME } from "@fr/shared";
 import type { Db } from "@fr/db";
 import { buildServer } from "../src/server.js";
 
@@ -26,12 +26,15 @@ describe("legal pages", () => {
     expect(response.headers["cache-control"]).toBe(`public, max-age=${LEGAL_CACHE_SECONDS}, s-maxage=${LEGAL_CACHE_SECONDS}`);
     expect(response.body).toContain(`<h1>${title}</h1>`);
     expect(response.body).toContain(`mailto:${CONTACT_EMAIL}`);
+    expect(response.body).toContain(`<title>${title} · ${STORE_NAME}</title>`);
   });
 
   it("explains account deletion at a stable anchor, for the Play Store listing", async () => {
     const response = await app.inject({ method: "GET", url: "/privacy" });
     expect(response.body).toContain('id="delete-account"');
     expect(response.body).toContain("Account → Delete account");
+    // Google Play checks that this section names the app as its listing does.
+    expect(response.body.split('id="delete-account"')[1]).toContain(STORE_NAME);
   });
 
   it("says that searches reach the server", async () => {

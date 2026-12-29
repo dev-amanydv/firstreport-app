@@ -279,8 +279,11 @@ export const PLAY_STORE_URL = "https://play.google.com/store/apps/details?id=in.
 export const APP_CONFIG_STALE_MS = 60 * 60_000;
 
 // Privacy policy, terms and contact page, served by the API at /privacy, /terms and /contact (apps/api/src/legal).
+// The name on the Google Play and App Store listings; under the phone's icon it is just "FirstReport". Google Play
+// asks the account-deletion page to show the listing's name.
+export const STORE_NAME = "FirstReport News";
 export const CONTACT_EMAIL = "info@firstreport.news";
-export const LEGAL_UPDATED = "28 December 2026";
+export const LEGAL_UPDATED = "29 December 2026";
 export const LEGAL_CACHE_SECONDS = 3600;
 export const CATEGORY_LABELS = {
   national: "National & Politics",
