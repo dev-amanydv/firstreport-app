@@ -38,7 +38,8 @@ def place(size, share, bg=None):
 
 place(1024, SHARE, RED).convert("RGB").save(OUT / "icon.png")
 place(1024, SHARE, RED).convert("RGB").save(OUT / "icon-dark.png")  # the same red in iOS dark mode
-place(1024, SHARE).save(OUT / "icon-tinted.png")
+# iOS tints this one itself, from a grey image on black. It must not be transparent: Expo fills that with white.
+place(1024, SHARE, (0, 0, 0)).convert("L").convert("RGB").save(OUT / "icon-tinted.png")
 # Android shows at most the inner 72/108 of the adaptive foreground, often as a circle; the name stays inside the 66/108
 # that is never cut.
 ADAPTIVE = 0.56
