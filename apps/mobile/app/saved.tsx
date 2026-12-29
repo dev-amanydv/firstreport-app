@@ -3,6 +3,7 @@ import { ActivityIndicator, Alert, Pressable, RefreshControl, ScrollView, StyleS
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { router } from "expo-router";
 import { COPY } from "../src/auth/copy";
+import { signInOffered } from "../src/auth/offered";
 import { useSession } from "../src/auth/session";
 import { useSignIn } from "../src/auth/useSignIn";
 import { EventRow } from "../src/components/explore/EventRow";
@@ -66,7 +67,13 @@ export default function SavedScreen() {
           <View style={styles.metaGap} />
         )}
 
-        {session.status === "signedOut" ? <SignInNote palette={palette} /> : null}
+        {session.status !== "signedOut" ? null : signInOffered ? (
+          <SignInNote palette={palette} />
+        ) : (
+          <View style={[styles.panel, styles.note, { backgroundColor: palette.card }]}>
+            <Text style={[styles.noteText, { color: palette.muted }]}>{COPY.saved.phoneOnlyNoSignIn}</Text>
+          </View>
+        )}
 
         {!loaded ? null : items.length ? (
           <View style={[styles.panel, { backgroundColor: palette.card }]}>

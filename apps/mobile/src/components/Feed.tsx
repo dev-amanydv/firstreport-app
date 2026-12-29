@@ -10,6 +10,7 @@ import { type InfiniteData, useQueryClient } from "@tanstack/react-query";
 import { AD_VIEW_MIN_MS, CATEGORY_SHORT_LABELS, type AdPayload, type Feed as FeedPage } from "@fr/shared";
 import { getAdHistory, loadAdHistory, recordAdView } from "../ads";
 import { feedKey, fetchFeedPage, useAds, useAppConfig, useFeed, useLeadCard } from "../api/client";
+import { signInOffered } from "../auth/offered";
 import { useSession } from "../auth/session";
 import { markUpdatePrompted, updatePrompts, useAppUpdate } from "../appUpdate";
 import { markCardSeen } from "../authPrompt";
@@ -218,9 +219,9 @@ export function Feed({ palette, category, toNewest, lead }: Props) {
   }, [currentLang]);
 
   // Signed-out readers are invited to sign in after their 3rd, 5th and 7th card, then every 7th
-  // (or on the card after, when that falls on the first card of a visit).
+  // (or on the card after, when that falls on the first card of a visit). Never where sign-in is not offered.
   const session = useSession();
-  const signedOut = session.status === "signedOut";
+  const signedOut = signInOffered && session.status === "signedOut";
   const focused = useIsFocused();
   const overlayOpen = useAnyOverlayOpen();
   const [promptDue, setPromptDue] = useState(false);

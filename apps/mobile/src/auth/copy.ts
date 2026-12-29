@@ -72,6 +72,7 @@ export const COPY = {
     get emptyTitle() {      return t("No saved stories yet");    },
     get emptyBody() {      return t("Tap the bookmark on any card to keep it here.");    },
     get phoneOnly() {      return t("Saved on this phone only. Log in to keep them on every phone.");    },
+    get phoneOnlyNoSignIn() {      return t("Saved on this phone only.");    },
     get holdToRemove() {      return t("press and hold to remove");    },
     get removeTitle() {      return t("Remove from saved?");    },
     get remove() {      return t("Remove");    },

@@ -10,6 +10,7 @@ import * as WebBrowser from "expo-web-browser";
 import type { AppRelease, User } from "@fr/shared";
 import { APP_VERSION, markUpdateSeen, openStore, useAppUpdate } from "../../src/appUpdate";
 import { COPY, LEGAL } from "../../src/auth/copy";
+import { signInOffered } from "../../src/auth/offered";
 import { deleteAccount, signOut, useSession } from "../../src/auth/session";
 import { useSignIn } from "../../src/auth/useSignIn";
 import {
@@ -53,7 +54,8 @@ import { Text } from "../../src/components/Text";
 const APPEARANCE_LABELS: Record<AppearanceChoice, Words> = { system: "System", light: "Light", dark: "Dark" };
 
 // Laid out like a signed-in account page for everyone: the header shows Log in / Sign up until there is
-// a profile to show, and the Account section appears once signed in.
+// a profile to show, and the Account section appears once signed in. Where sign-in is not offered (iPhone) the
+// signed-out page simply has no header.
 export default function Account() {
   const palette = usePalette();
   const insets = useSafeAreaInsets();
@@ -84,10 +86,10 @@ export default function Account() {
           {t("Account")}
         </Text>
 
-        {session.status === "loading" ? (
-          <HeaderSkeleton palette={palette} />
-        ) : signedIn ? (
+        {signedIn ? (
           <Profile palette={palette} user={session.user} />
+        ) : !signInOffered ? null : session.status === "loading" ? (
+          <HeaderSkeleton palette={palette} />
         ) : (
           <SignedOutHeader palette={palette} />
         )}

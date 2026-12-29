@@ -336,6 +336,7 @@ export const hi = {
   "No saved stories yet": "अभी कोई खबर सेव नहीं है",
   "Tap the bookmark on any card to keep it here.": "किसी भी खबर को यहां रखने के लिए बुकमार्क पर टैप करें।",
   "Saved on this phone only. Log in to keep them on every phone.": "सिर्फ़ इस फ़ोन पर सेव हैं। हर फ़ोन पर रखने के लिए लॉग इन करें।",
+  "Saved on this phone only.": "सिर्फ़ इस फ़ोन पर सेव हैं।",
   "press and hold to remove": "हटाने के लिए दबाकर रखें",
   "Remove from saved?": "सेव से हटाएं?",
   Remove: "हटाएं",
