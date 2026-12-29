@@ -1,0 +1,8 @@
+<!doctype html><meta charset=utf8><style>@font-face{font-family:NR;src:url(fonts/Newsreader-Headline-600.ttf)}@font-face{font-family:ND;src:url(fonts/NotoSerifDevanagari-600.ttf)}body{margin:0}</style><canvas id=c></canvas>
+<script type=module>
+import { render } from "./tracer.js"; import { SCENES } from "./scenes.js"; import { ART } from "./art.js";
+const q = new URLSearchParams(location.search), say = (m) => fetch("/log", { method: "POST", body: m });
+try { await Promise.all(["600 40px NR", "600 40px ND"].map((f) => document.fonts.load(f, "aअ")));
+  const a = q.get("art"), s = a ? { out: a, ...ART[a] } : SCENES[+q.get("i")]; await render(c, s, a ? [] : await s.textures(), a ? [] : await s.fields(), +q.get("spp"), (m) => say(`${s.out}: ${m}`));
+  await fetch("/done", { method: "POST", body: await new Promise((r) => c.toBlob(r, "image/png")) }); } catch (e) { await fetch("/fail", { method: "POST", body: String(e.stack ?? e).slice(0, 3000) }); }
+</script>
