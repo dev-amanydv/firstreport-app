@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { CONTACT_EMAIL, LEGAL_CACHE_SECONDS, STORE_NAME } from "@fr/shared";
+import { CONTACT_EMAIL, LEGAL_CACHE_SECONDS, PUBLISHER_NAME, STORE_NAME } from "@fr/shared";
 import type { Db } from "@fr/db";
 import { buildServer } from "../src/server.js";
 
@@ -27,6 +27,7 @@ describe("legal pages", () => {
     expect(response.body).toContain(`<h1>${title}</h1>`);
     expect(response.body).toContain(`mailto:${CONTACT_EMAIL}`);
     expect(response.body).toContain(`<title>${title} · ${STORE_NAME}</title>`);
+    expect(response.body).toContain(`${STORE_NAME} is published by ${PUBLISHER_NAME}.`);
   });
 
   it("explains account deletion at a stable anchor, for the Play Store listing", async () => {

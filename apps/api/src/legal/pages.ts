@@ -1,9 +1,10 @@
-import { CONTACT_EMAIL, LEGAL_UPDATED, STORE_NAME } from "@fr/shared";
+import { CONTACT_EMAIL, LEGAL_UPDATED, PUBLISHER_NAME, STORE_NAME } from "@fr/shared";
 
 // The privacy policy, terms of use and contact page, as plain static HTML. Everything here describes what the code does
 // today: when a feature adds data collection (Sentry, analytics), update these pages first.
 
 const mail = `<a href="mailto:${CONTACT_EMAIL}">${CONTACT_EMAIL}</a>`;
+const publisher = `<p>${STORE_NAME} is published by ${PUBLISHER_NAME}.</p>`;
 
 function page(title: string, body: string) {
   return `<!doctype html>
@@ -52,6 +53,7 @@ export const privacyPage = page(
 <p>${STORE_NAME} is a news app that shows short summaries of news from Indian outlets. This policy explains what
 information ${STORE_NAME} ("FirstReport", "we", "us") handles when you use the app, why, and the choices you have. It is written
 with India's Digital Personal Data Protection Act, 2023 in mind.</p>
+${publisher}
 
 <div class="box"><strong>In short:</strong> you can read FirstReport without an account, and then we hold no
 personal information about you on our servers. If you choose to sign in with Google, we store your name, email
@@ -177,6 +179,7 @@ export const termsPage = page(
   `
 <p>These terms apply when you use the ${STORE_NAME} app and website ("FirstReport", "we", "us"). By using
 FirstReport you agree to them. If you do not agree, please do not use it.</p>
+${publisher}
 
 <h2>1. What FirstReport is</h2>
 <p>FirstReport gathers news published by Indian outlets and shows each news event as a short summary, with links
@@ -241,6 +244,7 @@ export const contactPage = page(
   `
 <p>${STORE_NAME} is a news app that gathers reports from Indian outlets and shows each news event as a short summary, with
 links to the original reports.</p>
+${publisher}
 
 <div class="box"><strong>Email:</strong> ${mail}</div>
 

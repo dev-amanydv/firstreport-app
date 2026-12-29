@@ -282,6 +282,9 @@ export const APP_CONFIG_STALE_MS = 60 * 60_000;
 // The name on the Google Play and App Store listings; under the phone's icon it is just "FirstReport". Google Play
 // asks the account-deletion page to show the listing's name.
 export const STORE_NAME = "FirstReport News";
+// The company behind the app: the Google Play developer account's legal entity, named on the privacy, terms and contact pages
+// because Play's news-app declaration asks for contact details for it.
+export const PUBLISHER_NAME = "DaddysData Analytica AI Pvt. Ltd";
 export const CONTACT_EMAIL = "info@firstreport.news";
 export const LEGAL_UPDATED = "29 December 2026";
 export const LEGAL_CACHE_SECONDS = 3600;
