@@ -69,7 +69,7 @@ export default function SavedScreen() {
 
         {session.status !== "signedOut" ? null : signInOffered ? (
           <SignInNote palette={palette} />
-        ) : (
+        ) : !items.length ? null : (
           <View style={[styles.panel, styles.note, { backgroundColor: palette.card }]}>
             <Text style={[styles.noteText, { color: palette.muted }]}>{COPY.saved.phoneOnlyNoSignIn}</Text>
           </View>
