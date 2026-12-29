@@ -39,20 +39,18 @@ uniform sampler2D T0,T1,T2,T3,T4,T5,T6,T7,F0,F1,F2,F3;
 uint s; float rnd(){ s=s*747796405u+2891336453u; uint w=((s>>((s>>28u)+4u))^s)*277803737u; return float((w>>22u)^w)/4294967296.; }
 float ex(float d2,float z,float h,float e){ vec2 w=vec2(d2+e,abs(z)-h+e); return min(max(w.x,w.y),0.)+length(max(w,0.))-e; }
 float rr(vec2 p,vec2 b,float r){ vec2 q=abs(p)-b+r; return length(max(q,0.))+min(max(q.x,q.y),0.)-r; }
-// The display's own corner curve: a superellipse measured from Xcode's framebuffer mask.
+// Phone corners: a superellipse, softer than a plain arc, as real phones have.
 float sq(vec2 p,vec2 b,float r){ vec2 q=abs(p)-b+r,m=max(q,1e-5); return pow(pow(m.x,2.4)+pow(m.y,2.4),1./2.4)+min(max(q.x,q.y),0.)-r; }
 float box(vec3 p,vec3 b){ vec3 q=abs(p)-b; return length(max(q,0.))+min(max(q.x,max(q.y,q.z)),0.); }
 float cap(vec3 p,vec3 a,vec3 b,float r1,float r2){ vec3 u=p-a,v=b-a; float h=clamp(dot(u,v)/dot(v,v),0.,1.); return length(u-v*h)-mix(r1,r2,h); }
 vec2 mn(vec2 a,vec2 b){ return a.x<b.x?a:b; }
-// Phone: 7.8 x 16.34 x .88. ids: +0 metal, +1 glass, +2 antenna band
+// Phone: a neutral Android phone, 7.74 x 16.79 x .8, sized around the captures' own 1080 x 2408 screen. ids: +0 metal, +1 glass, +2 antenna band
 vec2 phone(vec3 p,float id){
-  float bb=box(p,vec3(4.05,8.25,.55)); if(bb>.6) return vec2(bb,id);
-  float d=ex(sq(p.xy,vec2(3.9,8.17),1.36),p.z,.40,.15); vec2 h=vec2(d,id);
-  if((abs(abs(p.y)-6.62)<.055&&abs(p.x)>3.3)||(abs(p.x-2.45)<.055&&abs(p.y)>7.6)) h.y=id+2.;
-  h=mn(h,vec2(ex(sq(p.xy,vec2(3.80,8.07),1.29),p.z-.33,.09,.028),id+1.));
-  float b=1e9; vec3 q=p; q.x=abs(p.x)-3.93;
-  if(p.x<0.){ b=min(b,ex(rr(q.yz-vec2(4.75,0),vec2(.42,.125),.12),q.x,.05,.03)); b=min(b,ex(rr(q.yz-vec2(3.05,0),vec2(.62,.125),.12),q.x,.05,.03)); b=min(b,ex(rr(q.yz-vec2(1.45,0),vec2(.62,.125),.12),q.x,.05,.03)); }
-  else { b=min(b,ex(rr(q.yz-vec2(2.35,0),vec2(1.0,.125),.12),q.x,.05,.03)); b=min(b,ex(rr(q.yz-vec2(-2.6,0),vec2(.95,.13),.12),q.x-.0,.012,.01)); }
+  float bb=box(p,vec3(4.0,8.46,.5)); if(bb>.6) return vec2(bb,id);
+  float d=ex(sq(p.xy,vec2(3.87,8.395),.98),p.z,.37,.14); vec2 h=vec2(d,id);
+  if((abs(abs(p.y)-7.05)<.045&&abs(p.x)>3.3)||(abs(abs(p.x)-2.5)<.045&&abs(p.y)>7.8)) h.y=id+2.;
+  h=mn(h,vec2(ex(sq(p.xy,vec2(3.79,8.315),.91),p.z-.30,.09,.028),id+1.));
+  float b=1e9; vec3 q=p; q.x=p.x-3.9; b=min(ex(rr(q.yz-vec2(3.55,0),vec2(.95,.12),.115),q.x,.05,.03),ex(rr(q.yz-vec2(1.35,0),vec2(.55,.12),.115),q.x,.05,.03)); // volume and power, on the right
   return mn(h,vec2(b,id)); }
 float glyph(sampler2D F,vec3 p,float w,float h,float e){ float bb=box(p,vec3(w*.5,w*.5,h)); if(bb>.4) return bb;
   float d=texture(F,clamp(p.xy/w+.5,0.,1.)).r*w; return max(ex(d,p.z,h,e)*.9,bb-.02); }
@@ -66,7 +64,7 @@ export function compile(scene) {
     if (o.type === "phone") {
       map.push(`h=mn(h,phone(${q},${f(id)})*vec2(${f(k)},1.));`);
       mats.push(surf({ color: o.frame ?? "#8C8F96", metal: 0.5, rough: 0.33 })); id++;
-      mats.push(surf({ color: "#000000", rough: 0.03 }, `vec3 l=${q}; if(l.z>.3&&n0.z>.0){ vec2 u=l.xy/vec2(7.29,15.84)+.5; float a=1.-smoothstep(-.012,.004,sq(l.xy,vec2(3.645,7.92),1.215)); vec3 c=pow(texture(T${o.tex},vec2(u.x,1.-u.y)).rgb,vec3(2.2)); E=c*a*${f(o.glow ?? 0.8)}; A=c*a*${f(1 - (o.glow ?? 0.8))}; coat=${f(o.coat ?? 0.55)}; }`)); id++;
+      mats.push(surf({ color: "#000000", rough: 0.03 }, `vec3 l=${q}; if(l.z>.3&&n0.z>.0){ vec2 u=l.xy/vec2(7.36,16.41)+.5; float a=1.-smoothstep(-.012,.004,sq(l.xy,vec2(3.68,8.205),.8)); vec3 c=pow(texture(T${o.tex},vec2(u.x,1.-u.y)).rgb,vec3(2.2)); E=c*a*${f(o.glow ?? 0.8)}; A=c*a*${f(1 - (o.glow ?? 0.8))}; coat=${f(o.coat ?? 0.55)}; }`)); id++;
       mats.push(surf({ color: o.band ?? "#5E6066", metal: 0.2, rough: 0.5 })); id++;
       continue;
     }

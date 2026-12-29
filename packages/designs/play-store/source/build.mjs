@@ -1,6 +1,5 @@
 // Builds the Google Play feature graphic and phone screenshots. See ../README.md.
 //   node packages/designs/play-store/source/build.mjs            everything, final quality
-//   node packages/designs/play-store/source/build.mjs --android  the same with a neutral Android-style phone
 //   node packages/designs/play-store/source/build.mjs --draft 1  one panel, quick and grainy, into the temp folder it prints
 import { execFileSync, spawn } from "node:child_process";
 import { createServer } from "node:http";
@@ -24,7 +23,7 @@ let finish; const server = createServer((req, res) => {
 });
 await new Promise((r) => server.listen(0, "127.0.0.1", r));
 async function trace(query, save, spp = SPP, again = true) {
-  const chrome = spawn(CHROME, ["--headless=new", "--use-angle=metal", "--enable-gpu", "--ignore-gpu-blocklist", "--no-first-run", `--user-data-dir=${join(TMP, "gpu")}`, `http://127.0.0.1:${server.address().port}/render.html?${query}&spp=${spp}${args.includes("--android") ? "&android" : ""}`], { stdio: "ignore" });
+  const chrome = spawn(CHROME, ["--headless=new", "--use-angle=metal", "--enable-gpu", "--ignore-gpu-blocklist", "--no-first-run", `--user-data-dir=${join(TMP, "gpu")}`, `http://127.0.0.1:${server.address().port}/render.html?${query}&spp=${spp}`], { stdio: "ignore" });
   const r = await new Promise((ok) => { finish = ok; chrome.once("exit", () => ok({ closed: true })); setTimeout(() => ok({ error: "timed out" }), 900_000).unref(); }); 
   if (r.closed) { if (again) return trace(query, save, spp, false); r.error = "Chrome closed twice before finishing"; }
   if (chrome.exitCode === null && chrome.signalCode === null) { chrome.kill(); await new Promise((r2) => chrome.once("exit", r2)); }
