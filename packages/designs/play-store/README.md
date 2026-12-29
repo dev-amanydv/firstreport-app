@@ -47,4 +47,5 @@ About 12 minutes on an M1. For one panel, quickly: `build.mjs --draft 3`. Needs 
 - `source/tracer.js`: the path tracer (WebGL2) that renders them: real light, shadows and reflections, no 3D software needed.
 - `source/art.js`: the four news pictures; `build.mjs --art rocket` re-renders one into `source/art`.
 - `source/screens`: the captures (1080 × 2408, top 68 px plain). `node source/check.mjs` checks the results against the rules above.
+- `build.mjs --app-store` builds the [App Store set](../app-store/README.md) with the same renderer.
 - Fonts: Newsreader and Noto Serif Devanagari, both under the SIL Open Font Licence.

@@ -1,7 +1,7 @@
 // The nine sets. Each: one colour, one phone, one piece of the app lifted out of it, one object that carries the idea.
 // Positions are in units of 100 px from the middle of the image; z comes towards the viewer. See tracer.js.
 import { field } from "./tracer.js";
-const load = (src) => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error("missing " + src)); i.src = src; });
+export const load = (src) => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error("missing " + src)); i.src = src; });
 // Captures, with our rendered pictures in the photo slots: picture, x, y, width, height, corner radius, dimmed by an open sheet.
 const SLOTS = { "1-card": [["rocket", 22, 192, 1036, 0, 60]], "x-train": [["train", 22, 192, 1036, 0, 60]], "4-local": [["metro", 22, 192, 1036, 0, 60]], "5-hindi": [["wind", 22, 192, 1036, 0, 60]],
   "2-timeline": [["rocket", 22, 192, 1036, 658, 60, 0.357]], "3-story-so-far": [["train", 22, 192, 1036, 672, 60, 0.357, 602]],
@@ -12,7 +12,7 @@ const shot = (n) => (cache[n] ??= (async () => { const im = await load(`screens/
     (SLOTS[n] ?? []).forEach(([, X, Y, W, H, R, dim, sheet], i) => { if (!H) { let y = 800; const white = (r) => { for (let c = 40; c < 1040; c += 4) if (px[(r * im.width + c) * 4] < 254) return false; return true; }; while (!white(y) || !white(y + 6)) y++; H = y - Y; }
       const a = arts[i], k = Math.max(W / a.width, H / a.height), square = W === H; x.save(); x.beginPath(); x.roundRect(X - 1, Y - 1, W + 2, H + 1, square ? R : [R, R, 0, 0]); x.clip(); if (sheet) { x.beginPath(); x.rect(0, 0, 1080, 2408); x.roundRect(0, sheet, 1080, 1900, 84); x.clip("evenodd"); }
       x.drawImage(a, X - 1 + (W - a.width * k) / 2, Y - 1 + (H - a.height * k) / 2, a.width * k + 2, a.height * k + 2); if (dim) { x.fillStyle = `rgba(0,0,0,${dim})`; x.fillRect(X, Y, W, H); } x.restore(); }); }); })());
-const canvas = (w, h, draw) => { const c = document.createElement("canvas"); c.width = w; c.height = h; const x = c.getContext("2d"); x.imageSmoothingQuality = "high"; draw(x, w, h); return c; };
+export const canvas = (w, h, draw) => { const c = document.createElement("canvas"); c.width = w; c.height = h; const x = c.getContext("2d"); x.imageSmoothingQuality = "high"; draw(x, w, h); return c; };
 
 // A capture as the phone shows it, with a round camera and a clean status bar.
 const SW = 1080, SH = 2408;
@@ -27,28 +27,28 @@ export const crop = async (name, X, Y, W, H, edit) => { const im = await shot(na
 export const letter = (s, font, size = 0.8, dy = 0) => field((x, n) => { x.font = `${font.replace("$", Math.round(n * size) + "px")}`; x.textAlign = "center"; x.textBaseline = "alphabetic"; const m = x.measureText(s); x.fillText(s, n / 2 + (m.actualBoundingBoxLeft - m.actualBoundingBoxRight) / 2, n / 2 + (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2 + dy * n); });
 
 // The logo's four tapered speed lines, as solid rods.
-const speed = (x, y, z, len, thick, gap, m) => [0.72, 1, 0.97, 0.76].map((k, i) => ({ type: "rod", at: [x, y - i * gap, z], a: [0, 0, 0], b: [-len * k, (1.5 - i) * 0.05, 0], r1: thick, r2: 0.02, ...m }));
-const key = (p, at = [-13, 17, 24], size = [13, 13]) => ({ at, size, power: [p, p * 0.98, p * 0.95] });
+export const speed = (x, y, z, len, thick, gap, m) => [0.72, 1, 0.97, 0.76].map((k, i) => ({ type: "rod", at: [x, y - i * gap, z], a: [0, 0, 0], b: [-len * k, (1.5 - i) * 0.05, 0], r1: thick, r2: 0.02, ...m }));
+export const key = (p, at = [-13, 17, 24], size = [13, 13]) => ({ at, size, power: [p, p * 0.98, p * 0.95] });
 const S = [1080, 1920];
 
 // A studio: a big soft key light, a tall strip on each side to draw the phone's metal edge, and a low fill.
-const studio = (p = 15, more = []) => [key(p), { at: [19, 2, 9], size: [4, 22], power: [11, 11, 11] }, { at: [-19, -4, 7], size: [3, 20], power: [8, 8, 8.4] }, ...more];
+export const studio = (p = 15, more = []) => [key(p), { at: [19, 2, 9], size: [4, 22], power: [11, 11, 11] }, { at: [-19, -4, 7], size: [3, 20], power: [8, 8, 8.4] }, ...more];
 const SILVER = "#C9CBD0", GRAPHITE = "#74777E";
 // Clears the place on the phone that a lifted piece came from, so nothing is said twice.
 const clear = (y, h, c = "#fff") => (x) => { x.fillStyle = c; x.fillRect(0, y, SW, h); };
 // A card cut under its headline (the outlet row below is their name), with an even white margin.
 const head = (n, end = 1246) => crop(n, 22, 191, 1036, end - 191 + 44, (x, w, h) => { x.fillStyle = "#fff"; x.fillRect(0, end - 191, w, h); });
-const RED = "#CE3324", ROD = { color: "#E04432", rough: 0.2 };
+export const RED = "#CE3324", ROD = { color: "#E04432", rough: 0.2 };
 
 // Solid versions of two icons. Parts are placed in the object's own space, so they turn together.
 const turn = (at, rot, p) => { const [a, b, c] = rot.map((d) => (d * Math.PI) / 180); let [x, y, z] = p; [y, z] = [y * Math.cos(a) - z * Math.sin(a), y * Math.sin(a) + z * Math.cos(a)]; [x, z] = [x * Math.cos(b) + z * Math.sin(b), -x * Math.sin(b) + z * Math.cos(b)]; [x, y] = [x * Math.cos(c) - y * Math.sin(c), x * Math.sin(c) + y * Math.cos(c)]; return [at[0] + x, at[1] + y, at[2] + z]; };
-const clock = (at, rot, R) => [
+export const clock = (at, rot, R) => [
   { type: "sdf", at, rot, glsl: `ex(length(q.xy)-${R.toFixed(3)},q.z,.42,.2)`, color: "#E03A28", rough: 0.14 },
   { type: "sdf", at: turn(at, rot, [0, 0, 0.3]), rot, glsl: `ex(length(q.xy)-${(R * 0.8).toFixed(3)},q.z,.18,.05)`, color: "#FFFFFF", rough: 0.2 },
   { type: "rod", at: turn(at, rot, [0, 0, 0.56]), rot, a: [0, 0, 0], b: [0, R * 0.55, 0], r1: 0.13, color: "#1A1E2B", rough: 0.2 },
   { type: "rod", at: turn(at, rot, [0, 0, 0.56]), rot, a: [0, 0, 0], b: [R * 0.38, -R * 0.2, 0], r1: 0.13, color: "#1A1E2B", rough: 0.2 },
 ];
-const page = (at, rot) => [
+export const page = (at, rot) => [
   { type: "card", at, rot, w: 2.5, h: 3.15, r: 0.45, t: 0.26, color: "#E03A28", rough: 0.4, coat: 0 },
   ...[[0.85, 1.5], [0.2, 1.5], [-0.45, 0.85]].map(([y, w]) => ({ type: "rod", at: turn(at, rot, [-0.7, y, 0.28]), rot, a: [0, 0, 0], b: [w, 0, 0], r1: 0.13, color: "#FFFFFF", rough: 0.2 })),
 ];

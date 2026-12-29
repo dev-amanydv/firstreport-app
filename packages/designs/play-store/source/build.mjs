@@ -1,4 +1,4 @@
-// Builds the Google Play feature graphic and phone screenshots. See ../README.md.
+// Builds the store images: Google Play (../README.md) or, with --app-store, the App Store (../../app-store/README.md).
 //   node packages/designs/play-store/source/build.mjs            everything, final quality
 //   node packages/designs/play-store/source/build.mjs --draft 1  one panel, quick and grainy, into the temp folder it prints
 import { execFileSync, spawn } from "node:child_process";
@@ -8,22 +8,22 @@ import { tmpdir } from "node:os";
 import { dirname, extname, join, normalize } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
-const SRC = dirname(fileURLToPath(import.meta.url)), OUT = dirname(SRC), TMP = process.env.TMP_OUT ?? mkdtempSync(join(tmpdir(), "fr-store-"));
+const SRC = dirname(fileURLToPath(import.meta.url)), DESIGNS = dirname(dirname(SRC)), SET = process.argv.includes("--app-store") ? "app-store" : "play-store", OUT = join(DESIGNS, SET), TMP = process.env.TMP_OUT ?? mkdtempSync(join(tmpdir(), "fr-store-"));
 const CHROME = process.env.CHROME ?? "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
 const args = process.argv.slice(2), draft = args.includes("--draft"), textOnly = args.includes("--text"), only = args.filter((a) => /^\d+$/.test(a)).map(Number), SPP = Number(process.env.SPP ?? (draft ? 48 : 420));
 mkdirSync(join(TMP, "raw"), { recursive: true });
 globalThis.document = undefined;
-const { SCENES } = await import("./scenes.js");
+const { SCENES } = await import(`../../${SET}/source/scenes.js`);
 
 const TYPES = { ".html": "text/html", ".js": "text/javascript", ".png": "image/png", ".jpg": "image/jpeg", ".ttf": "font/ttf" };
 let finish; const server = createServer((req, res) => {
   if (req.method === "POST") { const b = []; req.on("data", (d) => b.push(d)).on("end", () => { res.end(); const body = Buffer.concat(b); if (req.url === "/log") console.log(body.toString()); else finish(req.url === "/done" ? { png: body } : { error: body.toString() }); }); return; }
   const p = normalize(decodeURIComponent(new URL(req.url, "http://x").pathname)); if (p.includes("..")) { res.writeHead(403).end(); return; }
-  try { const b = readFileSync(join(SRC, p)); res.writeHead(200, { "content-type": TYPES[extname(p)] ?? "application/octet-stream" }).end(b); } catch { res.writeHead(404).end(); }
+  try { const b = readFileSync(join(DESIGNS, p)); res.writeHead(200, { "content-type": TYPES[extname(p)] ?? "application/octet-stream" }).end(b); } catch { res.writeHead(404).end(); }
 });
 await new Promise((r) => server.listen(0, "127.0.0.1", r));
 async function trace(query, save, spp = SPP, again = true) {
-  const chrome = spawn(CHROME, ["--headless=new", "--use-angle=metal", "--enable-gpu", "--ignore-gpu-blocklist", "--no-first-run", `--user-data-dir=${join(TMP, "gpu")}`, `http://127.0.0.1:${server.address().port}/render.html?${query}&spp=${spp}`], { stdio: "ignore" });
+  const chrome = spawn(CHROME, ["--headless=new", "--use-angle=metal", "--enable-gpu", "--ignore-gpu-blocklist", "--no-first-run", `--user-data-dir=${join(TMP, "gpu")}`, `http://127.0.0.1:${server.address().port}/play-store/source/render.html?set=${SET}&${query}&spp=${spp}`], { stdio: "ignore" });
   const r = await new Promise((ok) => { finish = ok; chrome.once("exit", () => ok({ closed: true })); setTimeout(() => ok({ error: "timed out" }), 900_000).unref(); }); 
   if (r.closed) { if (again) return trace(query, save, spp, false); r.error = "Chrome closed twice before finishing"; }
   if (chrome.exitCode === null && chrome.signalCode === null) { chrome.kill(); await new Promise((r2) => chrome.once("exit", r2)); }

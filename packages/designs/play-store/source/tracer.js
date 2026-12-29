@@ -1,5 +1,5 @@
 // A small path tracer (WebGL2): real light, soft shadows and reflections for the store images.
-// A scene is a list of objects; each becomes a line of the distance function. 1 unit = 100 px at z = 0.
+// A scene is a list of objects; each becomes a line of the distance function. 1 unit = 100 px at z = 0 (or the scene's own `unit`).
 const f = (n) => { const s = Number(n).toFixed(5); return s; };
 const v3 = (a) => `vec3(${a.map(f).join(",")})`;
 export const lin = (hex) => [1, 3, 5].map((i) => { const c = parseInt(hex.slice(i, i + 2), 16) / 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; });
@@ -29,6 +29,10 @@ export function field(draw, n = 768) {
   for (let i = 0; i < n * n; i++) { const a = px[i * 4 + 3] / 255; out[i] = a > 0.996 ? 0 : a < 0.004 ? INF : Math.max(0, 0.5 - a) ** 2; inn[i] = a > 0.996 ? INF : a < 0.004 ? 0 : Math.max(0, a - 0.5) ** 2; }
   edt(out, n); edt(inn, n);
   const d = new Float32Array(n * n); for (let y = 0; y < n; y++) for (let i = 0; i < n; i++) { const k = y * n + i; d[(n - 1 - y) * n + i] = (Math.sqrt(out[k]) - Math.sqrt(inn[k])) / n; }
+  // A light blur takes out the pixel steps, which would show as ridges on the shape's sides.
+  const g = [-5, -4, -3, -2, -1, 0, 1, 2, 3, 4, 5].map((k) => Math.exp(-k * k / 8)), sum = g.reduce((a, b) => a + b), t = new Float32Array(n * n), at = (v) => Math.min(n - 1, Math.max(0, v));
+  for (let y = 0; y < n; y++) for (let i = 0; i < n; i++) { let a = 0; for (let k = -5; k <= 5; k++) a += g[k + 5] * d[y * n + at(i + k)]; t[y * n + i] = a / sum; }
+  for (let y = 0; y < n; y++) for (let i = 0; i < n; i++) { let a = 0; for (let k = -5; k <= 5; k++) a += g[k + 5] * t[at(y + k) * n + i]; d[y * n + i] = a / sum; }
   return { d, n };
 }
 
@@ -52,8 +56,12 @@ vec2 phone(vec3 p,float id){
   h=mn(h,vec2(ex(sq(p.xy,vec2(3.79,8.315),.91),p.z-.30,.09,.028),id+1.));
   float b=1e9; vec3 q=p; q.x=p.x-3.9; b=min(ex(rr(q.yz-vec2(3.55,0),vec2(.95,.12),.115),q.x,.05,.03),ex(rr(q.yz-vec2(1.35,0),vec2(.55,.12),.115),q.x,.05,.03)); // volume and power, on the right
   return mn(h,vec2(b,id)); }
+// A cubic B-spline over the field: the graphics chip's own filter is too coarse and leaves ridges on smooth sides.
+float smooth4(sampler2D F,vec2 uv){ int n=textureSize(F,0).x; vec2 q=uv*float(n)-.5,i=floor(q),f=q-i; vec4 X=vec4(-1,0,1,2),wx,wy;
+  for(int k=0;k<4;k++){ vec2 a=abs(f-X[k]); vec2 w=mix(pow(2.-a,vec2(3))/6.,2./3.-a*a+a*a*a*.5,lessThan(a,vec2(1))); wx[k]=w.x; wy[k]=w.y; }
+  float s=0.; for(int y=0;y<4;y++) for(int x=0;x<4;x++) s+=wx[x]*wy[y]*texelFetch(F,clamp(ivec2(i)+ivec2(x-1,y-1),0,n-1),0).r; return s; }
 float glyph(sampler2D F,vec3 p,float w,float h,float e){ float bb=box(p,vec3(w*.5,w*.5,h)); if(bb>.4) return bb;
-  float d=texture(F,clamp(p.xy/w+.5,0.,1.)).r*w; return max(ex(d,p.z,h,e)*.9,bb-.02); }
+  float d=smooth4(F,clamp(p.xy/w+.5,0.,1.))*w; return max(ex(d,p.z,h,e)*.9,bb-.02); }
 `;
 
 export function compile(scene) {
@@ -86,7 +94,7 @@ export function compile(scene) {
   // Rectangle lights: centre, two half-edges, colour. They light the set but stay out of frame.
   const lights = L.map((l) => { const n = l.at.map((c, i) => (l.to ?? [0, 0, 0])[i] - c), nn = n.map((c) => c / Math.hypot(...n)), up = Math.abs(nn[1]) > 0.9 ? [1, 0, 0] : [0, 1, 0]; const cr = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]; const u = cr(up, nn), ul = Math.hypot(...u), U = u.map((c) => (c / ul) * l.size[0] / 2), V = cr(nn, u.map((c) => c / ul)).map((c) => c * l.size[1] / 2); return { c: l.at, U, V, n: nn, e: l.power }; });
   const arr = (key) => `vec3[${nL}](${lights.map((l) => v3(l[key])).join(",")})`;
-  const cam = scene.cam ?? 60, W = scene.size[0] / 100 / S, H = scene.size[1] / 100 / S;
+  const cam = scene.cam ?? 60, W = scene.size[0] / (scene.unit ?? 100) / S, H = scene.size[1] / (scene.unit ?? 100) / S;
   return COMMON + `
 const vec3 LC[${nL}]=${arr("c")},LU[${nL}]=${arr("U")},LV[${nL}]=${arr("V")},LN[${nL}]=${arr("n")},LE[${nL}]=${arr("e")};
 float smin(float a,float b,float k){ float h=max(k-abs(a-b),0.)/k; return min(a,b)-h*h*k*.25; }
